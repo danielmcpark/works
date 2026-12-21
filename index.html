@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>투기적 디코딩 LLM 가속기 논문 2편 정리</title>
+<style>
+  :root{
+    --bg:#f7f6f2; --paper:#ffffff; --ink:#1f2328; --muted:#5b6470; --line:#e4e1d8;
+    --a:#2f5fd0; --a-soft:#e8eefc; --b:#0f8a6a; --b-soft:#e3f4ee; --warn:#b4540a; --warn-soft:#fdf1e4;
+    --note:#6b4fbf; --note-soft:#f0ebfb;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    line-height:1.7;font-size:16px;word-break:keep-all}
+  .layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1240px;margin:0 auto}
+  nav{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line)}
+  nav h2{font-size:13px;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
+  nav a{display:block;color:var(--ink);text-decoration:none;font-size:14px;padding:5px 8px;border-radius:6px}
+  nav a:hover{background:#ebe8df}
+  nav a.sub{padding-left:20px;color:var(--muted);font-size:13px}
+  main{padding:36px 44px 80px}
+  header.hero{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:28px 30px;margin-bottom:28px}
+  header.hero h1{margin:0 0 6px;font-size:28px;line-height:1.35}
+  header.hero p{margin:0;color:var(--muted)}
+  section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin-bottom:26px}
+  h2{font-size:23px;margin:0 0 14px;line-height:1.4}
+  h3{font-size:18px;margin:26px 0 10px}
+  h4{font-size:16px;margin:20px 0 8px}
+  p{margin:8px 0}
+  ul{margin:8px 0;padding-left:22px}
+  li{margin:4px 0}
+  code{background:#f1efe8;padding:1px 6px;border-radius:5px;font-size:.9em;font-family:Consolas,"D2Coding",monospace}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#f3f1ea;font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-right:6px;vertical-align:middle}
+  .tag.a{background:var(--a-soft);color:var(--a)} .tag.b{background:var(--b-soft);color:var(--b)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fcfbf8}
+  .card.a{border-top:4px solid var(--a)} .card.b{border-top:4px solid var(--b)}
+  .card h4{margin:0 0 6px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+  .kpi{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fcfbf8}
+  .kpi .v{font-size:24px;font-weight:700;line-height:1.2}
+  .kpi .l{font-size:13px;color:var(--muted);margin-top:4px}
+  .kpi.a .v{color:var(--a)} .kpi.b .v{color:var(--b)}
+  .callout{border-radius:10px;padding:12px 16px;margin:12px 0;font-size:15px}
+  .callout.warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
+  .callout.note{background:var(--note-soft);border-left:4px solid var(--note)}
+  .callout.info{background:#eef2f6;border-left:4px solid #5b6b80}
+  .callout b.lab{display:inline-block;margin-right:6px}
+  .flow{display:flex;flex-direction:column;gap:10px;margin:14px 0}
+  .flow .row{display:grid;grid-template-columns:1fr 34px 1.2fr 34px 1fr;align-items:stretch}
+  .flow .box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px;background:#fcfbf8}
+  .flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700}
+  .flow .box.prob{border-left:4px solid #c0392b}
+  .flow .box.sol.a{border-left:4px solid var(--a)} .flow .box.sol.b{border-left:4px solid var(--b)}
+  .flow .box.eff{border-left:4px solid #888}
+  .small{font-size:13.5px;color:var(--muted)}
+  svg text{font-family:inherit}
+  .footer{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
+  @media (max-width:900px){
+    .layout{grid-template-columns:1fr} nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
+    main{padding:20px 14px} section,header.hero{padding:20px 16px}
+    .grid2,.grid3,.kpis{grid-template-columns:1fr 1fr}
+    .flow .row{grid-template-columns:1fr} .flow .arrow{transform:rotate(90deg);height:24px}
+  }
+  @media print{nav{display:none}.layout{grid-template-columns:1fr}section{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <h2>목차</h2>
+  <a href="#overview">개요</a>
+  <a href="#bg">0. 투기적 디코딩이란?</a>
+  <a href="#a">1. 논문 A (ISSCC'26)</a>
+  <a class="sub" href="#a-prob">문제: 3가지 낭비</a>
+  <a class="sub" href="#a-edrm">① EDRM</a>
+  <a class="sub" href="#a-dbtm">② DBTM</a>
+  <a class="sub" href="#a-depc">③ DEPC</a>
+  <a class="sub" href="#a-res">측정 결과</a>
+  <a href="#b">2. 논문 B: SPECTRA (VLSI'26)</a>
+  <a class="sub" href="#b-prob">문제의식</a>
+  <a class="sub" href="#b-apsd">APSD</a>
+  <a class="sub" href="#b-arch">칩 구조와 단계별 기법</a>
+  <a class="sub" href="#b-res">측정 결과</a>
+  <a href="#cmp">3. 두 논문 비교</a>
+  <a href="#gl">4. 용어집</a>
+</nav>
+
+<main>
+<header class="hero" id="overview">
+  <h1>투기적 디코딩(Speculative Decoding) LLM 가속기 논문 2편 정리</h1>
+  <p>2026-12-22 정리 · 수치는 논문 본문·그림·표에서 옮겼고, 그림 속 작은 글씨라 확실히 읽히지 않은 값은 넣지 않았습니다. 해석이 섞인 부분은 <b>[해석]</b>, 원문끼리 어긋나는 부분은 <b>[주의]</b>로 표시했습니다.</p>
+  <div class="grid2" style="margin-top:18px">
+    <div class="card a">
+      <span class="tag a">논문 A</span><span class="small">ISSCC 2026 · Session 31.8 · Tsinghua Univ.</span>
+      <h4 style="margin-top:8px">A 28nm Speculative-Decoding LLM Processor Achieving 105-to-685μs/Token Latency for Billion-Parameter Models</h4>
+      <p>초안 트리의 <b>중복·비효율을 하드웨어로 걷어내</b> 연산 에너지와 활용률을 끌어올린 칩</p>
+    </div>
+    <div class="card b">
+      <span class="tag b">논문 B</span><span class="small">VLSI Symposium 2026 · Cornell Tech</span>
+      <h4 style="margin-top:8px">SPECTRA: An Asymmetric-Precision Speculative Decoding LLM Accelerator with Product Quantization and Reconfigurable Flip-Flop Buffers in 28nm CMOS</h4>
+      <p>초안 모델을 <b>2비트 PQ</b>로 줄이고 버퍼를 단계별로 재구성해 <b>외부 메모리 접근(EMA)</b>을 줄인 칩</p>
+    </div>
+  </div>
+</header>
+
+<!-- 0. 배경 -->
+<section id="bg">
+  <h2>0. 먼저 알아둘 배경: 투기적 디코딩이란?</h2>
+  <p>LLM은 토큰을 <b>하나씩 순서대로</b> 만듭니다(자기회귀). 다음 토큰을 만들려면 직전 토큰이 있어야 하므로 병렬화가 어렵고, 토큰 하나마다 거대한 가중치를 메모리에서 통째로 읽어야 합니다. 그래서 디코딩은 <b>연산이 아니라 메모리 대역폭에 묶인(memory-bound)</b> 작업이 됩니다.</p>
+  <p><b>투기적 디코딩(SD)</b>은 <b>인턴이 초안을 빠르게 쓰고, 부장이 한 번에 훑어 승인</b>하는 구조입니다.</p>
+
+  <svg viewBox="0 0 880 210" width="100%" role="img" aria-label="투기적 디코딩 흐름도">
+    <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/></marker></defs>
+    <rect x="10" y="40" width="230" height="120" rx="12" fill="#e8eefc" stroke="#2f5fd0"/>
+    <text x="125" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#2f5fd0">① 초안 (Draft)</text>
+    <text x="125" y="100" text-anchor="middle" font-size="14" fill="#1f2328">작은 모델이 다음 토큰</text>
+    <text x="125" y="120" text-anchor="middle" font-size="14" fill="#1f2328">여러 개를 빠르게 추측</text>
+    <text x="125" y="146" text-anchor="middle" font-size="12.5" fill="#5b6470">메모리 병목 · MAC 유휴</text>
+    <line x1="245" y1="100" x2="315" y2="100" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="320" y="40" width="240" height="120" rx="12" fill="#e3f4ee" stroke="#0f8a6a"/>
+    <text x="440" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#0f8a6a">② 검증 (Verify)</text>
+    <text x="440" y="100" text-anchor="middle" font-size="14" fill="#1f2328">큰 모델이 초안 토큰을</text>
+    <text x="440" y="120" text-anchor="middle" font-size="14" fill="#1f2328">한 번에 병렬로 채점</text>
+    <text x="440" y="146" text-anchor="middle" font-size="12.5" fill="#5b6470">연산 병목 · 대역폭 유휴</text>
+    <line x1="565" y1="100" x2="635" y2="100" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="640" y="40" width="230" height="120" rx="12" fill="#f3f1ea" stroke="#8a8578"/>
+    <text x="755" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">③ 수락 (Accept)</text>
+    <text x="755" y="100" text-anchor="middle" font-size="14" fill="#1f2328">맞는 앞부분 M개 채택,</text>
+    <text x="755" y="120" text-anchor="middle" font-size="14" fill="#1f2328">틀린 곳부터 다시 추측</text>
+    <path d="M755,165 C755,200 125,200 125,165" fill="none" stroke="#5b6470" stroke-dasharray="5 4" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="440" y="198" text-anchor="middle" font-size="12.5" fill="#5b6470">반복</text>
+  </svg>
+
+  <p>큰 모델을 토큰마다 부르는 대신 여러 토큰마다 한 번만 부르니 빨라지고, 검증을 목표 모델 기준으로 하므로 원칙적으로 품질은 목표 모델과 같습니다. 하드웨어 입장의 고민은 <b>두 단계의 성격이 정반대</b>라는 점입니다.</p>
+  <table>
+    <tr><th>단계</th><th>하는 일</th><th>병목</th><th>결과</th></tr>
+    <tr><td>초안 디코딩</td><td>작은 모델이 토큰을 하나씩 생성 (GEMV)</td><td>메모리 대역폭</td><td>연산기(MAC)가 놂</td></tr>
+    <tr><td>병렬 검증</td><td>큰 모델이 여러 토큰을 한꺼번에 계산 (GEMM)</td><td>연산량</td><td>메모리 대역폭이 놂</td></tr>
+  </table>
+  <div class="callout info">두 논문 모두 이 구조를 전용 칩으로 가속하지만 <b>어디를 아끼느냐</b>가 다릅니다. <span class="tag a">A</span>는 연산 에너지·하드웨어 활용률, <span class="tag b">B</span>는 외부 메모리 접근을 주로 공략합니다.</div>
+</section>
+
+<!-- 1. 논문 A -->
+<section id="a">
+  <h2><span class="tag a">논문 A</span> 28nm 투기적 디코딩 LLM 프로세서 (ISSCC 2026)</h2>
+  <div class="kpis">
+    <div class="kpi a"><div class="v">10.29×</div><div class="l">토큰 간 지연 단축 (Llama-2-7B)</div></div>
+    <div class="kpi a"><div class="v">105~685μs</div><div class="l">평균 토큰 지연 (1B~7B 모델)</div></div>
+    <div class="kpi a"><div class="v">109.7</div><div class="l">최대 에너지 효율 TFLOPS/W (FP8)</div></div>
+    <div class="kpi a"><div class="v">−0.2~0.5%p</div><div class="l">정확도 손실</div></div>
+  </div>
+
+  <h3 id="a-prob">문제의식: SD를 칩으로 만들 때 남는 3가지 낭비</h3>
+  <p>SD 자체의 효과는 큽니다(TinyLLaMA 1B 초안 + Llama 13B 목표 조합에서 지연 55.2% 감소, 에너지 효율 2.56배). 논문 A가 쓰는 SD는 <b>트리형 초안</b>입니다. 초안 모델이 N번(보통 4~6) 디코딩하며 매번 top-k(보통 2~3) 후보로 분기해 <code>(k^N − 1)/(k − 1)</code>개 토큰짜리 초안 트리를 만들고, 목표 모델이 이를 한 번에 검증합니다.</p>
+  <table>
+    <tr><th>#</th><th>낭비</th><th>논문이 측정한 근거</th></tr>
+    <tr><td>1</td><td><b>지수 중복</b>: 초안 트리에 의미는 같고 위치만 다른 중복 토큰이 많음</td><td>중복 토큰 39.5% (MMLU 43.1%, C4 39.5%, GPQA 38.6%). 이 벡터들의 원소 <b>95.7%</b>가 같은 지수</td></tr>
+    <tr><td>2</td><td><b>목표 모델의 비효율 가중치·KV</b>: 검증만 하면 되는데 전부 사용</td><td>head 단위 가중치·KV의 <b>78.3%</b>가 검증에 별 도움 안 됨</td></tr>
+    <tr><td>3</td><td><b>이중 활용률 저하</b></td><td>초안 단계 MAC <b>76.7%</b> 유휴, 검증 단계 메모리 대역폭 <b>49.7%</b> 유휴</td></tr>
+  </table>
+
+  <h3 id="a-edrm">① EDRM — 지수 이중 재사용 MAC</h3>
+  <p>부동소수점 연산에서 비싼 건 가수 곱셈보다 <b>지수 처리</b>(지수 덧셈·비교·정렬 시프트·정규화)입니다. FP 누산기 전력의 <b>69.8%</b>가 여기서 나옵니다.</p>
+  <ul>
+    <li>비슷한 두 벡터에서 <code>E_A0 = E_A1</code>이면, 같은 가중치와 곱할 때 <b>곱셈기의 지수 덧셈</b>도, <b>누산기의 지수 정렬</b>도 결과가 같습니다. 한 PE가 계산한 지수 결과를 다른 PE가 그대로 씁니다. 두 곳에서 재사용하니 "이중(dual)"입니다.</li>
+    <li>같은 토큰끼리는 <b>지수 재사용 모드</b>, 나머지는 <b>표준 FP MAC 모드</b>로 동작합니다.</li>
+    <li><b>효과</b>: 지수 처리 63.8% 감소 → <b>MAC 에너지 30.1% 절감</b>. μJ/token 기준 에너지 효율 Gemma-3-1B 1.34배, Phi-2-2.7B 1.32배, Llama-2-7B 1.31배.</li>
+  </ul>
+
+  <h3 id="a-dbtm">② DBTM — 초안 역전파 기반 목표 모델 혼합 정밀도</h3>
+  <p>초안 모델은 목표 모델에서 증류한 모델입니다. 그러니 <b>초안 모델에서 "어떤 가중치·KV가 지금 중요한지"를 구하면 목표 모델에도 적용할 수 있다</b>는 발상입니다.</p>
+  <ol>
+    <li>초안 모델로 N번 디코딩 → 초안 트리 생성</li>
+    <li>그 트리로 초안 모델을 <b>역전파</b> → weight head별·KV별 평균 기울기. 기울기의 86.7%는 0에 가까움</li>
+    <li>소프트맥스로 중요도 확률 Pᵢ를 만들고(Ave∑W 8개 또는 Ave∑K/V 32개씩), 분포 모양에 따라 목표 모델 정밀도를 결정</li>
+  </ol>
+  <table>
+    <tr><th>분포 판정</th><th>조건</th><th>목표 모델 처리</th></tr>
+    <tr><td>3단계 분포</td><td>상위 20% ∑P &gt; 0.7, 상위 40% ∑P &gt; 0.9</td><td>상위 20% FP16 · 20~40% FP8 · 나머지 <b>가지치기</b></td></tr>
+    <tr><td>2단계 분포</td><td>상위 20% ∑P &gt; 0.9</td><td>상위 20% FP16 · 나머지 80% 가지치기</td></tr>
+    <tr><td>균등 분포</td><td>Pᵢ가 대체로 비슷</td><td>전부 FP16</td></tr>
+  </table>
+  <p><b>효과</b>: 비효율적인 검증 비용 74.9% 감소, 처리량 <b>2.2~2.5배</b> (Gemma 2.48×, Phi 2.24×, Llama 2.33×).</p>
+  <div class="callout note"><b class="lab">[해석]</b>가지치기를 쓰므로 엄밀한 무손실은 아닙니다. 실제로 0.2~0.5%p 정확도 손실이 측정됐습니다.</div>
+
+  <h3 id="a-depc">③ DEPC — 초안 조기 시작 병렬 연산</h3>
+  <p>원래는 목표 모델 <b>마지막 층</b>까지 계산해야 수락 여부를 알 수 있어서 다음 초안이 기다립니다. 그런데 <b>89.6%의 경우 6번째 층부터 각 층 판정이 마지막 층과 같았습니다.</b></p>
+  <ul>
+    <li><b>조기 시작 제어(ESC)</b>: 각 층 출력과 초안 토큰의 <b>코사인 유사도</b>를 비교합니다. <b>4개 층 연속</b> 같은 판정이면 다음 초안을 미리 출발시킵니다. 메모리 병목인 초안과 연산 병목인 검증이 <b>동시에 돌며 서로 남는 자원을 씁니다</b> → 활용률 평균 1.7배.</li>
+    <li><b>출력 검사(OCC)</b>: 마지막 층과 다시 대조해 불일치하면(5% 미만) 미리 만든 초안을 버리고 재시작합니다 → <b>무손실</b>.</li>
+    <li><b>효과</b>: 처리량 <b>1.49~1.89배</b> (Gemma 1.49~1.77×, Phi 1.58~1.89×, Llama 1.54~1.80×). 평균 조기 시작 층 번호는 26층 중 6.4, 32층 중 7.1, 32층 중 7.3.</li>
+  </ul>
+
+  <h3>한눈에 보기</h3>
+  <div class="flow">
+    <div class="row"><div class="box prob">초안 트리 중복 토큰 → 같은 지수</div><div class="arrow">→</div><div class="box sol a"><b>EDRM</b>: 지수 처리 결과 재사용</div><div class="arrow">→</div><div class="box eff">MAC 에너지 −30.1%</div></div>
+    <div class="row"><div class="box prob">목표 모델 가중치·KV 78% 비효율</div><div class="arrow">→</div><div class="box sol a"><b>DBTM</b>: 초안 기울기로 FP16/FP8/가지치기 결정</div><div class="arrow">→</div><div class="box eff">처리량 2.2~2.5×</div></div>
+    <div class="row"><div class="box prob">초안=메모리 병목, 검증=연산 병목</div><div class="arrow">→</div><div class="box sol a"><b>DEPC</b>: 중간층 판정으로 초안 조기 시작</div><div class="arrow">→</div><div class="box eff">처리량 1.49~1.89×</div></div>
+  </div>
+
+  <h3 id="a-res">칩 구성과 측정 결과</h3>
+  <p>EDRM 연산 엔진 4개(각 16×16 PE 배열 4개, BF16/FP16/FP8), DBTM 스케줄러, DEPC 컨트롤러, RISC-V 코어(RV64GCV), 4MB 전역 SRAM, NoC로 구성됩니다. 초안 모델은 보통 FP8, 목표 모델은 FP16/BF16으로 돌립니다.</p>
+  <div class="grid2">
+    <table>
+      <tr><th colspan="2">칩 스펙</th></tr>
+      <tr><td>공정 / 면적</td><td>28nm CMOS / 56.82 mm²</td></tr>
+      <tr><td>전역 메모리</td><td>4 MB</td></tr>
+      <tr><td>전압 / 주파수</td><td>0.58~1.0 V / 180~550 MHz</td></tr>
+      <tr><td>전력</td><td>129.8~887.6 mW</td></tr>
+      <tr><td>성능</td><td>4.5~60.3 TFLOPS</td></tr>
+      <tr><td>면적 효율</td><td>1.41 TFLOPS/mm²</td></tr>
+      <tr><td>에너지 효율</td><td>8.18~109.7 TFLOPS/W</td></tr>
+    </table>
+    <table>
+      <tr><th>목표 모델</th><th>Gemma-3-1B</th><th>Phi-2-2.7B</th><th>Llama-2-7B</th></tr>
+      <tr><td>초안 모델</td><td class="num">110M</td><td class="num">345M</td><td class="num">774M</td></tr>
+      <tr><td>데이터셋</td><td>SimpleQA</td><td>MMLU</td><td>GSM8K</td></tr>
+      <tr><td>정확도 손실</td><td class="num">−0.5%</td><td class="num">−0.2%</td><td class="num">−0.3%</td></tr>
+      <tr><td>지연 단축</td><td class="num"><b>9.97×</b></td><td class="num"><b>10.08×</b></td><td class="num"><b>10.29×</b></td></tr>
+      <tr><td>평균 토큰 지연</td><td class="num">105.4μs</td><td class="num">279.4μs</td><td class="num">684.9μs</td></tr>
+      <tr><td>토큰 에너지</td><td class="num">15.2μJ</td><td class="num">44.9μJ</td><td class="num">112.2μJ</td></tr>
+    </table>
+  </div>
+  <ul>
+    <li>에너지 효율: C-Transformer(ISSCC'24) 대비 <b>2.29배</b>, Qin et al.(ISSCC'25) 대비 <b>1.24배</b> / 속도: Qin et al. 대비 <b>3.04배</b></li>
+    <li>연산 수는 곱셈 1번, 누산 1번을 각각 1 op로 셉니다.</li>
+  </ul>
+  <div class="callout warn"><b class="lab">[주의]</b>칩 요약표의 "Task Latency(ms)"(첫 토큰 108.3/287.2/703.8, 토큰 간 33.9/89.7/220.0)는 1024토큰 입력 후 50토큰 생성 조건입니다. 평균 토큰 지연(μs)과 조건이 달라 직접 비교하지 않는 게 안전합니다.</div>
+</section>
+
+<!-- 2. 논문 B -->
+<section id="b">
+  <h2><span class="tag b">논문 B</span> SPECTRA (VLSI Symposium 2026)</h2>
+  <div class="kpis">
+    <div class="kpi b"><div class="v">~4.1×</div><div class="l">EMA 감소 (MXINT8 대비, MATH500)</div></div>
+    <div class="kpi b"><div class="v">~7.3×</div><div class="l">지연 개선 (FP16 대비, MATH500)</div></div>
+    <div class="kpi b"><div class="v">3.4%</div><div class="l">단계별 재구성 면적 추가</div></div>
+    <div class="kpi b"><div class="v">0</div><div class="l">정확도 손실 (MXINT8 기준)</div></div>
+  </div>
+
+  <h3 id="b-prob">문제의식</h3>
+  <ul>
+    <li>생성 지연의 대부분은 디코딩입니다. AWQ 사례에서 프리필은 <b>3.1%</b>, 디코딩이 <b>96.9%</b>입니다.</li>
+    <li>디코딩은 GEMV(가중치를 한 번 쓰고 버림)라 <b>외부 메모리 접근(EMA)</b>이 지연을 좌우합니다.</li>
+    <li>기존 가속기는 GEMM 위주였고 GEMV는 무시하거나 <b>스칼라 양자화(SQ)</b>로만 지원했습니다. 그런데 공격적인 SQ는 <b>추론 과제에서 무너집니다.</b></li>
+  </ul>
+  <table>
+    <tr><th>정밀도 (Llama-3.1-8B-Instruct, 가중치만)</th><th class="num">GSM8K</th><th class="num">GPQA 5-shot</th><th class="num">MATH500 0-shot</th></tr>
+    <tr><td>FP16</td><td class="num">0.856</td><td class="num">0.414</td><td class="num">0.516</td></tr>
+    <tr><td>MXINT8</td><td class="num">0.858</td><td class="num">0.404</td><td class="num">0.514</td></tr>
+    <tr><td>MXINT4</td><td class="num">0.782</td><td class="num">0.298</td><td class="num">0.382</td></tr>
+    <tr><td>MXINT3</td><td class="num" style="color:#c0392b"><b>0.141</b></td><td class="num" style="color:#c0392b">0.242</td><td class="num" style="color:#c0392b"><b>0.096</b></td></tr>
+    <tr><td>PQ 2비트</td><td class="num">0.575</td><td class="num">0.359</td><td class="num">0.226</td></tr>
+  </table>
+  <p>2비트 PQ는 3비트 MXINT보다 훨씬 잘 버티지만 FP16보다는 확실히 떨어집니다. 그래서 <b>목표 모델에는 못 쓰고, 틀려도 되는 초안 모델에만</b> 쓰자는 것이 다음 아이디어입니다.</p>
+
+  <h3 id="b-apsd">핵심 아이디어: 비대칭 정밀도 투기적 디코딩 (APSD)</h3>
+  <table>
+    <tr><th>단계</th><th>연산</th><th>정밀도</th><th>이유</th></tr>
+    <tr><td>① 프리필</td><td>GEMM, 재사용 높음</td><td><b>MXINT8</b></td><td>정확한 KV 캐시 → 디코딩 정확도 확보</td></tr>
+    <tr><td>② 디코드 (초안)</td><td>GEMV, 재사용 1~4</td><td><b>2비트 PQ</b></td><td>초안은 틀려도 검증에서 걸러짐 → 정밀도를 속도와 맞바꿈</td></tr>
+    <tr><td>③ 검증</td><td>GEMM, 재사용 8~32</td><td><b>MXINT8</b></td><td>정확한 목표 모델이 오차 누적(drift) 방지</td></tr>
+  </table>
+  <p>초안: <b>Llama-3.2-1B, 2비트 PQ(AQLM 2×8)</b> · 목표: <b>Llama-3.1-8B, MXINT8</b> · 초안 토큰 <b>8개</b>.</p>
+  <div class="callout info">이득 공식 (N: 초안 토큰 수, M: 수락 수, 매칭 비율 R = M/N, $: 에너지·EMA·지연 비용)<br>
+    <code>Gain = (1 + R·N)·$(Target) / (N·$(Draft) + $(Target))</code><br>
+    초안을 너무 싸게 만들면 수락률이 떨어지고, 너무 비싸게 만들면 이득이 줄어 <b>최적의 초안 비용</b>이 존재합니다.</div>
+
+  <h3 id="b-arch">칩 구조: 단계별로 변신하는 하나의 하드웨어</h3>
+  <p>RISC-V, DMA, FP→MX 변환기, 입력 메모리(264kB), <b>32×32 MXINT8 MAC 배열(128 PE)</b>, <b>RFLB(재구성 가능 플립플롭 로컬 버퍼)</b>, PSUM 버퍼(192kB), SIMD 파이프라인(+Top-k, 128kB)으로 구성됩니다.</p>
+  <div class="grid3">
+    <div class="card b"><h4>프리필 · BC-WS</h4>
+      <ul>
+        <li>미리 계산한 입력 LUT + 가중치 고정 → 활성 경로 하나, <b>전력 −17%</b></li>
+        <li>32토큰을 같은 가중치로 처리, RFLB에 누산하고 <b>8번마다 한 번</b>만 PSUM 쓰기 → 접근 <b>8배↓</b>, 전력 9~21%↓</li>
+        <li>계단식 클럭·입력 게이팅 → 버퍼 전력 <b>−86%</b></li>
+        <li>프리필 시스템 에너지 <b>−24%</b></li>
+      </ul></div>
+    <div class="card b"><h4>디코드 · 코드북 고정 + SPMR</h4>
+      <ul>
+        <li>RFLB가 <b>PQ-LUT</b>로 변신. MAC 배열이 가중치 대신 센트로이드를 붙잡고 LUT 생성</li>
+        <li>AQLM(256-centroid 코드북 2개), PQCache(64-centroid, 상위 10% KV) 지원</li>
+        <li><b>SPMR</b>: 256엔트리를 64엔트리 뱅크 4개 × 8포트로 나누고 프리픽스 디코더 공유</li>
+        <li>실제 처리량 AQLM <b>8.6×</b>, PQCache <b>13.3×</b>, 같은 처리량에 면적 <b>1.7배↓</b></li>
+      </ul></div>
+    <div class="card b"><h4>검증 · 입력 고정 + 전치</h4>
+      <ul>
+        <li>검증 토큰이 적으면(8~32개) WS는 MAC 배열을 못 채움</li>
+        <li>RFLB의 양방향 원-핫 읽기로 <b>전치를 추가 비용 없이</b> 지원 → IS 사용</li>
+        <li>활용률 <b>1.9 / 2.0 / 2.4배</b> (토큰 8/16/32)</li>
+        <li>Softmax·RMSNorm·어텐션 데이터 배치도 지원</li>
+      </ul></div>
+  </div>
+
+  <h4>PQ(Product Quantization)를 쉽게</h4>
+  <p>가중치를 짧은 조각으로 나눈 뒤, 각 조각을 "대표 벡터 목록(코드북)"에서 가장 비슷한 것의 <b>번호</b>로만 저장합니다. 평균 비트수 ≈ log₂(대표 벡터 수) ÷ 조각 길이. 계산할 때는 가중치를 복원하지 않고, <b>"입력 × 각 대표 벡터" 결과표(PQ-LUT)</b>를 한 번 만든 뒤 번호로 찾아 더하기만 합니다. 메모리에서 읽는 양이 크게 줄어드는 대신, 이 결과표를 <b>여러 포트로 동시에 빨리 읽는 것</b>이 새 병목이 되고, SPMR이 이걸 해결합니다.</p>
+
+  <h4>SPMR의 충돌 처리</h4>
+  <ul>
+    <li><b>C1 뱅크 간 충돌</b>: 여러 포트가 같은 뱅크에 접근</li>
+    <li><b>C2 뱅크 내 충돌</b>: 공유 프리픽스에서 주소가 겹침</li>
+    <li>충돌 시 하나만 진행하고 나머지는 대기하며, 매 사이클 우선순위를 번갈아 주는 중재기로 기아를 막습니다. 이론 최대 32배 중 실제로 8.6~13.3배를 얻습니다.</li>
+    <li>MXINT8 MAC 배열 대비 AQLM GEMV 에너지 <b>5.9배</b>, 처리량 <b>7.7배</b> 개선.</li>
+  </ul>
+
+  <h4>긴 문맥: PQCache로 KV 캐시 절약</h4>
+  <p>128배 압축한 KV 캐시로 RFLB에서 유사도를 계산하고 top-k로 <b>중요 KV 10%만</b> 읽습니다. 4배치, 12,248토큰에서 KV 캐시 에너지 <b>12.7배</b>, 지연 <b>9.1배</b> 감소 → 시스템 전체 에너지 <b>23%</b>, 지연 <b>24%</b> 감소.</p>
+
+  <h3 id="b-res">측정 결과</h3>
+  <div class="grid2">
+    <table>
+      <tr><th colspan="2">칩 스펙</th></tr>
+      <tr><td>공정</td><td>28nm CMOS</td></tr>
+      <tr><td>코어 / 다이</td><td>1.41×1.59 / 1.73×1.93 mm (본문 3.3 mm²)</td></tr>
+      <tr><td>온칩 메모리</td><td>600 kB</td></tr>
+      <tr><td>전압 / 주파수</td><td>0.63~1.25 V / 148~635 MHz</td></tr>
+      <tr><td>전력</td><td>32~530 mW</td></tr>
+      <tr><td>성능</td><td>1.25 TOPS (MXINT8 GEMM) / 0.17 TOPS (PQ GEMV)</td></tr>
+      <tr><td>에너지 효율</td><td>9.1 TOPS/W (MXINT8) / 3.3 TOPS/W (PQ)</td></tr>
+      <tr><td>면적 효율</td><td>0.38 TOPS/mm²</td></tr>
+      <tr><td>디코드 속도</td><td>3.16 token/s (Llama-3.1-8B, LPDDR3 가정)</td></tr>
+      <tr><td>추론 에너지</td><td>8.3 mJ/token (GSM8K)</td></tr>
+    </table>
+    <div>
+      <div class="callout warn"><b class="lab">[주의]</b>비교표(Table I)의 면적 칸은 12.65 mm²로 본문·그림의 3.3 mm²와 다릅니다. 원문만으로는 어느 기준인지 확인되지 않습니다.</div>
+      <div class="callout info">셈법: 1 MAC = 2 ops. 논문 A와 다릅니다.</div>
+      <div class="callout info">VLSI'25 [8] 대비, 더 크고 정밀한 모델을 쓰면서도 같은 대역폭에서 <b>디코드 처리량 1.7배</b>.</div>
+    </div>
+  </div>
+
+  <h4>시스템 수준 평가 (목표 Llama-3.1-8B MXINT8 + 초안 Llama-3.2-1B PQ 2비트)</h4>
+  <table>
+    <tr><th>데이터셋</th><th class="num">GSM8K</th><th class="num">PIQA</th><th class="num">GPQA</th><th class="num">MATH500</th></tr>
+    <tr><td>프리필 / 디코딩 토큰</td><td class="num">1178/135</td><td class="num">158/47</td><td class="num">2452/542</td><td class="num">147/692</td></tr>
+    <tr><td>매칭 비율</td><td class="num">0.486</td><td class="num">0.293</td><td class="num">0.530</td><td class="num">0.623</td></tr>
+    <tr><td>정확도</td><td class="num">0.858</td><td class="num">0.811</td><td class="num">0.404</td><td class="num">0.514</td></tr>
+    <tr><td>EMA 감소 (FP16 / MXINT8 대비)</td><td class="num">5.48× / 2.91×</td><td class="num">3.95× / 2.10×</td><td class="num">6.02× / 3.20×</td><td class="num"><b>7.70× / 4.09×</b></td></tr>
+    <tr><td>지연 개선 (FP16 / MXINT8)</td><td class="num">3.50× / 1.95×</td><td class="num">2.74× / 1.56×</td><td class="num">4.53× / 2.41×</td><td class="num"><b>7.32× / 3.67×</b></td></tr>
+    <tr><td>에너지 개선 (FP16 / MXINT8)</td><td class="num">7.57× / 3.02×</td><td class="num">4.37× / 1.95×</td><td class="num">7.48× / 3.23×</td><td class="num"><b>7.86× / 3.80×</b></td></tr>
+  </table>
+  <svg viewBox="0 0 880 200" width="100%" role="img" aria-label="데이터셋별 MXINT8 대비 지연 개선 막대그래프">
+    <text x="0" y="18" font-size="14" font-weight="700" fill="#1f2328">MXINT8 대비 지연 개선 vs 매칭 비율</text>
+    <g font-size="13" fill="#1f2328">
+      <text x="0" y="58">PIQA (R=0.293)</text>
+      <rect x="170" y="44" width="300" height="20" rx="4" fill="#0f8a6a" opacity=".55"/><text x="478" y="59">1.56×</text>
+      <text x="0" y="93">GSM8K (R=0.486)</text>
+      <rect x="170" y="79" width="375" height="20" rx="4" fill="#0f8a6a" opacity=".7"/><text x="553" y="94">1.95×</text>
+      <text x="0" y="128">GPQA (R=0.530)</text>
+      <rect x="170" y="114" width="463" height="20" rx="4" fill="#0f8a6a" opacity=".85"/><text x="641" y="129">2.41×</text>
+      <text x="0" y="163">MATH500 (R=0.623)</text>
+      <rect x="170" y="149" width="705" height="20" rx="4" fill="#0f8a6a"/><text x="782" y="164" fill="#fff" font-weight="700">3.67×</text>
+    </g>
+    <text x="170" y="192" font-size="12" fill="#5b6470">매칭 비율이 높을수록(초안을 더 많이 수락할수록) 이득이 큽니다.</text>
+  </svg>
+  <ul>
+    <li>정확도는 MXINT8 목표 모델 단독과 같습니다 → <b>정확도 손실 없음</b>.</li>
+    <li>SD만으로는 디코드·검증이 여전히 병목이고, RFLB 기반 PQ + IS를 더해 <b>MXINT8+SD보다 1.46~1.8배 더</b> 빨라집니다.</li>
+    <li>매칭 비율은 GPU에서 얻은 값, EMA는 LPDDR3로 <b>추정</b>한 값입니다. 칩 측정은 0.75V 기준입니다.</li>
+  </ul>
+  <div class="callout note"><b class="lab">[해석]</b>초록의 "MXINT8 대비 ~4.1×/3.8×/3.7×, FP16 대비 ~7.7×/7.9×/7.3× (EMA/에너지/지연)"는 표의 <b>MATH500 수치</b>와 일치합니다. 즉 네 데이터셋 중 가장 좋은 경우입니다.</div>
+</section>
+
+<!-- 3. 비교 -->
+<section id="cmp">
+  <h2>3. 두 논문 비교</h2>
+  <h3>공통점</h3>
+  <ul>
+    <li>둘 다 <b>28nm CMOS</b>에서 <b>투기적 디코딩을 하드웨어 수준에서</b> 지원하는 LLM 가속기입니다.</li>
+    <li>둘 다 <b>초안(메모리 병목)과 검증(연산 병목)의 성격 차이</b>를 핵심 문제로 봅니다.</li>
+    <li>둘 다 <b>초안은 낮은 정밀도, 목표는 높은 정밀도</b>를 씁니다.</li>
+    <li>둘 다 제어용 RISC-V 코어를 넣었고, Qin et al.(ISSCC'25)을 공통 비교 대상으로 인용합니다.</li>
+  </ul>
+  <h3>차이점</h3>
+  <table>
+    <tr><th>관점</th><th><span class="tag a">A</span> Tsinghua · ISSCC'26</th><th><span class="tag b">B</span> SPECTRA · VLSI'26</th></tr>
+    <tr><td>주 공략 대상</td><td><b>연산 에너지 + 하드웨어 활용률</b></td><td><b>외부 메모리 접근(EMA)</b></td></tr>
+    <tr><td>초안 방식</td><td>트리형 (top-k × N단계)</td><td>선형 8토큰</td></tr>
+    <tr><td>초안 / 목표 정밀도</td><td>FP8 / FP16·BF16 (+FP8·가지치기 혼합)</td><td>2비트 PQ / MXINT8</td></tr>
+    <tr><td>핵심 트릭</td><td>지수 재사용, 초안 기울기로 목표 가지치기, 초안·검증 병렬</td><td>단계별 버퍼 재구성, SPMR, PQCache</td></tr>
+    <tr><td>초안·검증 실행</td><td><b>병렬로 겹침</b> (DEPC)</td><td>순차, 대신 단계별 데이터플로 최적화</td></tr>
+    <tr><td>평가 모델</td><td>Gemma-3-1B, Phi-2-2.7B, Llama-2-7B</td><td>Llama-3.1-8B + Llama-3.2-1B</td></tr>
+    <tr><td>평가 과제</td><td>SimpleQA, MMLU, GSM8K</td><td>GSM8K, PIQA, GPQA, MATH500 (<b>추론 강조</b>)</td></tr>
+    <tr><td>정확도</td><td>0.2~0.5%p 손실</td><td>손실 없음 (MXINT8 기준)</td></tr>
+    <tr><td>대표 성과</td><td>지연 <b>9.97~10.29배</b> 단축 (비 SD 기준선 대비)</td><td>MXINT8 대비 EMA/에너지/지연 <b>~4.1/3.8/3.7배</b></td></tr>
+    <tr><td>칩 규모</td><td>56.82 mm², 4 MB, 129.8~887.6 mW</td><td>약 3.3 mm², 600 kB, 32~530 mW</td></tr>
+    <tr><td>에너지 효율</td><td>최대 109.7 TFLOPS/W (FP8)</td><td>9.1 TOPS/W (MXINT8), 3.3 TOPS/W (PQ)</td></tr>
+    <tr><td>연산 수 셈법</td><td>곱셈·누산 각각 1 op</td><td>1 MAC = 2 ops</td></tr>
+  </table>
+  <h3>직접 비교할 때 조심할 점</h3>
+  <ol>
+    <li><b>기준선이 다릅니다.</b> A의 "10배"는 SD를 쓰지 않는 기준선 대비이고, B의 "3.7배"는 MXINT8 목표 모델 단독 대비입니다.</li>
+    <li><b>TFLOPS/W 셈법과 데이터 형식이 다릅니다.</b> (1 op vs 1 MAC = 2 ops, FP8 vs MXINT8·PQ)</li>
+    <li><b>측정 범위가 다릅니다.</b> B의 시스템 수치는 칩 측정에 LPDDR3 추정 EMA와 GPU 매칭 비율을 합친 값입니다.</li>
+    <li><b>칩 규모가 한 자릿수 이상 다릅니다</b> (56.82 vs 약 3.3 mm²).</li>
+  </ol>
+  <div class="callout note"><b class="lab">[해석]</b>두 접근은 서로 보완적입니다. A는 "중복 계산과 쓸모없는 가중치를 걷어내고 초안·검증을 겹치기", B는 "초안 가중치를 메모리에서 덜 읽기"에 가깝습니다. B식 PQ 초안에 A식 조기 시작(DEPC)을 결합하는 방향도 상상해 볼 수 있지만, 이건 두 논문에 없는 추론입니다.</div>
+</section>
+
+<!-- 4. 용어집 -->
+<section id="gl">
+  <h2>4. 용어집</h2>
+  <table>
+    <tr><th style="width:26%">용어</th><th>뜻</th></tr>
+    <tr><td>자기회귀 디코딩</td><td>직전까지 만든 토큰을 입력으로 다음 토큰을 하나씩 만드는 방식</td></tr>
+    <tr><td>투기적 디코딩(SD)</td><td>작은 초안 모델이 여러 토큰을 미리 추측하고 큰 목표 모델이 한 번에 검증하는 가속 기법</td></tr>
+    <tr><td>초안 트리</td><td>매 단계 top-k 후보로 분기해 만든 초안 토큰 트리 (논문 A)</td></tr>
+    <tr><td>매칭 비율</td><td>초안 토큰 중 수락된 비율, R = M/N (논문 B)</td></tr>
+    <tr><td>프리필</td><td>입력 프롬프트 전체를 한 번에 처리해 KV 캐시를 만드는 단계</td></tr>
+    <tr><td>GEMM / GEMV</td><td>행렬×행렬 / 행렬×벡터 곱. GEMV는 재사용이 적어 메모리 병목</td></tr>
+    <tr><td>EMA</td><td>External Memory Access. 칩 밖 DRAM 접근</td></tr>
+    <tr><td>KV 캐시</td><td>이전 토큰의 Key·Value 저장소. 문맥이 길수록 커짐</td></tr>
+    <tr><td>Memory-bound / Compute-bound</td><td>메모리 대역폭이 병목 / 연산량이 병목</td></tr>
+    <tr><td>MAC / PE</td><td>곱셈-누산 연산기 / 연산기 단위 블록</td></tr>
+    <tr><td>FP16 / BF16 / FP8</td><td>부동소수점 형식. 지수 처리가 전력을 많이 씀</td></tr>
+    <tr><td>지수 정렬</td><td>부동소수점 덧셈 전 두 수의 지수를 맞추려고 가수를 시프트하는 과정</td></tr>
+    <tr><td>MX 포맷 (MXINT8)</td><td>여러 값이 하나의 스케일을 공유하는 블록 단위 정수 형식</td></tr>
+    <tr><td>스칼라 양자화(SQ)</td><td>값 하나하나를 낮은 비트 정수로 바꾸는 일반 양자화</td></tr>
+    <tr><td>PQ</td><td>벡터를 조각내 각 조각을 코드북 대표 벡터 번호로 저장하는 벡터 양자화</td></tr>
+    <tr><td>코드북 / 센트로이드</td><td>PQ의 대표 벡터 모음 / 대표 벡터 하나</td></tr>
+    <tr><td>PQ-LUT</td><td>"입력 × 각 센트로이드" 결과를 미리 계산한 룩업 테이블</td></tr>
+    <tr><td>AQLM</td><td>LLM 가중치를 2비트 수준까지 압축하는 PQ 계열 기법</td></tr>
+    <tr><td>PQCache</td><td>PQ로 압축한 KV 캐시로 중요한 KV만 골라 읽는 기법</td></tr>
+    <tr><td>WS / OS / IS</td><td>가중치 / 출력 / 입력을 연산기에 고정하는 데이터플로</td></tr>
+    <tr><td>PSUM</td><td>누산 중인 부분합</td></tr>
+    <tr><td>클럭 게이팅</td><td>쓰지 않는 회로의 클럭을 끊어 전력을 줄이는 기법</td></tr>
+    <tr><td>역전파</td><td>출력 오차를 거꾸로 전파해 파라미터별 기울기(중요도)를 구하는 과정</td></tr>
+    <tr><td>코사인 유사도</td><td>두 벡터 방향이 얼마나 비슷한지 나타내는 값</td></tr>
+    <tr><td>TFLOPS/W, TOPS/W</td><td>와트당 초당 연산 수 (에너지 효율)</td></tr>
+  </table>
+</section>
+
+<p class="footer">원문: 논문 A DOI 10.1109/ISSCC49663.2026.11408953 · 논문 B DOI 10.1109/VLSITECHNOLOGYANDCIR65830.2026.11577608</p>
+</main>
+</div>
+</body>
+</html>
