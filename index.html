@@ -4,196 +4,212 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Speculative Decoding LLM 가속기 논문 2편 정리</title>
+<title>Speculative Decoding을 칩으로 만드는 두 가지 방법</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
   :root{
-    --bg:#f7f6f2; --paper:#ffffff; --ink:#1f2328; --muted:#5b6470; --line:#e4e1d8;
-    --a:#2f5fd0; --a-soft:#e8eefc; --b:#0f8a6a; --b-soft:#e3f4ee; --warn:#b4540a; --warn-soft:#fdf1e4;
-    --note:#6b4fbf; --note-soft:#f0ebfb;
+    --bg:#fff;--ground:#f5f6f8;--ink:#12151c;--muted:#566070;--line:#dfe2e8;
+    --a:#1f4fd8;--a-soft:#e2eafd;--b:#0a7d5e;--b-soft:#d9f1e8;--warn:#9a4600;--warn-soft:#fdf0e2;--note:#5a3fb5;--note-soft:#efeafb;
+    --draft:#0f7c8a;--draft-soft:#dff1f3;--target:#a03d5c;--target-soft:#f7e6eb;--exp:#b86e00;--exp-soft:#fdf0d5;--man:#4b5a70;--man-soft:#e9edf3;
   }
   *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
-    line-height:1.7;font-size:16px;word-break:keep-all}
-  .layout{display:grid;grid-template-columns:250px minmax(0,1fr);max-width:1240px;margin:0 auto}
-  nav{position:sticky;top:0;height:100vh;overflow:auto;padding:28px 18px;border-right:1px solid var(--line)}
-  nav h2{font-size:13px;letter-spacing:.08em;color:var(--muted);margin:0 0 12px}
-  nav a{display:block;color:var(--ink);text-decoration:none;font-size:14px;padding:5px 8px;border-radius:6px}
-  nav a:hover{background:#ebe8df}
-  nav a.sub{padding-left:20px;color:var(--muted);font-size:13px}
-  main{padding:36px 44px 80px}
-  header.hero{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:28px 30px;margin-bottom:28px}
-  header.hero h1{margin:0 0 6px;font-size:28px;line-height:1.35}
-  header.hero p{margin:0;color:var(--muted)}
-  section{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:26px 30px;margin-bottom:26px}
-  h2{font-size:23px;margin:0 0 14px;line-height:1.4}
-  h3{font-size:18px;margin:26px 0 10px}
-  h4{font-size:16px;margin:20px 0 8px}
-  p{margin:8px 0}
-  ul{margin:8px 0;padding-left:22px}
-  li{margin:4px 0}
-  code{background:#f1efe8;padding:1px 6px;border-radius:5px;font-size:.9em;font-family:Consolas,"D2Coding",monospace}
-  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14.5px}
-  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
-  th{background:#f3f1ea;font-weight:600}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:17px;line-height:1.75;word-break:keep-all;overflow-wrap:break-word}
+  a{color:var(--a)} :focus-visible{outline:3px solid var(--a);outline-offset:3px}
+
+  .hero{display:grid;grid-template-columns:1fr 1fr}
+  .hero .top{grid-column:1/-1;padding:clamp(48px,8vw,112px) clamp(20px,5vw,80px) clamp(40px,5vw,72px)}
+  .hero h1{margin:0;font-size:clamp(38px,6.2vw,88px);line-height:1.12;letter-spacing:-.035em;font-weight:800}
+  .hero .lead{margin:28px 0 0;max-width:40em;font-size:clamp(17px,1.5vw,21px);line-height:1.65;color:var(--muted)}
+  .pn{display:flex;flex-direction:column;padding:clamp(28px,4vw,60px) clamp(20px,5vw,80px);color:#fff;text-decoration:none}
+  .pn.a{background:var(--a)} .pn.b{background:var(--b)}
+  .pn .who{font-size:16px;font-weight:600}
+  .pn .big{font-size:clamp(56px,9vw,136px);line-height:1;font-weight:800;letter-spacing:-.05em;margin:28px 0 10px;font-variant-numeric:tabular-nums}
+  .pn .what{font-size:16px;margin:0 0 32px}
+  .pn h2{font-size:clamp(23px,2.3vw,34px);line-height:1.35;margin:0 0 14px;letter-spacing:-.02em}
+  .pn .full{font-size:15px;line-height:1.6;margin:0 0 28px;max-width:38em}
+  .pn .go{margin-top:auto;font-weight:700;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+  .pn:hover .go{text-decoration-thickness:4px} .pn:focus-visible{outline-color:#fff;outline-offset:-8px}
+
+  .layout{display:grid;grid-template-columns:256px minmax(0,1fr);max-width:1360px;margin:0 auto}
+  nav{position:sticky;top:0;height:100vh;overflow:auto;padding:56px 12px 40px 28px}
+  nav a{display:block;color:var(--muted);text-decoration:none;font-size:14.5px;line-height:1.45;padding:5px 0}
+  nav a:not(.sub){color:var(--ink);font-weight:700;margin-top:16px} nav a.sub{padding-left:14px}
+  nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+  nav a[aria-current]{color:var(--a);font-weight:700}
+  main{padding:0 clamp(20px,4vw,64px) 80px;min-width:0}
+  section{padding:88px 0 0}
+  .meta{font-size:15px;color:var(--muted);margin:56px 0 0;max-width:46em}
+
+  h2,h3,h4{letter-spacing:-.022em;scroll-margin-top:32px;text-wrap:balance}
+  h2{font-size:clamp(30px,3.4vw,46px);line-height:1.25;font-weight:800;margin:0 0 24px}
+  h3{font-size:clamp(25px,2.4vw,33px);line-height:1.35;font-weight:800;margin:96px 0 18px}
+  h3 small{display:block;font-size:17px;font-weight:500;letter-spacing:0;color:var(--muted);margin-top:4px}
+  h4{font-size:21px;line-height:1.45;font-weight:700;margin:56px 0 10px}
+  p{margin:10px 0;max-width:46em} ul,ol{margin:12px 0;padding-left:22px;max-width:46em} li{margin:7px 0}
+  code{background:#eceef2;padding:2px 6px;border-radius:4px;font-size:.88em;font-family:Consolas,"D2Coding",monospace}
+  .small{font-size:14px;color:var(--muted)}
+
+  .open{color:#fff;padding:clamp(28px,4.4vw,60px)} .open.a{background:var(--a)} .open.b{background:var(--b)}
+  .open p{margin:0 0 10px;font-size:16px;font-weight:600} .open h2{margin:0;font-size:clamp(32px,4.4vw,60px);line-height:1.18;letter-spacing:-.035em}
+  .kpis{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:28px;margin-top:64px}
+  .kpi .v{font-size:clamp(28px,2.9vw,42px);font-weight:800;line-height:1.15;letter-spacing:-.035em;white-space:nowrap}
+  .kpi .l{font-size:14.5px;line-height:1.5;margin-top:8px;max-width:15em}
+
+  .waste{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin:36px 0 0}
+  .waste .n{font-size:clamp(44px,5vw,68px);line-height:1;font-weight:800;letter-spacing:-.045em;color:var(--a)}
+  .waste h4{margin:18px 0 6px} .waste p{font-size:15.5px;line-height:1.65;margin:0}
+
+  table{width:100%;border-collapse:collapse;margin:24px 0;font-size:16px;line-height:1.6}
+  th,td{padding:13px 16px 13px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  th{font-size:14.5px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--ink)}
+  td:last-child,th:last-child{padding-right:0} td:first-child{font-weight:600}
   td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
-  .tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;margin-right:6px;vertical-align:middle}
-  .tag.a{background:var(--a-soft);color:var(--a)} .tag.b{background:var(--b-soft);color:var(--b)}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-  .card{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fcfbf8}
-  .card.a{border-top:4px solid var(--a)} .card.b{border-top:4px solid var(--b)}
-  .card h4{margin:0 0 6px}
-  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
-  .kpi{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fcfbf8}
-  .kpi .v{font-size:24px;font-weight:700;line-height:1.2}
-  .kpi .l{font-size:13px;color:var(--muted);margin-top:4px}
-  .kpi.a .v{color:var(--a)} .kpi.b .v{color:var(--b)}
-  .callout{border-radius:10px;padding:12px 16px;margin:12px 0;font-size:15px}
-  .callout.warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
-  .callout.note{background:var(--note-soft);border-left:4px solid var(--note)}
-  .callout.info{background:#eef2f6;border-left:4px solid #5b6b80}
-  .callout b.lab{display:inline-block;margin-right:6px}
-  .flow{display:flex;flex-direction:column;gap:10px;margin:14px 0}
-  .flow .row{display:grid;grid-template-columns:1fr 34px 1.2fr 34px 1fr;align-items:stretch}
-  .flow .box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14.5px;background:#fcfbf8}
-  .flow .arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);font-weight:700}
-  .flow .box.prob{border-left:4px solid #c0392b}
-  .flow .box.sol.a{border-left:4px solid var(--a)} .flow .box.sol.b{border-left:4px solid var(--b)}
-  .flow .box.eff{border-left:4px solid #888}
-  .small{font-size:13.5px;color:var(--muted)}
+  td.num+td:not(.num),th.num+th:not(.num){padding-left:32px}
+  .tag{display:inline-block;font-size:14px;font-weight:700;padding:1px 9px;border-radius:4px;color:#fff}
+  .tag.a{background:var(--a)} .tag.b{background:var(--b)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start} .grid2 table{margin-top:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:20px}
+  .card{border-top:3px solid var(--b);padding-top:16px} .card h4{margin:0 0 6px;font-size:19px} .card ul{font-size:15.5px;line-height:1.65;padding-left:18px}
+
+  .callout{border-radius:6px;padding:18px 22px;margin:24px 0;font-size:16px;line-height:1.7;max-width:none}
+  .callout.warn{background:var(--warn-soft)} .callout.note{background:var(--note-soft)} .callout.info{background:var(--ground)}
+  .callout b.lab{margin-right:8px} .callout.warn b.lab{color:var(--warn)} .callout.note b.lab{color:var(--note)}
+
+  .flow{margin:24px 0;border-top:2px solid var(--ink)}
+  .flow .row{display:grid;grid-template-columns:1.1fr 1.5fr auto;gap:28px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+  .flow .arrow{display:none} .flow .prob{color:var(--muted);font-size:16px} .flow .sol b{color:var(--a);font-size:21px}
+  .flow .eff{font-size:21px;font-weight:800;letter-spacing:-.02em;text-align:right;min-width:11em}
+
   svg text{font-family:inherit}
-  .footer{color:var(--muted);font-size:13px;text-align:center;margin-top:30px}
-  /* 논문 A 시각 설명 */
-  :root{--draft:#0f7c8a;--draft-soft:#dff1f3;--target:#a03d5c;--target-soft:#f7e6eb;--exp:#b86e00;--exp-soft:#fdf0d5;--man:#4b5a70;--man-soft:#e9edf3}
-  figure{margin:18px 0;padding:16px;border:1px solid var(--line);border-radius:12px;background:#fcfbf8}
-  figure .scroll{overflow-x:auto}
-  figure svg{display:block;width:100%;height:auto}
-  figure svg.wide{min-width:760px}
-  figcaption{font-size:14px;color:var(--muted);margin-top:10px}
+  figure{margin:28px 0;padding:clamp(18px,2.6vw,34px);border-radius:8px;background:var(--ground)}
+  figure .scroll{overflow-x:auto} figure svg{display:block;width:100%;height:auto} figure svg.wide{min-width:760px}
+  figcaption{font-size:14.5px;line-height:1.65;color:var(--muted);margin-top:20px;max-width:52em}
   .exp{color:var(--exp);font-weight:700} .man{color:var(--man);font-weight:700}
-  .steps{display:grid;gap:10px;margin:14px 0}
-  .st{display:grid;grid-template-columns:170px minmax(0,1fr) 190px;gap:14px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--man);border-radius:10px;padding:10px 14px;background:#fff}
-  .st.e{border-left-color:var(--exp);background:#fffaf0}
-  .st .t{font-weight:700;font-size:15px}
-  .st pre{margin:0;font-family:Consolas,"D2Coding",monospace;font-size:14.5px;line-height:1.55;overflow-x:auto}
-  .st .w{font-size:13.5px;color:var(--muted)}
-  .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-  .ctl button{font:inherit;font-size:14px;padding:6px 14px;border:1px solid #c9c4b6;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
-  .ctl button:hover{background:#f1efe8}
-  .ctl button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
-  .bars{display:grid;grid-template-columns:repeat(10,minmax(54px,1fr));gap:8px;min-width:620px}
-  .bars .c{text-align:center;font-size:12.5px}
-  .bars .box{height:130px;display:flex;align-items:flex-end;border-bottom:2px solid #8a8578}
-  .bars .bar{width:100%;border-radius:5px 5px 0 0;min-height:2px;transition:height .2s}
-  .bars input{width:100%;margin:6px 0 2px}
-  .bars .p{font-weight:700;border-radius:6px;padding:3px 0;margin-top:4px}
-  .fp16{background:#7b2440;color:#fff} .fp8{background:#dd9fb1;color:#1f2328} .skip{background:#fff;color:#5b6470;box-shadow:inset 0 0 0 1px #c9c4b6}
-  .verdict{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--target-soft);font-size:15px}
-  :is(#arch,.chip) .blk{fill:#fff;stroke:#8a8578;stroke-width:1.2} :is(#arch,.chip) .grp{fill:#f3f1ea;stroke:#8a8578}
-  :is(#arch,.chip) text{font-size:12.5px;fill:#1f2328;text-anchor:middle} :is(#arch,.chip) .gt{font-size:14.5px;font-weight:700}
-  :is(#arch,.chip) .wire{fill:none;stroke:#c3beb0;stroke-width:1.6}
+  .steps{margin:24px 0;border-radius:8px;overflow:hidden}
+  .st{display:grid;grid-template-columns:160px minmax(0,1fr) 230px;gap:24px;align-items:center;padding:20px 24px;background:var(--man-soft)}
+  .st+.st{border-top:2px solid #fff} .st.e{background:var(--exp-soft)}
+  .st .t{font-weight:700;font-size:17px;line-height:1.5} .st .w{font-size:14.5px;line-height:1.6;color:#434c5a}
+  .st pre{margin:0;font-family:Consolas,"D2Coding",monospace;font-size:16px;line-height:1.6;overflow-x:auto}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+  .ctl button,.ffrow button{font-family:inherit;font-size:15px;font-weight:600;min-height:42px;padding:8px 18px;border:1px solid #aeb5c1;border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+  .ctl button:hover,.ffrow button:hover{border-color:var(--ink)}
+  .ctl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .bars{display:grid;grid-template-columns:repeat(10,minmax(54px,1fr));gap:10px;min-width:620px}
+  .bars .c{text-align:center;font-size:13px} .bars .box{height:170px;display:flex;align-items:flex-end;border-bottom:2px solid var(--ink)}
+  .bars .bar{width:100%;min-height:2px;transition:height .2s} .bars input{width:100%;margin:8px 0 2px;accent-color:var(--target)}
+  .bars .p{font-weight:700;border-radius:4px;padding:3px 0;margin-top:6px}
+  .fp16{background:#7b2440;color:#fff} .fp8{background:#dd9fb1;color:var(--ink)} .skip{background:#fff;color:var(--muted);box-shadow:inset 0 0 0 1px #c3c8d1}
+  .verdict{margin-top:20px;padding:16px 20px;border-radius:6px;background:var(--target-soft);font-size:16px}
+  :is(#arch,.chip) .blk{fill:#fff;stroke:#9aa2b0;stroke-width:1.2} :is(#arch,.chip) .grp{fill:#eceef3;stroke:none}
+  :is(#arch,.chip) text{font-size:12.5px;fill:var(--ink);text-anchor:middle} :is(#arch,.chip) .gt{font-size:14.5px;font-weight:700}
+  :is(#arch,.chip) .wire{fill:none;stroke:#bcc2cd;stroke-width:1.6}
   :is(#arch,.chip) .on.blk{fill:var(--c-soft);stroke:var(--c);stroke-width:2.6}
   :is(#arch,.chip) .on.wire{stroke:var(--c);stroke-width:4;stroke-dasharray:9 6;animation:flow .7s linear infinite}
   @keyframes flow{to{stroke-dashoffset:-15}}
-  @media (prefers-reduced-motion:reduce){:is(#arch,.chip) .on.wire{animation:none}.bars .bar{transition:none}}
-  .now{border-left:5px solid var(--c);background:var(--c-soft);border-radius:10px;padding:12px 16px;margin-top:12px;min-height:150px}
-  .now h4{margin:0 0 4px} .now p{margin:4px 0;font-size:15px}
-  .steplist{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 0}
-  .steplist li{margin:0}
-  .steplist button{width:100%;height:100%;text-align:left;font:inherit;font-size:14px;line-height:1.45;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
-  .steplist button[aria-current=step]{border-color:var(--c,var(--a));background:var(--c-soft,var(--a-soft));font-weight:700}
-  @media (max-width:900px){.st{grid-template-columns:1fr;gap:6px}.steplist{grid-template-columns:1fr}}
-  @media (max-width:900px){
-    .layout{grid-template-columns:minmax(0,1fr)} section table{display:block;overflow-x:auto} .grid2>*,.grid3>*{min-width:0} nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
-    main{padding:20px 14px} section,header.hero{padding:20px 16px}
-    .grid2,.grid3,.kpis{grid-template-columns:1fr 1fr}
-    .flow .row{grid-template-columns:1fr} .flow .arrow{transform:rotate(90deg);height:24px}
-  }
-  @media print{nav{display:none}.layout{grid-template-columns:1fr}section{break-inside:avoid}}
-  .ffrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:16px}
-  .ffrow button{font:inherit;padding:10px 16px;border:1px solid #8a8578;border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}
-  .ffrow button:hover{background:#f1efe8}
-  .ffrow #ffc{margin-left:auto;background:var(--b);border-color:var(--b);color:#fff;font-weight:700}
-  .ffbox{border:2px solid var(--b);border-radius:9px;background:var(--b-soft);padding:8px 20px;text-align:center;font-weight:700;line-height:1.4}
-  .ffq{padding:10px 16px;border-radius:9px;background:#eceae3}.ffq.one{background:#f3c76f}
-  .rfwrap{display:grid;grid-template-columns:316px minmax(0,1fr);gap:20px;align-items:start}
-  .rfwrap .now{min-height:190px}
-  @media (max-width:900px){.rfwrap{grid-template-columns:minmax(0,1fr)}.rfwrap svg{max-width:316px}.ffrow #ffc{margin-left:0}}
+  .now{background:var(--c);color:#fff;border-radius:6px;padding:22px 26px;margin-top:20px;min-height:176px}
+  .now h4{margin:0 0 8px;font-size:21px} .now p{margin:6px 0;font-size:16px}
+  .steplist{list-style:none;padding:0;max-width:none;display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px;margin:16px 0 0} .steplist li{margin:0}
+  .steplist button{width:100%;min-height:44px;text-align:left;font-family:inherit;font-size:14.5px;line-height:1.45;padding:9px 0;border:0;border-bottom:1px solid #d3d7df;background:none;color:var(--muted);cursor:pointer}
+  .steplist button:hover{color:var(--ink)} .steplist button[aria-current=step]{color:var(--c);font-weight:700;border-bottom:2px solid var(--c)}
+  .ffrow{display:flex;flex-wrap:wrap;align-items:center;gap:16px;font-size:17px}
+  .ffrow #ffc{margin-left:auto;background:var(--b);border-color:var(--b);color:#fff}
+  .ffbox{border-radius:6px;background:var(--b-soft);padding:12px 26px;text-align:center;font-weight:700;line-height:1.4}
+  .ffq{padding:10px 18px;border-radius:6px;background:#e3e6ec}.ffq.one{background:#f3c76f}
+  .rfwrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start} .rfwrap .now{min-height:230px}
   .vx{fill:#b86e00;font-weight:700}
+  .footer{color:var(--muted);font-size:14px;margin:96px 0 0;max-width:none}
+
+  @media (max-width:1000px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    nav{z-index:5;height:auto;display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+    nav a,nav a:not(.sub){margin:0;white-space:nowrap} nav a.sub{display:none} h2,h3,h4,section{scroll-margin-top:72px}
+    .kpis{grid-template-columns:1fr 1fr;justify-content:stretch;margin-top:40px}
+    .grid2,.grid3,.waste{grid-template-columns:minmax(0,1fr)} .grid2{gap:8px}
+    .st{grid-template-columns:minmax(0,1fr);gap:8px} .rfwrap{grid-template-columns:minmax(0,1fr)} .rfwrap svg{max-width:340px} .ffrow #ffc{margin-left:0}
+  }
+  @media (max-width:700px){
+    body{font-size:16px} .hero{grid-template-columns:minmax(0,1fr)} section{padding-top:64px} h3{margin-top:72px}
+    .open{margin:0 -20px;padding:36px 20px} figure{margin-left:-20px;margin-right:-20px;border-radius:0}
+    section table{display:block;overflow-x:auto} th,td{min-width:6.5em} .steplist{grid-template-columns:minmax(0,1fr)}
+    .flow .row{grid-template-columns:minmax(0,1fr);gap:4px} .flow .eff{text-align:left}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}:is(#arch,.chip) .on.wire{animation:none}.bars .bar{transition:none}}
+  @media print{nav{display:none}.layout{display:block}figure,table,.callout{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
 </style>
 </head>
 <body>
-<div class="layout">
-<nav>
-  <h2>목차</h2>
+<header class="hero" id="overview">
+  <div class="top">
+    <h1>Speculative Decoding을<br>칩으로 만드는 두 가지 방법</h1>
+    <p class="lead">같은 문제를 두 논문이 다르게 풉니다. 하나는 낭비되는 연산을 걷어내고, 다른 하나는 메모리에서 읽는 양을 줄입니다. 원리부터 칩 속 데이터 흐름까지 그림으로 따라갑니다.</p>
+  </div>
+  <a class="pn a" href="#a">
+    <span class="who">논문 A · ISSCC 2026 · Tsinghua Univ.</span>
+    <span class="big">10.29×</span><p class="what">토큰 간 지연 단축 (Llama-2-7B, SD를 쓰지 않는 기준선 대비)</p>
+    <h2>드래프트 트리의 중복과 비효율을 하드웨어로 걷어낸 칩</h2>
+    <p class="full" lang="en">A 28nm Speculative-Decoding LLM Processor Achieving 105-to-685μs/Token Latency for Billion-Parameter Models</p>
+    <span class="go">논문 A 읽기</span>
+  </a>
+  <a class="pn b" href="#b">
+    <span class="who">논문 B · VLSI Symposium 2026 · Cornell Tech</span>
+    <span class="big">4.09×</span><p class="what">EMA(External Memory Access) 감소 (MATH500, MXINT8 대비)</p>
+    <h2>드래프트를 2비트 PQ로 줄이고 버퍼를 단계마다 바꿔 쓰는 칩</h2>
+    <p class="full" lang="en">SPECTRA: An Asymmetric-Precision Speculative Decoding LLM Accelerator with Product Quantization and Reconfigurable Flip-Flop Buffers in 28nm CMOS</p>
+    <span class="go">논문 B 읽기</span>
+  </a>
+</header><div class="layout">
+<nav aria-label="목차">
   <a href="#overview">개요</a>
-  <a href="#bg">0. Speculative Decoding이란?</a>
-  <a href="#a">1. 논문 A (ISSCC'26)</a>
+  <a href="#bg">Speculative Decoding이란?</a>
+  <a href="#a">논문 A · ISSCC'26</a>
   <a class="sub" href="#a-prob">문제: 3가지 낭비</a>
   <a class="sub" href="#a-edrm">① EDRM</a>
   <a class="sub" href="#a-dbtm">② DBTM</a>
   <a class="sub" href="#a-depc">③ DEPC</a>
   <a class="sub" href="#a-arch">칩 구조와 데이터 흐름</a>
   <a class="sub" href="#a-res">측정 결과</a>
-  <a href="#b">2. 논문 B: SPECTRA (VLSI'26)</a>
+  <a href="#b">논문 B · SPECTRA</a>
   <a class="sub" href="#b-quant">SQ · MX · PQ 쉽게</a>
   <a class="sub" href="#b-prob">문제의식</a>
   <a class="sub" href="#b-apsd">APSD</a>
   <a class="sub" href="#b-ff">플립플롭과 RFLB</a>
   <a class="sub" href="#b-arch">칩 구조와 데이터 흐름</a>
   <a class="sub" href="#b-res">측정 결과</a>
-  <a href="#cmp">3. 두 논문 비교</a>
-  <a href="#gl">4. 용어집</a>
+  <a href="#cmp">두 논문 비교</a>
+  <a href="#gl">용어집</a>
 </nav>
 
 <main>
-<header class="hero" id="overview">
-  <h1>Speculative Decoding LLM 가속기 논문 2편 정리</h1>
-  <p>2026-12-22 정리 · 수치는 논문 본문·그림·표에서 옮겼고, 그림 속 작은 글씨라 확실히 읽히지 않은 값은 넣지 않았습니다. 해석이 섞인 부분은 <b>[해석]</b>, 원문끼리 어긋나는 부분은 <b>[주의]</b>로 표시했습니다.</p>
-  <p><a href="https://danielmcpark.github.io/speculative-decoding-papers/slides.html"><b>발표용 슬라이드 열기</b></a></p>
-  <div class="grid2" style="margin-top:18px">
-    <div class="card a">
-      <span class="tag a">논문 A</span><span class="small">ISSCC 2026 · Session 31.8 · Tsinghua Univ.</span>
-      <h4 style="margin-top:8px">A 28nm Speculative-Decoding LLM Processor Achieving 105-to-685μs/Token Latency for Billion-Parameter Models</h4>
-      <p>드래프트 트리의 <b>중복·비효율을 하드웨어로 걷어내</b> 연산 에너지와 활용률을 끌어올린 칩</p>
-    </div>
-    <div class="card b">
-      <span class="tag b">논문 B</span><span class="small">VLSI Symposium 2026 · Cornell Tech</span>
-      <h4 style="margin-top:8px">SPECTRA: An Asymmetric-Precision Speculative Decoding LLM Accelerator with Product Quantization and Reconfigurable Flip-Flop Buffers in 28nm CMOS</h4>
-      <p>드래프트 모델을 <b>2비트 PQ</b>로 줄이고 버퍼를 단계별로 재구성해 <b>EMA(External Memory Access)</b>를 줄인 칩</p>
-    </div>
-  </div>
-</header>
+<p class="meta">2026-12-22 정리 · 수치는 논문 본문·그림·표에서 옮겼고, 그림 속 작은 글씨라 확실히 읽히지 않은 값은 넣지 않았습니다. 해석이 섞인 부분은 <b>[해석]</b>, 원문끼리 어긋나는 부분은 <b>[주의]</b>로 표시했습니다. 두 논문의 배수는 기준선이 달라 그대로 비교할 수 없습니다.</p>
 
 <!-- 0. 배경 -->
 <section id="bg">
-  <h2>0. 먼저 알아둘 배경: Speculative Decoding이란?</h2>
+  <h2>Speculative Decoding이란?</h2>
   <p>LLM은 토큰을 <b>하나씩 순서대로</b> 만듭니다(Autoregressive). 다음 토큰을 만들려면 직전 토큰이 있어야 하므로 병렬화가 어렵고, 토큰 하나마다 거대한 가중치를 메모리에서 통째로 읽어야 합니다. 그래서 디코딩은 <b>연산이 아니라 메모리 대역폭에 묶인(memory-bound)</b> 작업이 됩니다.</p>
   <p><b>Speculative Decoding(SD)</b>은 <b>인턴이 초안을 빠르게 쓰고, 부장이 한 번에 훑어 승인</b>하는 구조입니다.</p>
 
-  <svg viewBox="0 0 880 210" width="100%" role="img" aria-label="Speculative Decoding 흐름도">
-    <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/></marker></defs>
-    <rect x="10" y="40" width="230" height="120" rx="12" fill="#e8eefc" stroke="#2f5fd0"/>
-    <text x="125" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#2f5fd0">① 드래프트 (Draft)</text>
-    <text x="125" y="100" text-anchor="middle" font-size="14" fill="#1f2328">작은 모델이 다음 토큰</text>
-    <text x="125" y="120" text-anchor="middle" font-size="14" fill="#1f2328">여러 개를 빠르게 추측</text>
-    <text x="125" y="146" text-anchor="middle" font-size="12.5" fill="#5b6470">메모리 병목 · MAC Idle</text>
-    <line x1="245" y1="100" x2="315" y2="100" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
-    <rect x="320" y="40" width="240" height="120" rx="12" fill="#e3f4ee" stroke="#0f8a6a"/>
-    <text x="440" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#0f8a6a">② 검증 (Verify)</text>
-    <text x="440" y="100" text-anchor="middle" font-size="14" fill="#1f2328">큰 모델이 드래프트 토큰을</text>
-    <text x="440" y="120" text-anchor="middle" font-size="14" fill="#1f2328">한 번에 병렬로 채점</text>
-    <text x="440" y="146" text-anchor="middle" font-size="12.5" fill="#5b6470">연산 병목 · 대역폭 Idle</text>
-    <line x1="565" y1="100" x2="635" y2="100" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
-    <rect x="640" y="40" width="230" height="120" rx="12" fill="#f3f1ea" stroke="#8a8578"/>
-    <text x="755" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">③ Accept</text>
-    <text x="755" y="100" text-anchor="middle" font-size="14" fill="#1f2328">맞는 앞부분 M개 채택,</text>
-    <text x="755" y="120" text-anchor="middle" font-size="14" fill="#1f2328">틀린 곳부터 다시 추측</text>
-    <path d="M755,165 C755,200 125,200 125,165" fill="none" stroke="#5b6470" stroke-dasharray="5 4" stroke-width="1.6" marker-end="url(#ar)"/>
-    <text x="440" y="198" text-anchor="middle" font-size="12.5" fill="#5b6470">반복</text>
-  </svg>
+  <figure><div class="scroll"><svg viewBox="0 0 880 210" class="wide" role="img" aria-label="Speculative Decoding 흐름도">
+    <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#566070"/></marker></defs>
+    <rect x="10" y="40" width="230" height="120" rx="12" fill="#e2eafd" stroke="#1f4fd8"/>
+    <text x="125" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#1f4fd8">① 드래프트 (Draft)</text>
+    <text x="125" y="100" text-anchor="middle" font-size="14" fill="#12151c">작은 모델이 다음 토큰</text>
+    <text x="125" y="120" text-anchor="middle" font-size="14" fill="#12151c">여러 개를 빠르게 추측</text>
+    <text x="125" y="146" text-anchor="middle" font-size="12.5" fill="#566070">메모리 병목 · MAC Idle</text>
+    <line x1="245" y1="100" x2="315" y2="100" stroke="#566070" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="320" y="40" width="240" height="120" rx="12" fill="#d9f1e8" stroke="#0a7d5e"/>
+    <text x="440" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#0a7d5e">② 검증 (Verify)</text>
+    <text x="440" y="100" text-anchor="middle" font-size="14" fill="#12151c">큰 모델이 드래프트 토큰을</text>
+    <text x="440" y="120" text-anchor="middle" font-size="14" fill="#12151c">한 번에 병렬로 채점</text>
+    <text x="440" y="146" text-anchor="middle" font-size="12.5" fill="#566070">연산 병목 · 대역폭 Idle</text>
+    <line x1="565" y1="100" x2="635" y2="100" stroke="#566070" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="640" y="40" width="230" height="120" rx="12" fill="#e9ecf1" stroke="#8b93a1"/>
+    <text x="755" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#12151c">③ Accept</text>
+    <text x="755" y="100" text-anchor="middle" font-size="14" fill="#12151c">맞는 앞부분 M개 채택,</text>
+    <text x="755" y="120" text-anchor="middle" font-size="14" fill="#12151c">틀린 곳부터 다시 추측</text>
+    <path d="M755,165 C755,200 125,200 125,165" fill="none" stroke="#566070" stroke-dasharray="5 4" stroke-width="1.6" marker-end="url(#ar)"/>
+    <text x="440" y="198" text-anchor="middle" font-size="12.5" fill="#566070">반복</text>
+  </svg></div></figure>
 
   <p>큰 모델을 토큰마다 부르는 대신 여러 토큰마다 한 번만 부르니 빨라지고, 검증을 타겟 모델 기준으로 하므로 원칙적으로 품질은 타겟 모델과 같습니다. 하드웨어 입장의 고민은 <b>두 단계의 성격이 정반대</b>라는 점입니다.</p>
   <table>
@@ -206,39 +222,38 @@
 
 <!-- 1. 논문 A -->
 <section id="a">
-  <h2><span class="tag a">논문 A</span> 28nm Speculative Decoding LLM 프로세서 (ISSCC 2026)</h2>
+  <div class="open a"><p>논문 A · ISSCC 2026</p><h2>낭비되는 연산을 걷어내는<br>28nm LLM 프로세서</h2>
   <div class="kpis">
-    <div class="kpi a"><div class="v">10.29×</div><div class="l">토큰 간 지연 단축 (Llama-2-7B)</div></div>
+    <div class="kpi a"><div class="v">10.29×</div><div class="l">토큰 간 지연 단축<br>(Llama-2-7B)</div></div>
     <div class="kpi a"><div class="v">105~685μs</div><div class="l">평균 토큰 지연 (1B~7B 모델)</div></div>
     <div class="kpi a"><div class="v">109.7</div><div class="l">최대 에너지 효율 TFLOPS/W (FP8)</div></div>
     <div class="kpi a"><div class="v">−0.2~0.5%p</div><div class="l">정확도 손실</div></div>
-  </div>
+  </div></div>
 
   <h3 id="a-prob">문제의식: SD를 칩으로 만들 때 남는 3가지 낭비</h3>
   <p>SD 자체의 효과는 큽니다(TinyLLaMA 1B 드래프트 + Llama 13B 타겟 조합에서 지연 55.2% 감소, 에너지 효율 2.56배). 논문 A가 쓰는 SD는 <b>트리형 드래프트</b>입니다. 드래프트 모델이 N번(보통 4~6) 디코딩하며 매번 top-k(보통 2~3) 후보로 분기해 <code>(k^N − 1)/(k − 1)</code>개 토큰짜리 드래프트 트리를 만들고, 타겟 모델이 이를 한 번에 검증합니다.</p>
-  <table>
-    <tr><th>#</th><th>낭비</th><th>논문이 측정한 근거</th></tr>
-    <tr><td>1</td><td><b>지수 중복</b>: 드래프트 트리에 의미는 같고 위치만 다른 중복 토큰이 많음</td><td>중복 토큰 39.5% (MMLU 43.1%, C4 39.5%, GPQA 38.6%). 이 벡터들의 원소 <b>95.7%</b>가 같은 지수</td></tr>
-    <tr><td>2</td><td><b>타겟 모델의 비효율 가중치·KV</b>: 검증만 하면 되는데 전부 사용</td><td>head 단위 가중치·KV의 <b>78.3%</b>가 검증에 별 도움 안 됨</td></tr>
-    <tr><td>3</td><td><b>이중 활용률 저하</b></td><td>드래프트 단계 MAC <b>76.7%</b> Idle, 검증 단계 메모리 대역폭 <b>49.7%</b> Idle</td></tr>
-  </table>
+  <div class="waste">
+    <div><div class="n">95.7%</div><h4>1. 지수 중복</h4><p>드래프트 트리에는 의미는 같고 위치만 다른 중복 토큰이 39.5%입니다(MMLU 43.1%, C4 39.5%, GPQA 38.6%). 이 벡터들은 원소의 <b>95.7%</b>가 같은 지수입니다.</p></div>
+    <div><div class="n">78.3%</div><h4>2. 비효율 가중치·KV</h4><p>타겟 모델은 검증만 하면 되는데 전부 씁니다. head 단위 가중치·KV의 <b>78.3%</b>가 검증에 별 도움이 안 됩니다.</p></div>
+    <div><div class="n">76.7%</div><h4>3. 이중 활용률 저하</h4><p>드래프트 단계에서는 MAC의 <b>76.7%</b>가 Idle이고, 검증 단계에서는 메모리 대역폭의 <b>49.7%</b>가 Idle입니다.</p></div>
+  </div>
 
-  <h3 id="a-edrm">① EDRM — Exponent Dual-Reuse MAC</h3>
+  <h3 id="a-edrm">① EDRM<small>Exponent Dual-Reuse MAC</small></h3>
   <p>먼저 결론부터 말하면, 69.8%는 <b>곱셈이 아니라 덧셈(Accumulation)</b>에서 나옵니다. 부동소수점(FP)은 곱하기는 쉽고 <b>더하기가 어렵습니다.</b> 숫자 하나를 끝까지 따라가 보면 이유가 보입니다.</p>
 
   <h4 id="a-fp">FP 숫자는 "크기 자리"와 "세부 값"으로 나뉜다</h4>
   <p>12를 <code>1.5 × 2³</code>으로 쓰는 식입니다. <span class="exp">지수(3)</span>는 소수점이 어디 있는지를, <span class="man">가수(1.5)</span>는 실제 값을 나타냅니다. 논문이 예로 든 FP8은 부호 1비트, 지수 5비트, 가수 2비트입니다.</p>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 118" role="img" aria-label="12를 FP8로 저장한 모습. 부호 0, 지수 10010, 가수 10">
-      <text x="10" y="58" font-size="18" font-weight="700" fill="#1f2328">12 = 1.5 × 2³</text>
-      <g font-family="Consolas,monospace" font-size="19" text-anchor="middle" fill="#1f2328">
-        <rect x="190" y="32" width="38" height="40" fill="#eee" stroke="#8a8578"/><text x="209" y="59">0</text>
+      <text x="10" y="58" font-size="18" font-weight="700" fill="#12151c">12 = 1.5 × 2³</text>
+      <g font-family="Consolas,monospace" font-size="19" text-anchor="middle" fill="#12151c">
+        <rect x="190" y="32" width="38" height="40" fill="#eee" stroke="#8b93a1"/><text x="209" y="59">0</text>
         <rect x="228" y="32" width="190" height="40" fill="#fdf0d5" stroke="#b86e00"/><text x="323" y="59">1 0 0 1 0</text>
         <rect x="418" y="32" width="76" height="40" fill="#e9edf3" stroke="#4b5a70"/><text x="456" y="59">1 0</text>
       </g>
-      <g font-size="13" text-anchor="middle"><text x="209" y="94" fill="#5b6470">부호</text><text x="323" y="94" fill="#b86e00" font-weight="700">지수 5비트 = 3 + 15</text><text x="456" y="94" fill="#4b5a70" font-weight="700">가수 2비트</text></g>
-      <text x="530" y="50" font-size="13.5" fill="#1f2328">가수 "10"은 이진수 1.10, 즉 1.5입니다.</text>
-      <text x="530" y="72" font-size="13.5" fill="#1f2328">맨 앞의 1은 항상 있어서 저장하지 않습니다.</text>
+      <g font-size="13" text-anchor="middle"><text x="209" y="94" fill="#566070">부호</text><text x="323" y="94" fill="#b86e00" font-weight="700">지수 5비트 = 3 + 15</text><text x="456" y="94" fill="#4b5a70" font-weight="700">가수 2비트</text></g>
+      <text x="530" y="50" font-size="13.5" fill="#12151c">가수 "10"은 이진수 1.10, 즉 1.5입니다.</text>
+      <text x="530" y="72" font-size="13.5" fill="#12151c">맨 앞의 1은 항상 있어서 저장하지 않습니다.</text>
     </svg></div>
     <figcaption>지수에 15를 더해 저장하는 것은 음수 지수도 양수로 적기 위한 약속입니다.</figcaption>
   </figure>
@@ -275,11 +290,11 @@
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 345" role="img" aria-label="32비트 Accumulator에서 덧셈기는 한 줄이지만 시프터는 다섯 줄이고 Normalization에도 시프터가 또 필요하다는 비교">
       <defs>
-        <pattern id="pm" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fcfbf8"/><rect x="1" y="1" width="12" height="12" rx="2" fill="#4b5a70"/></pattern>
-        <pattern id="pe" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fcfbf8"/><rect x="1" y="1" width="12" height="12" rx="2" fill="#e0962a"/></pattern>
-        <pattern id="pl" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fcfbf8"/><rect x="1" y="1" width="12" height="12" rx="2" fill="#f0c988"/></pattern>
+        <pattern id="pm" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#f5f6f8"/><rect x="1" y="1" width="12" height="12" rx="2" fill="#4b5a70"/></pattern>
+        <pattern id="pe" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#f5f6f8"/><rect x="1" y="1" width="12" height="12" rx="2" fill="#e0962a"/></pattern>
+        <pattern id="pl" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#f5f6f8"/><rect x="1" y="1" width="12" height="12" rx="2" fill="#f0c988"/></pattern>
       </defs>
-      <g font-size="14" fill="#1f2328">
+      <g font-size="14" fill="#12151c">
         <text x="0" y="39" font-weight="700">㉰ 가수 덧셈기</text><rect x="196" y="28" width="448" height="14" fill="url(#pm)"/><text x="662" y="40" font-size="13.5">32비트 덧셈 = <tspan font-weight="700">1줄</tspan></text>
         <text x="0" y="81" font-weight="700" fill="#b86e00">㉮ 지수 비교기</text><rect x="196" y="70" width="70" height="14" fill="url(#pe)"/><text x="662" y="82" font-size="13.5">5비트 뺄셈</text>
         <text x="0" y="149" font-weight="700" fill="#b86e00">㉯ Alignment shifter</text><rect x="196" y="112" width="448" height="70" fill="url(#pe)"/>
@@ -287,7 +302,7 @@
         <text x="0" y="249" font-weight="700" fill="#b86e00">㉱ Normalization</text><rect x="196" y="210" width="448" height="14" fill="url(#pl)"/><rect x="196" y="224" width="448" height="70" fill="url(#pe)"/>
         <text x="662" y="222" font-size="13.5">맨 앞 1 찾기</text><text x="662" y="262" font-size="13.5">다시 밀기 = <tspan font-weight="700">또 5줄</tspan></text>
       </g>
-      <text x="196" y="328" font-size="14.5" fill="#1f2328">회색(진짜 덧셈) 1줄을 위해 <tspan fill="#b86e00" font-weight="700">주황(지수 뒤처리) 10줄 이상</tspan>이 함께 움직입니다.</text>
+      <text x="196" y="328" font-size="14.5" fill="#12151c">회색(진짜 덧셈) 1줄을 위해 <tspan fill="#b86e00" font-weight="700">주황(지수 뒤처리) 10줄 이상</tspan>이 함께 움직입니다.</text>
     </svg></div>
     <figcaption>네모 하나는 1비트를 처리하는 작은 회로입니다. <b>[해석]</b> 논문 그림의 "32b Shift"를 일반적인 시프터 구조로 펼친 그림입니다. 스위치 한 칸은 덧셈기 한 칸보다 작고 가벼워서 전력이 줄 수 그대로 10배가 되지는 않습니다. 논문이 밝힌 값은 비교·Alignment shift·Normalization을 합쳐 <b>Accumulator 전력의 69.8%</b>이고, 항목별 비중은 나오지 않습니다.</figcaption>
   </figure>
@@ -300,28 +315,28 @@
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 506" role="img" aria-label="두 is 벡터의 원소 세 개를 나란히 놓고, 같은 자리의 지수가 같아 같은 가중치와 곱한 지수와 정렬 칸 수를 재사용하는 그림">
       <defs><marker id="arV" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#b86e00"/></marker></defs>
-      <g font-size="13" text-anchor="middle" fill="#5b6470"><text x="315" y="18">1번 원소</text><text x="525" y="18">2번 원소</text><text x="735" y="18">3번 원소</text></g>
-      <g font-size="14.5" font-weight="700" fill="#1f2328"><text x="0" y="54">첫 번째 "is"</text><text x="0" y="104">두 번째 "is"</text><text x="0" y="192">가중치</text><text x="0" y="284">첫 번째 "is"</text><text x="0" y="344">두 번째 "is"</text><text x="0" y="434">첫 번째 "is"</text><text x="0" y="478">두 번째 "is"</text></g>
-      <g font-size="12.5" fill="#5b6470"><text x="0" y="210">둘 다 같은 값과 곱함</text></g>
+      <g font-size="13" text-anchor="middle" fill="#566070"><text x="315" y="18">1번 원소</text><text x="525" y="18">2번 원소</text><text x="735" y="18">3번 원소</text></g>
+      <g font-size="14.5" font-weight="700" fill="#12151c"><text x="0" y="54">첫 번째 "is"</text><text x="0" y="104">두 번째 "is"</text><text x="0" y="192">가중치</text><text x="0" y="284">첫 번째 "is"</text><text x="0" y="344">두 번째 "is"</text><text x="0" y="434">첫 번째 "is"</text><text x="0" y="478">두 번째 "is"</text></g>
+      <g font-size="12.5" fill="#566070"><text x="0" y="210">둘 다 같은 값과 곱함</text></g>
       <g fill="#e9edf3" stroke="#4b5a70"><rect x="225" y="30" width="180" height="38" rx="7"/><rect x="435" y="30" width="180" height="38" rx="7"/><rect x="645" y="30" width="180" height="38" rx="7"/><rect x="225" y="80" width="180" height="38" rx="7"/><rect x="435" y="80" width="180" height="38" rx="7"/><rect x="645" y="80" width="180" height="38" rx="7"/></g>
-      <g font-size="15" text-anchor="middle" fill="#1f2328">
+      <g font-size="15" text-anchor="middle" fill="#12151c">
         <text x="315" y="54">12 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">3</tspan></text><text x="525" y="54">3.5 = 1.75 × 2<tspan class="vx" dy="-6" font-size="12">1</tspan></text><text x="735" y="54">0.375 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">−2</tspan></text>
         <text x="315" y="104">10 = 1.25 × 2<tspan class="vx" dy="-6" font-size="12">3</tspan></text><text x="525" y="104">3 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">1</tspan></text><text x="735" y="104">0.4375 = 1.75 × 2<tspan class="vx" dy="-6" font-size="12">−2</tspan></text>
       </g>
       <g font-size="13.5" font-weight="700" text-anchor="middle" fill="#b86e00"><text x="315" y="140">지수 3 = 3</text><text x="525" y="140">지수 1 = 1</text><text x="735" y="140">지수 −2 = −2</text></g>
-      <g fill="#fff" stroke="#8a8578"><rect x="225" y="170" width="180" height="38" rx="7"/><rect x="435" y="170" width="180" height="38" rx="7"/><rect x="645" y="170" width="180" height="38" rx="7"/></g>
-      <g font-size="15" text-anchor="middle" fill="#1f2328"><text x="315" y="194">2.5 = 1.25 × 2<tspan class="vx" dy="-6" font-size="12">1</tspan></text><text x="525" y="194">0.75 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">−1</tspan></text><text x="735" y="194">4 = 1.0 × 2<tspan class="vx" dy="-6" font-size="12">2</tspan></text></g>
-      <path d="M0,228 H880" stroke="#dcd8cc"/>
+      <g fill="#fff" stroke="#8b93a1"><rect x="225" y="170" width="180" height="38" rx="7"/><rect x="435" y="170" width="180" height="38" rx="7"/><rect x="645" y="170" width="180" height="38" rx="7"/></g>
+      <g font-size="15" text-anchor="middle" fill="#12151c"><text x="315" y="194">2.5 = 1.25 × 2<tspan class="vx" dy="-6" font-size="12">1</tspan></text><text x="525" y="194">0.75 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">−1</tspan></text><text x="735" y="194">4 = 1.0 × 2<tspan class="vx" dy="-6" font-size="12">2</tspan></text></g>
+      <path d="M0,228 H880" stroke="#d9dce3"/>
       <text x="0" y="250" font-size="14" font-weight="700" fill="#b86e00">지수 처리: 한 번만 계산</text>
       <g fill="#fdf0d5" stroke="#b86e00" stroke-width="1.5"><rect x="225" y="260" width="180" height="38" rx="7"/><rect x="435" y="260" width="180" height="38" rx="7"/><rect x="645" y="260" width="180" height="38" rx="7"/></g>
-      <g font-size="14" text-anchor="middle" fill="#1f2328"><text x="315" y="284">3+1 = 4 · 0칸 밀기</text><text x="525" y="284">1−1 = 0 · 4칸 밀기</text><text x="735" y="284">−2+2 = 0 · 4칸 밀기</text></g>
+      <g font-size="14" text-anchor="middle" fill="#12151c"><text x="315" y="284">3+1 = 4 · 0칸 밀기</text><text x="525" y="284">1−1 = 0 · 4칸 밀기</text><text x="735" y="284">−2+2 = 0 · 4칸 밀기</text></g>
       <g stroke="#b86e00" stroke-width="2.5"><path d="M315,298 V318" marker-end="url(#arV)"/><path d="M525,298 V318" marker-end="url(#arV)"/><path d="M735,298 V318" marker-end="url(#arV)"/></g>
-      <g fill="#fcfbf8" stroke="#c3beb0" stroke-dasharray="5 4"><rect x="225" y="320" width="180" height="38" rx="7"/><rect x="435" y="320" width="180" height="38" rx="7"/><rect x="645" y="320" width="180" height="38" rx="7"/></g>
-      <g font-size="14" text-anchor="middle" fill="#77715f"><text x="315" y="344">그대로 재사용</text><text x="525" y="344">그대로 재사용</text><text x="735" y="344">그대로 재사용</text></g>
-      <path d="M0,378 H880" stroke="#dcd8cc"/>
+      <g fill="#f5f6f8" stroke="#c3c8d1" stroke-dasharray="5 4"><rect x="225" y="320" width="180" height="38" rx="7"/><rect x="435" y="320" width="180" height="38" rx="7"/><rect x="645" y="320" width="180" height="38" rx="7"/></g>
+      <g font-size="14" text-anchor="middle" fill="#667080"><text x="315" y="344">그대로 재사용</text><text x="525" y="344">그대로 재사용</text><text x="735" y="344">그대로 재사용</text></g>
+      <path d="M0,378 H880" stroke="#d9dce3"/>
       <text x="0" y="400" font-size="14" font-weight="700" fill="#4b5a70">가수 곱셈: 값이 다르니 각자 계산</text>
       <g fill="#e9edf3" stroke="#4b5a70"><rect x="225" y="411" width="180" height="36" rx="7"/><rect x="435" y="411" width="180" height="36" rx="7"/><rect x="645" y="411" width="180" height="36" rx="7"/><rect x="225" y="455" width="180" height="36" rx="7"/><rect x="435" y="455" width="180" height="36" rx="7"/><rect x="645" y="455" width="180" height="36" rx="7"/></g>
-      <g font-size="14.5" text-anchor="middle" fill="#1f2328"><text x="315" y="434">1.5 × 1.25</text><text x="525" y="434">1.75 × 1.5</text><text x="735" y="434">1.5 × 1.0</text><text x="315" y="478">1.25 × 1.25</text><text x="525" y="478">1.5 × 1.5</text><text x="735" y="478">1.75 × 1.0</text></g>
+      <g font-size="14.5" text-anchor="middle" fill="#12151c"><text x="315" y="434">1.5 × 1.25</text><text x="525" y="434">1.75 × 1.5</text><text x="735" y="434">1.5 × 1.0</text><text x="315" y="478">1.25 × 1.25</text><text x="525" y="478">1.5 × 1.5</text><text x="735" y="478">1.75 × 1.0</text></g>
     </svg></div>
     <figcaption>숫자는 설명용입니다. "몇 칸 밀기"는 가장 큰 지수 4에 맞춘다고 단순하게 그렸습니다. 실제로는 원소의 95.7%만 지수가 같습니다.</figcaption>
   </figure>
@@ -331,17 +346,17 @@
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 262" role="img" aria-label="토큰 0의 지수 처리 결과를 토큰 1이 재사용하고 가수 계산만 각자 하는 그림">
       <defs><marker id="arE" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11" refY="6.5" orient="auto"><path d="M0,0 L13,6.5 L0,13 z" fill="#b86e00"/></marker><marker id="arM" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11" refY="6.5" orient="auto"><path d="M0,0 L13,6.5 L0,13 z" fill="#4b5a70"/></marker></defs>
-      <g font-size="13.5" fill="#1f2328">
+      <g font-size="13.5" fill="#12151c">
         <text x="0" y="42" font-weight="700" font-size="15">첫 번째 "is"</text><text x="0" y="64">A0 = 1.10 × 2³</text>
         <text x="0" y="192" font-weight="700" font-size="15">두 번째 "is"</text><text x="0" y="214">A1 = 1.01 × 2³</text><text x="0" y="234" fill="#b86e00">지수가 같음</text>
       </g>
       <g text-anchor="middle" font-size="13.5">
         <g fill="#fdf0d5" stroke="#b86e00" stroke-width="1.5"><rect x="150" y="18" width="150" height="36" rx="7"/><rect x="335" y="18" width="130" height="36" rx="7"/><rect x="500" y="18" width="150" height="36" rx="7"/></g>
-        <g fill="#1f2328"><text x="225" y="41">지수 덧셈 3+1=4</text><text x="400" y="41">지수 비교</text><text x="575" y="41">Align: 몇 칸?</text></g>
+        <g fill="#12151c"><text x="225" y="41">지수 덧셈 3+1=4</text><text x="400" y="41">지수 비교</text><text x="575" y="41">Align: 몇 칸?</text></g>
         <g fill="#e9edf3" stroke="#4b5a70" stroke-width="1.5"><rect x="150" y="72" width="150" height="34" rx="7"/><rect x="720" y="44" width="150" height="40" rx="7"/><rect x="150" y="210" width="150" height="34" rx="7"/><rect x="720" y="182" width="150" height="40" rx="7"/></g>
-        <g fill="#1f2328"><text x="225" y="94">가수 곱셈</text><text x="795" y="69">누적 → O0</text><text x="225" y="232">가수 곱셈</text><text x="795" y="207">누적 → O1</text></g>
-        <g fill="#fcfbf8" stroke="#c3beb0" stroke-dasharray="5 4"><rect x="150" y="158" width="150" height="36" rx="7"/><rect x="335" y="158" width="130" height="36" rx="7"/><rect x="500" y="158" width="150" height="36" rx="7"/></g>
-        <g fill="#77715f"><text x="225" y="181">지수 덧셈 쉼</text><text x="400" y="181">비교 쉼</text><text x="575" y="181">Align 계산 쉼</text></g>
+        <g fill="#12151c"><text x="225" y="94">가수 곱셈</text><text x="795" y="69">누적 → O0</text><text x="225" y="232">가수 곱셈</text><text x="795" y="207">누적 → O1</text></g>
+        <g fill="#f5f6f8" stroke="#c3c8d1" stroke-dasharray="5 4"><rect x="150" y="158" width="150" height="36" rx="7"/><rect x="335" y="158" width="130" height="36" rx="7"/><rect x="500" y="158" width="150" height="36" rx="7"/></g>
+        <g fill="#667080"><text x="225" y="181">지수 덧셈 쉼</text><text x="400" y="181">비교 쉼</text><text x="575" y="181">Align 계산 쉼</text></g>
       </g>
       <g fill="none" stroke="#b86e00" stroke-width="2"><path d="M300,36 H333" marker-end="url(#arE)"/><path d="M465,36 H498" marker-end="url(#arE)"/><path d="M650,36 H686 V60 H718" marker-end="url(#arE)"/><path d="M686,60 V198 H718" stroke-width="3.5" marker-end="url(#arE)"/></g>
       <g fill="none" stroke="#4b5a70" stroke-width="2"><path d="M300,89 H700 V74 H718" marker-end="url(#arM)"/><path d="M300,227 H700 V212 H718" marker-end="url(#arM)"/></g>
@@ -355,26 +370,26 @@
   </ul>
   <div class="callout warn"><b class="lab">[주의]</b>같은 단어라도 원소의 약 4.3%는 지수가 다릅니다. 이 원소를 어떻게 처리하는지는 논문에 설명이 없습니다.</div>
 
-  <h3 id="a-dbtm">② DBTM — Draft Back-propagation Target Mixed-precision</h3>
+  <h3 id="a-dbtm">② DBTM<small>Draft Back-propagation Target Mixed-precision</small></h3>
   <p>한 문장으로 줄이면 <b>"작은 모델로 어느 head가 중요한지 먼저 알아내고, 큰 모델은 중요한 head만 제대로 계산한다"</b>입니다. 여기서 Back-propagation은 학습용이 아닙니다. <b>가중치는 바꾸지 않고 중요도만 잽니다.</b></p>
 
   <h4>Gradient란: 살짝 흔들어 보기</h4>
   <p>논문은 head의 중요도를 <code>∂(출력 logit) / ∂(head)</code>로 잽니다. DBTM에서는 logit도 head도 <b>드래프트 모델의 것</b>입니다. head를 아주 조금 흔들었을 때 출력이 크게 흔들리면 중요한 head이고, 꿈쩍 않으면 없어도 되는 head입니다.</p>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 218" role="img" aria-label="head 3을 흔들면 출력이 크게 변하고 head 5를 흔들면 거의 변하지 않는 비교">
-      <defs><marker id="arG" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#5b6470"/></marker></defs>
-      <g text-anchor="middle" font-size="14" fill="#1f2328">
+      <defs><marker id="arG" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#566070"/></marker></defs>
+      <g text-anchor="middle" font-size="14" fill="#12151c">
         <rect x="70" y="26" width="110" height="50" rx="9" fill="#d99a1c"/><text x="125" y="56" font-weight="700">head 3</text>
         <rect x="70" y="136" width="110" height="50" rx="9" fill="#fdf0d5" stroke="#d8c48f"/><text x="125" y="166" font-weight="700">head 5</text>
         <text x="35" y="57" font-size="22">↔</text><text x="35" y="167" font-size="22">↔</text>
-        <text x="125" y="98" font-size="12.5" fill="#5b6470">조금 흔들기</text><text x="125" y="208" font-size="12.5" fill="#5b6470">똑같이 조금 흔들기</text>
-        <text x="535" y="98" font-size="12.5" fill="#5b6470">다음 단어 점수가 크게 출렁</text><text x="535" y="208" font-size="12.5" fill="#5b6470">점수가 거의 그대로</text>
+        <text x="125" y="98" font-size="12.5" fill="#566070">조금 흔들기</text><text x="125" y="208" font-size="12.5" fill="#566070">똑같이 조금 흔들기</text>
+        <text x="535" y="98" font-size="12.5" fill="#566070">다음 단어 점수가 크게 출렁</text><text x="535" y="208" font-size="12.5" fill="#566070">점수가 거의 그대로</text>
       </g>
-      <path d="M190,51 H420" stroke="#5b6470" stroke-width="2" marker-end="url(#arG)"/><path d="M190,161 H420" stroke="#5b6470" stroke-width="2" marker-end="url(#arG)"/>
-      <text x="305" y="42" text-anchor="middle" font-size="12.5" fill="#5b6470">나머지 층을 지나</text><text x="305" y="152" text-anchor="middle" font-size="12.5" fill="#5b6470">나머지 층을 지나</text>
+      <path d="M190,51 H420" stroke="#566070" stroke-width="2" marker-end="url(#arG)"/><path d="M190,161 H420" stroke="#566070" stroke-width="2" marker-end="url(#arG)"/>
+      <text x="305" y="42" text-anchor="middle" font-size="12.5" fill="#566070">나머지 층을 지나</text><text x="305" y="152" text-anchor="middle" font-size="12.5" fill="#566070">나머지 층을 지나</text>
       <g fill="#c9dfe2"><rect x="450" y="40" width="34" height="36"/><rect x="496" y="20" width="34" height="56"/><rect x="542" y="54" width="34" height="22"/><rect x="588" y="46" width="34" height="30"/><rect x="450" y="150" width="34" height="36"/><rect x="496" y="130" width="34" height="56"/><rect x="542" y="164" width="34" height="22"/><rect x="588" y="156" width="34" height="30"/></g>
       <g stroke="#a03d5c" stroke-width="3"><path d="M450,18H484M496,48H530M542,28H576M588,62H622"/><path d="M450,149H484M496,131H530M542,163H576M588,156H622"/></g>
-      <g font-size="15"><text x="660" y="48" font-weight="700" fill="#7b2440">Gradient 큼 → 중요</text><text x="660" y="70" font-size="13.5" fill="#1f2328">정밀하게 계산해야 함</text><text x="660" y="158" font-weight="700" fill="#5b6470">Gradient ≈ 0 → 덜 중요</text><text x="660" y="180" font-size="13.5" fill="#1f2328">대충 하거나 빼도 됨</text></g>
+      <g font-size="15"><text x="660" y="48" font-weight="700" fill="#7b2440">Gradient 큼 → 중요</text><text x="660" y="70" font-size="13.5" fill="#12151c">정밀하게 계산해야 함</text><text x="660" y="158" font-weight="700" fill="#566070">Gradient ≈ 0 → 덜 중요</text><text x="660" y="180" font-size="13.5" fill="#12151c">대충 하거나 빼도 됨</text></g>
     </svg></div>
     <figcaption>막대는 원래 점수, 빨간 선은 흔든 뒤 점수입니다(설명용 그림). head를 하나씩 흔들면 너무 오래 걸리지만, <b>Back-propagation은 출력에서 거꾸로 한 번 훑어 모든 head의 민감도를 한꺼번에</b> 구합니다.</figcaption>
   </figure>
@@ -394,17 +409,17 @@
       <g fill="#0f7c8a"><circle cx="306" cy="93" r="6"/><circle cx="334" cy="68" r="5"/><circle cx="334" cy="118" r="5"/><circle cx="358" cy="54" r="4"/><circle cx="358" cy="80" r="4"/><circle cx="358" cy="106" r="4"/><circle cx="358" cy="132" r="4"/></g>
       <path d="M288,148 H12" fill="none" stroke="#b86e00" stroke-width="2.5" marker-end="url(#arY)"/>
       <text x="10" y="172" font-size="14" font-weight="700" fill="#b86e00">② Back-propagation: 트리에서 거꾸로 훑으며 민감도 재기</text>
-      <text x="10" y="222" font-size="14" font-weight="700" fill="#1f2328">2층 head 3의 가중치는 수천 개</text>
-      <text x="10" y="242" font-size="13" fill="#5b6470">가중치마다 Gradient가 하나씩 나옵니다.</text>
+      <text x="10" y="222" font-size="14" font-weight="700" fill="#12151c">2층 head 3의 가중치는 수천 개</text>
+      <text x="10" y="242" font-size="13" fill="#566070">가중치마다 Gradient가 하나씩 나옵니다.</text>
       <g id="gradZoom" transform="translate(10,256)"></g>
       <path d="M196,288 H262" stroke="#b86e00" stroke-width="2.5" marker-end="url(#arY)"/><text x="228" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#b86e00">평균</text>
-      <rect x="272" y="266" width="44" height="44" rx="5" fill="#d99a1c"/><text x="294" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2328">숫자 1개</text>
+      <rect x="272" y="266" width="44" height="44" rx="5" fill="#d99a1c"/><text x="294" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#12151c">숫자 1개</text>
       <path d="M318,288 H414 V130 H500" fill="none" stroke="#b86e00" stroke-width="2" stroke-dasharray="5 4"/>
-      <text x="470" y="28" font-size="14" font-weight="700" fill="#1f2328">③ 칸마다 숫자 하나 = 중요도 지도</text>
+      <text x="470" y="28" font-size="14" font-weight="700" fill="#12151c">③ 칸마다 숫자 하나 = 중요도 지도</text>
       <g id="heat" transform="translate(500,56)"></g>
-      <text x="484" y="190" text-anchor="middle" font-size="13" fill="#5b6470" transform="rotate(-90 484 190)">head</text>
-      <text x="670" y="292" text-anchor="middle" font-size="13" fill="#5b6470">층(layer) →</text>
-      <text x="500" y="318" font-size="13" fill="#5b6470">진할수록 중요. 논문 측정으로는 Gradient의 86.7%가 거의 0</text>
+      <text x="484" y="190" text-anchor="middle" font-size="13" fill="#566070" transform="rotate(-90 484 190)">head</text>
+      <text x="670" y="292" text-anchor="middle" font-size="13" fill="#566070">층(layer) →</text>
+      <text x="500" y="318" font-size="13" fill="#566070">진할수록 중요. 논문 측정으로는 Gradient의 86.7%가 거의 0</text>
     </svg></div>
     <figcaption><b>KV도 같은 방식</b>입니다. 가중치 대신 KV 캐시 묶음마다 Gradient를 평균 내어 숫자 하나로 만듭니다. 층·head 개수와 색은 설명용입니다.</figcaption>
   </figure>
@@ -423,21 +438,21 @@
       <g text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">
         <rect x="150" y="44" width="110" height="46" rx="7" fill="#0f7c8a"/><text x="205" y="72">1층</text>
         <rect x="290" y="44" width="110" height="46" rx="7" fill="#0f7c8a"/><text x="345" y="72">2층</text>
-        <text x="435" y="72" fill="#5b6470" font-size="18">…</text>
+        <text x="435" y="72" fill="#566070" font-size="18">…</text>
         <rect x="470" y="44" width="150" height="46" rx="7" fill="#0f7c8a"/><text x="545" y="72">마지막 층</text>
         <rect x="150" y="244" width="110" height="46" rx="7" fill="#a03d5c"/><text x="205" y="272">1층</text>
         <rect x="290" y="244" width="110" height="46" rx="7" fill="#a03d5c"/><text x="345" y="272">2층</text>
-        <text x="435" y="272" fill="#5b6470" font-size="18">…</text>
+        <text x="435" y="272" fill="#566070" font-size="18">…</text>
         <rect x="470" y="244" width="150" height="46" rx="7" fill="#a03d5c"/><text x="545" y="272">마지막 층</text>
       </g>
-      <g text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2328">
+      <g text-anchor="middle" font-size="13.5" font-weight="700" fill="#12151c">
         <rect x="660" y="44" width="180" height="46" rx="7" fill="#e3f3f3" stroke="#0f7c8a"/><text x="750" y="72">드래프트의 logit</text>
         <rect x="660" y="244" width="180" height="46" rx="7" fill="#f7e6eb" stroke="#a03d5c"/><text x="750" y="272">타겟의 logit</text>
       </g>
       <path d="M838,108 H154" stroke="#b86e00" stroke-width="2.5" marker-end="url(#amY)"/><text x="838" y="128" text-anchor="end" font-size="13" font-weight="700" fill="#b86e00">Back-propagation: 1층에서 끝</text>
       <path d="M345,112 V146" stroke="#b86e00" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#amY)"/>
-      <rect x="235" y="150" width="220" height="46" rx="7" fill="#fdf0d5" stroke="#b86e00" stroke-width="1.5"/><text x="345" y="178" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">head별 중요도 지도</text>
-      <path d="M345,198 V240" stroke="#b86e00" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#amY)"/><text x="360" y="224" font-size="13" fill="#5b6470">정보만 전달: FP16 / FP8 / Skip 고르기</text>
+      <rect x="235" y="150" width="220" height="46" rx="7" fill="#fdf0d5" stroke="#b86e00" stroke-width="1.5"/><text x="345" y="178" text-anchor="middle" font-size="14" font-weight="700" fill="#12151c">head별 중요도 지도</text>
+      <path d="M345,198 V240" stroke="#b86e00" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#amY)"/><text x="360" y="224" font-size="13" fill="#566070">정보만 전달: FP16 / FP8 / Skip 고르기</text>
       <path d="M150,308 H838" stroke="#a03d5c" stroke-width="2.5" marker-end="url(#amR)"/><text x="150" y="327" font-size="13" fill="#a03d5c">Forward만 함 (검증)</text>
     </svg></div>
     <figcaption>후배가 문제를 먼저 풀고 "여기가 답을 좌우했어요"라고 표시한 메모를 선배에게 주는 것과 같습니다. 타겟에서 직접 재려면 타겟을 끝까지 계산해야 하니, 아끼려던 일을 이미 다 해 버린 셈이 됩니다.</figcaption>
@@ -448,13 +463,13 @@
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 178" role="img" aria-label="드래프트 head 32개와 타겟 head 40개는 일대일로 맞지 않는다는 그림">
       <defs><pattern id="pcT" width="18" height="30" patternUnits="userSpaceOnUse" x="150" y="24"><rect x="1" y="1" width="16" height="28" rx="2" fill="#c9e3e5"/></pattern><pattern id="pcR" width="18" height="30" patternUnits="userSpaceOnUse" x="150" y="114"><rect x="1" y="1" width="16" height="28" rx="2" fill="#efd3dc"/></pattern></defs>
-      <text x="10" y="36" font-size="14" font-weight="700" fill="#0f7c8a">TinyLLaMA</text><text x="10" y="55" font-size="13" fill="#5b6470">22층 · head 32개</text>
-      <text x="10" y="126" font-size="14" font-weight="700" fill="#a03d5c">Llama 13B</text><text x="10" y="145" font-size="13" fill="#5b6470">40층 · head 40개</text>
+      <text x="10" y="36" font-size="14" font-weight="700" fill="#0f7c8a">TinyLLaMA</text><text x="10" y="55" font-size="13" fill="#566070">22층 · head 32개</text>
+      <text x="10" y="126" font-size="14" font-weight="700" fill="#a03d5c">Llama 13B</text><text x="10" y="145" font-size="13" fill="#566070">40층 · head 40개</text>
       <rect x="150" y="24" width="576" height="30" fill="url(#pcT)"/><rect x="150" y="114" width="720" height="30" fill="url(#pcR)"/>
       <rect x="223" y="25" width="16" height="28" rx="2" fill="#b86e00"/><text x="231" y="16" text-anchor="middle" font-size="13" font-weight="700" fill="#b86e00">5번: 중요</text>
       <g stroke="#b86e00" stroke-width="1.8" stroke-dasharray="4 4" fill="none"><path d="M231,56 V110 M231,56 L267,110 M231,56 L420,110"/></g>
       <text x="440" y="90" font-size="14" font-weight="700" fill="#b86e00">? 타겟의 몇 번 head일까</text>
-      <text x="150" y="168" font-size="13" fill="#5b6470">층 수도 22 대 40이라, 몇 층끼리 짝인지도 정해야 합니다.</text>
+      <text x="150" y="168" font-size="13" fill="#566070">층 수도 22 대 40이라, 몇 층끼리 짝인지도 정해야 합니다.</text>
     </svg></div>
     <figcaption>층·head 수는 논문이 아니라 두 모델의 공개 설정값입니다. 논문 그림 31.8.1에는 층 수가 N과 M으로 다르게 적혀 있지만, 그림 31.8.1과 31.8.4 모두 두 모델의 head를 <b>같은 칸 수</b>로 그려서 이 문제가 드러나지 않습니다.</figcaption>
   </figure>
@@ -489,7 +504,7 @@
   <p><b>효과</b>: 비효율적인 검증 비용 74.9% 감소, 처리량 <b>2.2~2.5배</b> (Gemma 2.48×, Phi 2.24×, Llama 2.33×). FP8만 쓰고 Skip을 빼면 1.42~1.52배에 그칩니다. Back-propagation이 한 번 더 들지만 작은 모델이라 짧고, 전체 시간은 55.4% 줄어듭니다.</p>
   <div class="callout note"><b class="lab">[해석]</b>Pruning을 쓰므로 엄밀한 무손실은 아닙니다. 실제로 0.2~0.5%p 정확도 손실이 측정됐습니다.</div>
 
-  <h3 id="a-depc">③ DEPC — Draft Early-start Parallel Compute</h3>
+  <h3 id="a-depc">③ DEPC<small>Draft Early-start Parallel Compute</small></h3>
   <p>원래는 타겟 모델 <b>마지막 층</b>까지 계산해야 Accept 여부를 알 수 있어서 다음 드래프트가 기다립니다. 그런데 <b>89.6%의 경우 6번째 층부터 각 층 판정이 마지막 층과 같았습니다.</b></p>
   <ul>
     <li><b>Early-start 제어(ESC)</b>: 각 층 출력과 드래프트 토큰의 <b>Cosine similarity</b>를 비교합니다. <b>4개 층 연속</b> 같은 판정이면 다음 드래프트를 미리 출발시킵니다. 메모리 병목인 드래프트와 연산 병목인 검증이 <b>동시에 돌며 서로 남는 자원을 씁니다</b> → 활용률 평균 1.7배.</li>
@@ -506,10 +521,10 @@
 
   <h3 id="a-arch">칩 구조와 데이터 흐름: 입력부터 출력까지</h3>
   <p>재생을 누르거나 단계를 고르면, 그때 움직이는 블록과 데이터 길이 켜집니다. <b style="color:var(--draft)">청록</b>은 드래프트 모델, <b style="color:var(--exp)">주황</b>은 Back-propagation과 정밀도 결정, <b style="color:var(--target)">자주</b>는 타겟 모델 검증입니다.</p>
-  <figure id="archfig" style="--c:#2f5fd0;--c-soft:#e8eefc">
+  <figure id="archfig" style="--c:#1f4fd8;--c-soft:#e2eafd">
     <div class="ctl"><button type="button" id="prev">이전</button><button type="button" id="play" aria-pressed="false">재생</button><button type="button" id="next">다음</button></div>
     <div class="scroll"><svg id="arch" class="wide" viewBox="0 0 960 660" role="img" aria-label="칩 구조도. Global Memory, EDRM 코어 4개, NoC, 제어부, DBTM, DEPC와 그 사이의 데이터 길">
-      <rect x="130" y="8" width="822" height="644" rx="14" fill="#fff" stroke="#5b6470" stroke-width="1.6"/>
+      <rect x="130" y="8" width="822" height="644" rx="14" fill="#fff" stroke="#566070" stroke-width="1.6"/>
       <g class="grp-l"><rect class="grp" x="145" y="26" width="130" height="254" rx="9"/><rect class="grp" x="288" y="26" width="520" height="254" rx="9"/><rect class="grp" x="145" y="355" width="230" height="282" rx="9"/><rect class="grp" x="390" y="355" width="270" height="282" rx="9"/><rect class="grp" x="675" y="355" width="265" height="282" rx="9"/></g>
       <text class="gt" x="210" y="48">Global Memory</text><text class="gt" x="548" y="48">EDRM 코어 0</text><text class="gt" x="222" y="376">제어 · 후처리</text><text class="gt" x="525" y="376">DBTM</text><text class="gt" x="807" y="376">DEPC</text>
 
@@ -559,10 +574,10 @@
   <h4>PE 배열 안에서는 무슨 일이? 행렬곱을 나눠서 합니다</h4>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 232" role="img" aria-label="토큰 행렬과 가중치 행렬의 곱에서 출력 한 칸이 만들어지는 과정과 같은 단어 두 줄이 지수를 공유하는 모습">
-      <g font-size="14" font-weight="700" text-anchor="middle" fill="#1f2328"><text x="180" y="20">입력 (토큰마다 한 줄)</text><text x="430" y="20">가중치</text><text x="670" y="20">출력</text></g>
+      <g font-size="14" font-weight="700" text-anchor="middle" fill="#12151c"><text x="180" y="20">입력 (토큰마다 한 줄)</text><text x="430" y="20">가중치</text><text x="670" y="20">출력</text></g>
       <g id="mm"></g>
-      <g font-size="26" text-anchor="middle" fill="#1f2328"><text x="312" y="112">×</text><text x="552" y="112">=</text></g>
-      <text x="90" y="212" font-size="13.5" fill="#1f2328">진한 출력 칸 = 그 줄의 입력 6개와 그 열의 가중치 6개를 <tspan font-weight="700">짝지어 곱하고 모두 더한 값</tspan>. 이 "곱하고 더하기"가 PE의 일입니다.</text>
+      <g font-size="26" text-anchor="middle" fill="#12151c"><text x="312" y="112">×</text><text x="552" y="112">=</text></g>
+      <text x="90" y="212" font-size="13.5" fill="#12151c">진한 출력 칸 = 그 줄의 입력 6개와 그 열의 가중치 6개를 <tspan font-weight="700">짝지어 곱하고 모두 더한 값</tspan>. 이 "곱하고 더하기"가 PE의 일입니다.</text>
     </svg></div>
     <figcaption>주황 두 줄은 같은 단어 "is"입니다. 같은 가중치와 곱하고 지수도 거의 같아서, 두 줄의 지수 계산을 한 번에 끝냅니다(EDRM 모드). 행렬 크기는 설명용입니다.<br>검산: PE 4,096개(16×16×4장×코어 4개) × 곱셈·누적 2회 × 550MHz ≈ <b>4.5 TFLOPS</b>로, 논문의 FP16 기준 처리량과 맞습니다.</figcaption>
   </figure>
@@ -570,15 +585,15 @@
   <h4>시간 축으로 보면</h4>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 270" role="img" aria-label="일반 Speculative Decoding, DBTM 추가, DEPC 추가의 시간 비교. 아래로 갈수록 두 번 반복이 빨리 끝난다">
-      <g font-size="13.5" font-weight="700" fill="#1f2328"><text x="0" y="45">일반 SD</text><text x="0" y="115">+ DBTM</text><text x="0" y="185">+ DEPC</text></g>
+      <g font-size="13.5" font-weight="700" fill="#12151c"><text x="0" y="45">일반 SD</text><text x="0" y="115">+ DBTM</text><text x="0" y="185">+ DEPC</text></g>
       <g fill="#0f7c8a"><rect x="90" y="25" width="16" height="30"/><rect x="109" y="25" width="16" height="30"/><rect x="128" y="25" width="16" height="30"/><rect x="452" y="25" width="16" height="30"/><rect x="471" y="25" width="16" height="30"/><rect x="490" y="25" width="16" height="30"/>
         <rect x="90" y="95" width="16" height="30"/><rect x="109" y="95" width="16" height="30"/><rect x="128" y="95" width="16" height="30"/><rect x="296" y="95" width="16" height="30"/><rect x="315" y="95" width="16" height="30"/><rect x="334" y="95" width="16" height="30"/>
         <rect x="90" y="165" width="16" height="30"/><rect x="109" y="165" width="16" height="30"/><rect x="128" y="165" width="16" height="30"/><rect x="216" y="205" width="16" height="30"/><rect x="235" y="205" width="16" height="30"/><rect x="254" y="205" width="16" height="30"/></g>
       <g fill="#e0a83a"><rect x="147" y="95" width="13" height="30"/><rect x="353" y="95" width="13" height="30"/><rect x="147" y="165" width="13" height="30"/><rect x="273" y="205" width="13" height="30"/></g>
       <g fill="#a03d5c"><rect x="147" y="25" width="302" height="30"/><rect x="509" y="25" width="302" height="30"/><rect x="163" y="95" width="130" height="30"/><rect x="369" y="95" width="130" height="30"/><rect x="163" y="165" width="130" height="30"/><rect x="296" y="165" width="130" height="30"/></g>
       <g fill="#fff" font-size="13" text-anchor="middle"><text x="298" y="45">전부 FP16으로 검증</text><text x="660" y="45">전부 FP16으로 검증</text><text x="228" y="115">골라서 검증</text><text x="434" y="115">골라서 검증</text><text x="228" y="185">골라서 검증</text><text x="361" y="185">골라서 검증</text></g>
-      <g font-size="13" fill="#5b6470"><text x="512" y="115">Back-propagation(노랑)을 더해도 검증이 짧아져 이득</text><text x="440" y="185">검증이 끝나기 전에 다음 드래프트를 미리 만듦</text><text x="296" y="225">검증 도중에 겹쳐서 실행</text></g>
-      <path d="M90,252 H820" stroke="#5b6470" stroke-width="1.5"/><path d="M820,247 L829,252 L820,257 z" fill="#5b6470"/><text x="838" y="257" font-size="13" fill="#5b6470">시간</text>
+      <g font-size="13" fill="#566070"><text x="512" y="115">Back-propagation(노랑)을 더해도 검증이 짧아져 이득</text><text x="440" y="185">검증이 끝나기 전에 다음 드래프트를 미리 만듦</text><text x="296" y="225">검증 도중에 겹쳐서 실행</text></g>
+      <path d="M90,252 H820" stroke="#566070" stroke-width="1.5"/><path d="M820,247 L829,252 L820,257 z" fill="#566070"/><text x="838" y="257" font-size="13" fill="#566070">시간</text>
     </svg></div>
     <figcaption>청록은 드래프트 만들기, 노랑은 Back-propagation, 자주는 검증입니다. 두 바퀴를 도는 시간을 비교했고, 길이는 설명용이라 실제 비율과 다릅니다.</figcaption>
   </figure>
@@ -597,9 +612,9 @@
       <tr><td>에너지 효율</td><td>8.18~109.7 TFLOPS/W</td></tr>
     </table>
     <table>
-      <tr><th>타겟 모델</th><th>Gemma-3-1B</th><th>Phi-2-2.7B</th><th>Llama-2-7B</th></tr>
+      <tr><th>타겟 모델</th><th class="num">Gemma-3-1B</th><th class="num">Phi-2-2.7B</th><th class="num">Llama-2-7B</th></tr>
       <tr><td>드래프트 모델</td><td class="num">110M</td><td class="num">345M</td><td class="num">774M</td></tr>
-      <tr><td>데이터셋</td><td>SimpleQA</td><td>MMLU</td><td>GSM8K</td></tr>
+      <tr><td>데이터셋</td><td class="num">SimpleQA</td><td class="num">MMLU</td><td class="num">GSM8K</td></tr>
       <tr><td>정확도 손실</td><td class="num">−0.5%</td><td class="num">−0.2%</td><td class="num">−0.3%</td></tr>
       <tr><td>지연 단축</td><td class="num"><b>9.97×</b></td><td class="num"><b>10.08×</b></td><td class="num"><b>10.29×</b></td></tr>
       <tr><td>평균 토큰 지연</td><td class="num">105.4μs</td><td class="num">279.4μs</td><td class="num">684.9μs</td></tr>
@@ -615,13 +630,13 @@
 
 <!-- 2. 논문 B -->
 <section id="b">
-  <h2><span class="tag b">논문 B</span> SPECTRA (VLSI Symposium 2026)</h2>
+  <div class="open b"><p>논문 B · VLSI Symposium 2026</p><h2>SPECTRA: 메모리를<br>덜 읽는 LLM 가속기</h2>
   <div class="kpis">
     <div class="kpi b"><div class="v">~4.1×</div><div class="l">EMA 감소 (MXINT8 대비, MATH500)</div></div>
     <div class="kpi b"><div class="v">~7.3×</div><div class="l">지연 개선 (FP16 대비, MATH500)</div></div>
     <div class="kpi b"><div class="v">3.4%</div><div class="l">단계별 재구성 면적 추가</div></div>
     <div class="kpi b"><div class="v">0</div><div class="l">정확도 손실 (MXINT8 기준)</div></div>
-  </div>
+  </div></div>
 
   <h3 id="b-quant">먼저 알아둘 것: 숫자를 줄여 적는 세 가지 방법 (SQ · MX · PQ)</h3>
   <p>LLM이 느린 큰 이유는 가중치를 칩 밖 메모리에서 읽어 오는 시간입니다. 가중치를 <b>더 적은 비트로 적으면</b> 그만큼 덜 읽습니다. 이렇게 줄여 적는 일이 <b>양자화</b>이고, 줄이는 방식이 셋의 차이입니다.</p>
@@ -646,18 +661,18 @@
   <p>SQ의 약점은 <b>큰 값 하나가 자를 정해 버린다</b>는 것입니다. 0.9에 맞춘 눈금으로는 0.012 같은 작은 값이 전부 0이 됩니다. MX는 작은 묶음마다 스케일을 하나씩 둡니다.</p>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 316" role="img" aria-label="스케일 하나로 양자화하면 작은 값이 모두 0이 되지만 묶음마다 스케일을 두면 살아남는 비교">
-      <g font-size="14" fill="#1f2328">
-        <text x="0" y="46" font-weight="700">원래 값</text><text x="0" y="132" font-weight="700">자 하나로 전부</text><text x="0" y="152" font-size="12.5" fill="#5b6470">4비트 정수</text><text x="0" y="238" font-weight="700" fill="#0f8a6a">MX: 묶음마다 자</text><text x="0" y="258" font-size="12.5" fill="#5b6470">4비트 정수</text>
+      <g font-size="14" fill="#12151c">
+        <text x="0" y="46" font-weight="700">원래 값</text><text x="0" y="132" font-weight="700">자 하나로 전부</text><text x="0" y="152" font-size="12.5" fill="#566070">4비트 정수</text><text x="0" y="238" font-weight="700" fill="#0a7d5e">MX: 묶음마다 자</text><text x="0" y="258" font-size="12.5" fill="#566070">4비트 정수</text>
       </g>
-      <g font-family="Consolas,monospace" font-size="15" text-anchor="middle" fill="#1f2328">
-        <g fill="#e8eefc" stroke="#2f5fd0"><rect x="150" y="24" width="320" height="36" rx="6"/><rect x="510" y="24" width="320" height="36" rx="6"/></g>
+      <g font-family="Consolas,monospace" font-size="15" text-anchor="middle" fill="#12151c">
+        <g fill="#e2eafd" stroke="#1f4fd8"><rect x="150" y="24" width="320" height="36" rx="6"/><rect x="510" y="24" width="320" height="36" rx="6"/></g>
         <text x="190" y="47">0.9</text><text x="270" y="47">−0.5</text><text x="350" y="47">0.3</text><text x="430" y="47">0.7</text><text x="550" y="47">0.012</text><text x="630" y="47">−0.020</text><text x="710" y="47">0.007</text><text x="790" y="47">0.016</text>
-        <g fill="#f3f1ea" stroke="#8a8578"><rect x="150" y="112" width="320" height="36" rx="6"/></g><rect x="510" y="112" width="320" height="36" rx="6" fill="#fdecea" stroke="#c0392b"/>
+        <g fill="#e9ecf1" stroke="#8b93a1"><rect x="150" y="112" width="320" height="36" rx="6"/></g><rect x="510" y="112" width="320" height="36" rx="6" fill="#fdecea" stroke="#c0392b"/>
         <text x="190" y="135">7</text><text x="270" y="135">−4</text><text x="350" y="135">2</text><text x="430" y="135">6</text><g fill="#c0392b" font-weight="700"><text x="550" y="135">0</text><text x="630" y="135">0</text><text x="710" y="135">0</text><text x="790" y="135">0</text></g>
-        <g fill="#e3f4ee" stroke="#0f8a6a"><rect x="150" y="218" width="320" height="36" rx="6"/><rect x="510" y="218" width="320" height="36" rx="6"/></g>
+        <g fill="#d9f1e8" stroke="#0a7d5e"><rect x="150" y="218" width="320" height="36" rx="6"/><rect x="510" y="218" width="320" height="36" rx="6"/></g>
         <text x="190" y="241">7</text><text x="270" y="241">−4</text><text x="350" y="241">2</text><text x="430" y="241">6</text><text x="550" y="241">3</text><text x="630" y="241">−5</text><text x="710" y="241">2</text><text x="790" y="241">4</text>
       </g>
-      <g font-size="13.5" text-anchor="middle"><text x="490" y="170" fill="#5b6470">공유 스케일 1개: × 0.125</text><text x="670" y="102" fill="#c0392b" font-weight="700">작은 값이 전부 사라짐</text><text x="310" y="277" fill="#0f8a6a" font-weight="700">이 묶음의 스케일 × 2⁻³ (0.125)</text><text x="670" y="277" fill="#0f8a6a" font-weight="700">이 묶음의 스케일 × 2⁻⁸ (0.0039)</text><text x="670" y="302" fill="#1f2328">되돌리면 0.0117, −0.0195, 0.0078, 0.0156 → 살아남음</text></g>
+      <g font-size="13.5" text-anchor="middle"><text x="490" y="170" fill="#566070">공유 스케일 1개: × 0.125</text><text x="670" y="102" fill="#c0392b" font-weight="700">작은 값이 전부 사라짐</text><text x="310" y="277" fill="#0a7d5e" font-weight="700">이 묶음의 스케일 × 2⁻³ (0.125)</text><text x="670" y="277" fill="#0a7d5e" font-weight="700">이 묶음의 스케일 × 2⁻⁸ (0.0039)</text><text x="670" y="302" fill="#12151c">되돌리면 0.0117, −0.0195, 0.0078, 0.0156 → 살아남음</text></g>
     </svg></div>
     <figcaption>이해하기 쉽게 4개씩 묶고 4비트로 그렸습니다. MX 표준은 32개가 스케일 하나를 나눠 쓰고, MXINT8은 각 값이 8비트 정수입니다. 그래서 숫자 하나당 약 8.25비트입니다. 논문에는 묶음 크기가 따로 적혀 있지 않습니다.</figcaption>
   </figure>
@@ -731,21 +746,21 @@
   <h4>3층. 그런데 SRAM이 있는데 왜 굳이 플립플롭?</h4>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 262" role="img" aria-label="SRAM은 창구 하나로 한 줄씩 꺼내는 창고, 플립플롭은 모든 칸이 바로 보이는 책상 위 메모지라는 비교">
-      <defs><marker id="arB" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#0f8a6a"/></marker><marker id="arK" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#5b6470"/></marker></defs>
-      <text x="0" y="20" font-size="15" font-weight="700" fill="#1f2328">SRAM = 창고</text><text x="460" y="20" font-size="15" font-weight="700" fill="#0f8a6a">플립플롭 = 책상 위 메모지</text>
-      <g fill="#f3f1ea" stroke="#8a8578"><rect x="0" y="36" width="250" height="22"/><rect x="0" y="60" width="250" height="22"/><rect x="0" y="108" width="250" height="22"/><rect x="0" y="132" width="250" height="22"/><rect x="0" y="156" width="250" height="22"/></g><rect x="0" y="84" width="250" height="22" fill="#5b6470"/><text x="125" y="100" text-anchor="middle" font-size="12.5" fill="#fff">한 번에 이 한 줄만</text>
-      <path d="M250,95 H330" stroke="#5b6470" stroke-width="2.5" marker-end="url(#arK)"/><rect x="334" y="74" width="62" height="42" rx="6" fill="#fff" stroke="#5b6470"/><text x="365" y="100" text-anchor="middle" font-size="13.5">창구 1개</text>
-      <g fill="#e3f4ee" stroke="#0f8a6a"><rect x="460" y="40" width="62" height="38" rx="4"/><rect x="530" y="40" width="62" height="38" rx="4"/><rect x="600" y="40" width="62" height="38" rx="4"/><rect x="460" y="88" width="62" height="38" rx="4"/><rect x="530" y="88" width="62" height="38" rx="4"/><rect x="600" y="88" width="62" height="38" rx="4"/><rect x="460" y="136" width="62" height="38" rx="4"/><rect x="530" y="136" width="62" height="38" rx="4"/><rect x="600" y="136" width="62" height="38" rx="4"/></g>
-      <g fill="#0f8a6a"><rect x="530" y="40" width="62" height="38" rx="4"/><rect x="460" y="88" width="62" height="38" rx="4"/><rect x="600" y="136" width="62" height="38" rx="4"/></g>
-      <g fill="none" stroke="#0f8a6a" stroke-width="2.5"><path d="M592,50 H740" marker-end="url(#arB)"/><path d="M491,126 V131 H680 V100 H740" marker-end="url(#arB)"/><path d="M662,155 H740" marker-end="url(#arB)"/></g><text x="750" y="105" font-size="13.5" fill="#1f2328">여러 칸을 동시에</text>
-      <g font-size="13.5" fill="#1f2328"><text x="0" y="208">좋은 점: 칸이 작아 많이 담음</text><text x="0" y="230">아쉬운 점: 한 줄씩, 정해진 방향으로만</text><text x="460" y="208">좋은 점: 아무 칸이나, 여러 칸을, 어느 방향으로든</text><text x="460" y="230">아쉬운 점: 칸이 크고, 클럭이 뛸 때마다 전기를 씀</text></g>
+      <defs><marker id="arB" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#0a7d5e"/></marker><marker id="arK" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#566070"/></marker></defs>
+      <text x="0" y="20" font-size="15" font-weight="700" fill="#12151c">SRAM = 창고</text><text x="460" y="20" font-size="15" font-weight="700" fill="#0a7d5e">플립플롭 = 책상 위 메모지</text>
+      <g fill="#e9ecf1" stroke="#8b93a1"><rect x="0" y="36" width="250" height="22"/><rect x="0" y="60" width="250" height="22"/><rect x="0" y="108" width="250" height="22"/><rect x="0" y="132" width="250" height="22"/><rect x="0" y="156" width="250" height="22"/></g><rect x="0" y="84" width="250" height="22" fill="#566070"/><text x="125" y="100" text-anchor="middle" font-size="12.5" fill="#fff">한 번에 이 한 줄만</text>
+      <path d="M250,95 H330" stroke="#566070" stroke-width="2.5" marker-end="url(#arK)"/><rect x="334" y="74" width="62" height="42" rx="6" fill="#fff" stroke="#566070"/><text x="365" y="100" text-anchor="middle" font-size="13.5">창구 1개</text>
+      <g fill="#d9f1e8" stroke="#0a7d5e"><rect x="460" y="40" width="62" height="38" rx="4"/><rect x="530" y="40" width="62" height="38" rx="4"/><rect x="600" y="40" width="62" height="38" rx="4"/><rect x="460" y="88" width="62" height="38" rx="4"/><rect x="530" y="88" width="62" height="38" rx="4"/><rect x="600" y="88" width="62" height="38" rx="4"/><rect x="460" y="136" width="62" height="38" rx="4"/><rect x="530" y="136" width="62" height="38" rx="4"/><rect x="600" y="136" width="62" height="38" rx="4"/></g>
+      <g fill="#0a7d5e"><rect x="530" y="40" width="62" height="38" rx="4"/><rect x="460" y="88" width="62" height="38" rx="4"/><rect x="600" y="136" width="62" height="38" rx="4"/></g>
+      <g fill="none" stroke="#0a7d5e" stroke-width="2.5"><path d="M592,50 H740" marker-end="url(#arB)"/><path d="M491,126 V131 H680 V100 H740" marker-end="url(#arB)"/><path d="M662,155 H740" marker-end="url(#arB)"/></g><text x="750" y="105" font-size="13.5" fill="#12151c">여러 칸을 동시에</text>
+      <g font-size="13.5" fill="#12151c"><text x="0" y="208">좋은 점: 칸이 작아 많이 담음</text><text x="0" y="230">아쉬운 점: 한 줄씩, 정해진 방향으로만</text><text x="460" y="208">좋은 점: 아무 칸이나, 여러 칸을, 어느 방향으로든</text><text x="460" y="230">아쉬운 점: 칸이 크고, 클럭이 뛸 때마다 전기를 씀</text></g>
     </svg></div>
     <figcaption>창구를 여러 개 둔 SRAM도 있지만 그만큼 커집니다. 그래서 칩은 둘을 섞습니다. 많이 담는 곳(입력 메모리 264kB, PSUM 버퍼 192kB, SIMD 메모리 128kB)은 창고형 메모리로, 계산기 바로 옆의 작은 메모장은 플립플롭으로 만듭니다.</figcaption>
   </figure>
 
   <h4>4층. Reconfigurable의 뜻: 칸은 그대로, 읽는 방법만 바꾸기</h4>
   <p>모든 칸이 전선으로 바로 연결되어 있으니, <b>어느 칸을 고를지 정하는 스위치(MUX)</b>만 바꾸면 같은 메모장이 전혀 다른 물건이 됩니다. 단계별 역할을 눌러 보세요.</p>
-  <figure id="rf" style="--c:#2f5fd0;--c-soft:#e8eefc">
+  <figure id="rf" style="--c:#1f4fd8;--c-soft:#e2eafd">
     <div class="ctl" role="group" aria-label="단계별 역할"><button type="button" data-k="0">Prefill: PSUM 누적</button><button type="button" data-k="1">Decode: PQ-LUT</button><button type="button" data-k="2">검증: Transpose</button></div>
     <div class="rfwrap"><svg id="rfsvg" viewBox="0 0 316 316" role="img" aria-label="RFLB 칸의 움직임"></svg>
       <div><div class="now" id="rfnow" aria-live="polite" style="margin-top:0"></div><div class="ctl" style="margin:12px 0 0"><button type="button" id="rfnext">다음 동작</button><button type="button" id="rfplay" aria-pressed="false">재생</button></div></div></div>
@@ -761,10 +776,10 @@
 
   <h3 id="b-arch">칩 구조와 데이터 흐름: 한 칩이 세 번 변신한다</h3>
   <p>재생을 누르거나 단계를 고르세요. <b style="color:var(--a)">파랑</b>은 Prefill, <b style="color:var(--draft)">청록</b>은 드래프트 만들기(Decode), <b style="color:var(--target)">자주</b>는 검증입니다. <b>MAC 배열에 무엇을 고정해 두는지, RFLB가 무슨 역할인지</b>가 단계마다 바뀌는 것을 보면 됩니다.</p>
-  <figure id="s-fig" style="--c:#2f5fd0;--c-soft:#e8eefc">
+  <figure id="s-fig" style="--c:#1f4fd8;--c-soft:#e2eafd">
     <div class="ctl"><button type="button" id="s-prev">이전</button><button type="button" id="s-play" aria-pressed="false">재생</button><button type="button" id="s-next">다음</button></div>
     <div class="scroll"><svg id="s-arch" class="wide chip" viewBox="0 0 960 470" role="img" aria-label="SPECTRA 칩 구조도. 입력 메모리, MAC 배열, RFLB, PSUM 버퍼, SIMD와 그 사이 데이터 길">
-      <rect x="130" y="8" width="822" height="454" rx="14" fill="#fff" stroke="#5b6470" stroke-width="1.6"/>
+      <rect x="130" y="8" width="822" height="454" rx="14" fill="#fff" stroke="#566070" stroke-width="1.6"/>
       <rect class="grp" x="582" y="22" width="356" height="426" rx="10"/><text class="gt" x="760" y="44">단계마다 변신하는 부분</text>
       <g>
         <path class="wire" data-w="dr-dm" d="M112,150 H150"/><path class="wire" data-w="dm-im" d="M280,150 H350"/><path class="wire" data-w="fx-im" d="M280,222 H350"/>
@@ -825,13 +840,13 @@
   <p>256칸 표에서 한 칸을 고르려면 커다란 선택 스위치(256→1 MUX)가 필요합니다. 동시에 32칸을 찾겠다고 이 스위치를 32개 복사하면 칩이 너무 커집니다. SPMR은 <b>표를 나누고, 스위치의 앞부분을 같이 씁니다.</b></p>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 300" role="img" aria-label="256칸 표를 64칸 Bank 네 개로 나누고 그룹 단위로 앞 단계를 공유하는 그림">
-      <text x="0" y="20" font-size="14.5" font-weight="700" fill="#1f2328">① 256칸을 Bank 4개로 나눔</text>
-      <g text-anchor="middle" font-size="13.5"><g stroke="#8a8578"><rect x="0" y="36" width="205" height="38" rx="6" fill="#f6d5b8"/><rect x="225" y="36" width="205" height="38" rx="6" fill="#fbe8a6"/><rect x="445" y="36" width="205" height="38" rx="6" fill="#cfe5c0"/><rect x="665" y="36" width="205" height="38" rx="6" fill="#c5dbf2"/></g>
-      <g fill="#1f2328"><text x="102" y="60">0~63번</text><text x="327" y="60">64~127번</text><text x="547" y="60">128~191번</text><text x="767" y="60">192~255번</text></g></g>
-      <text x="0" y="98" font-size="13.5" fill="#5b6470">번호 49, 66, 180, 221은 서로 다른 Bank라 한꺼번에 꺼낼 수 있습니다.</text>
-      <text x="0" y="136" font-size="14.5" font-weight="700" fill="#1f2328">② Bank 하나(64칸)를 8칸짜리 그룹 8개로 보고, 그룹마다 앞 단계 스위치를 공유</text>
+      <text x="0" y="20" font-size="14.5" font-weight="700" fill="#12151c">① 256칸을 Bank 4개로 나눔</text>
+      <g text-anchor="middle" font-size="13.5"><g stroke="#8b93a1"><rect x="0" y="36" width="205" height="38" rx="6" fill="#f6d5b8"/><rect x="225" y="36" width="205" height="38" rx="6" fill="#fbe8a6"/><rect x="445" y="36" width="205" height="38" rx="6" fill="#cfe5c0"/><rect x="665" y="36" width="205" height="38" rx="6" fill="#c5dbf2"/></g>
+      <g fill="#12151c"><text x="102" y="60">0~63번</text><text x="327" y="60">64~127번</text><text x="547" y="60">128~191번</text><text x="767" y="60">192~255번</text></g></g>
+      <text x="0" y="98" font-size="13.5" fill="#566070">번호 49, 66, 180, 221은 서로 다른 Bank라 한꺼번에 꺼낼 수 있습니다.</text>
+      <text x="0" y="136" font-size="14.5" font-weight="700" fill="#12151c">② Bank 하나(64칸)를 8칸짜리 그룹 8개로 보고, 그룹마다 앞 단계 스위치를 공유</text>
       <g id="s-dr"></g>
-      <g font-size="13.5" fill="#1f2328"><text x="560" y="172"><tspan font-weight="700" fill="#0f8a6a">180, 188</tspan>: 다른 그룹 → 동시에 OK</text><text x="560" y="198"><tspan font-weight="700" fill="#0f8a6a">221, 221</tspan>: 같은 칸 → 동시에 OK</text><text x="560" y="224"><tspan font-weight="700" fill="#c0392b">66, 71</tspan>: 같은 그룹의 다른 칸 → Contention</text><text x="560" y="250" fill="#5b6470">하나가 먼저 나가고 하나는 기다립니다.</text></g>
+      <g font-size="13.5" fill="#12151c"><text x="560" y="172"><tspan font-weight="700" fill="#0a7d5e">180, 188</tspan>: 다른 그룹 → 동시에 OK</text><text x="560" y="198"><tspan font-weight="700" fill="#0a7d5e">221, 221</tspan>: 같은 칸 → 동시에 OK</text><text x="560" y="224"><tspan font-weight="700" fill="#c0392b">66, 71</tspan>: 같은 그룹의 다른 칸 → Contention</text><text x="560" y="250" fill="#566070">하나가 먼저 나가고 하나는 기다립니다.</text></g>
     </svg></div>
     <figcaption>번호는 논문 그림 6의 예입니다. <b>[해석]</b> "같은 그룹의 다른 칸이면 Contention"이라는 설명은 그 예의 결과를 풀어 본 것입니다. Contention은 두 종류로, 여러 포트가 같은 Bank에 몰리는 <b>Inter-bank contention(C1)</b>과 공유하는 앞부분이 겹치는 <b>Intra-bank contention(C2)</b>입니다. 양보하는 쪽을 매 사이클 바꿔서 한쪽만 계속 기다리지 않게 합니다.</figcaption>
   </figure>
@@ -872,20 +887,20 @@
     <tr><td>지연 개선 (FP16 / MXINT8)</td><td class="num">3.50× / 1.95×</td><td class="num">2.74× / 1.56×</td><td class="num">4.53× / 2.41×</td><td class="num"><b>7.32× / 3.67×</b></td></tr>
     <tr><td>에너지 개선 (FP16 / MXINT8)</td><td class="num">7.57× / 3.02×</td><td class="num">4.37× / 1.95×</td><td class="num">7.48× / 3.23×</td><td class="num"><b>7.86× / 3.80×</b></td></tr>
   </table>
-  <svg viewBox="0 0 880 200" width="100%" role="img" aria-label="데이터셋별 MXINT8 대비 지연 개선 막대그래프">
-    <text x="0" y="18" font-size="14" font-weight="700" fill="#1f2328">MXINT8 대비 지연 개선 vs Matching ratio</text>
-    <g font-size="13" fill="#1f2328">
+  <figure><div class="scroll"><svg viewBox="0 0 880 200" class="wide" role="img" aria-label="데이터셋별 MXINT8 대비 지연 개선 막대그래프">
+    <text x="0" y="18" font-size="14" font-weight="700" fill="#12151c">MXINT8 대비 지연 개선 vs Matching ratio</text>
+    <g font-size="13" fill="#12151c">
       <text x="0" y="58">PIQA (R=0.293)</text>
-      <rect x="170" y="44" width="300" height="20" rx="4" fill="#0f8a6a" opacity=".55"/><text x="478" y="59">1.56×</text>
+      <rect x="170" y="44" width="300" height="20" rx="4" fill="#0a7d5e" opacity=".55"/><text x="478" y="59">1.56×</text>
       <text x="0" y="93">GSM8K (R=0.486)</text>
-      <rect x="170" y="79" width="375" height="20" rx="4" fill="#0f8a6a" opacity=".7"/><text x="553" y="94">1.95×</text>
+      <rect x="170" y="79" width="375" height="20" rx="4" fill="#0a7d5e" opacity=".7"/><text x="553" y="94">1.95×</text>
       <text x="0" y="128">GPQA (R=0.530)</text>
-      <rect x="170" y="114" width="463" height="20" rx="4" fill="#0f8a6a" opacity=".85"/><text x="641" y="129">2.41×</text>
+      <rect x="170" y="114" width="463" height="20" rx="4" fill="#0a7d5e" opacity=".85"/><text x="641" y="129">2.41×</text>
       <text x="0" y="163">MATH500 (R=0.623)</text>
-      <rect x="170" y="149" width="705" height="20" rx="4" fill="#0f8a6a"/><text x="782" y="164" fill="#fff" font-weight="700">3.67×</text>
+      <rect x="170" y="149" width="705" height="20" rx="4" fill="#0a7d5e"/><text x="782" y="164" fill="#fff" font-weight="700">3.67×</text>
     </g>
-    <text x="170" y="192" font-size="12" fill="#5b6470">Matching ratio가 높을수록(드래프트를 더 많이 Accept할수록) 이득이 큽니다.</text>
-  </svg>
+    <text x="170" y="192" font-size="12" fill="#566070">Matching ratio가 높을수록(드래프트를 더 많이 Accept할수록) 이득이 큽니다.</text>
+  </svg></div></figure>
   <ul>
     <li>정확도는 MXINT8 타겟 모델 단독과 같습니다 → <b>정확도 손실 없음</b>.</li>
     <li>SD만으로는 Decode·검증이 여전히 병목이고, RFLB 기반 PQ + IS를 더해 <b>MXINT8+SD보다 1.46~1.8배 더</b> 빨라집니다.</li>
@@ -896,7 +911,7 @@
 
 <!-- 3. 비교 -->
 <section id="cmp">
-  <h2>3. 두 논문 비교</h2>
+  <h2>두 논문 비교</h2>
   <h3>공통점</h3>
   <ul>
     <li>둘 다 <b>28nm CMOS</b>에서 <b>Speculative Decoding을 하드웨어 수준에서</b> 지원하는 LLM 가속기입니다.</li>
@@ -932,7 +947,7 @@
 
 <!-- 4. 용어집 -->
 <section id="gl">
-  <h2>4. 용어집</h2>
+  <h2>용어집</h2>
   <table>
     <tr><th style="width:26%">용어</th><th>뜻</th></tr>
     <tr><td>Autoregressive 디코딩</td><td>직전까지 만든 토큰을 입력으로 다음 토큰을 하나씩 만드는 방식</td></tr>
@@ -971,14 +986,14 @@
   var NS='http://www.w3.org/2000/svg';
   function $(id){return document.getElementById(id)}
   function cell(p,x,y,w,h,f,s){var r=document.createElementNS(NS,'rect');r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('rx',2);r.setAttribute('fill',f);if(s)r.setAttribute('stroke',s);p.appendChild(r);return r}
-  function label(p,x,y,t,b){var e=document.createElementNS(NS,'text');e.setAttribute('x',x);e.setAttribute('y',y);e.setAttribute('font-size',13);e.setAttribute('fill','#1f2328');e.setAttribute('text-anchor','end');if(b)e.setAttribute('font-weight',700);e.textContent=t;p.appendChild(e)}
+  function label(p,x,y,t,b){var e=document.createElementNS(NS,'text');e.setAttribute('x',x);e.setAttribute('y',y);e.setAttribute('font-size',13);e.setAttribute('fill','#12151c');e.setAttribute('text-anchor','end');if(b)e.setAttribute('font-weight',700);e.textContent=t;p.appendChild(e)}
 
   /* gradient 확대와 중요도 지도 */
   var shades=['#fdf6e3','#f8e2ae','#edbf5c','#d99a1c'];
   var z=[2,3,3,2,3,1,3,3, 3,3,2,3,3,3,2,3, 3,2,3,3,1,3,3,2];
   z.forEach(function(v,i){cell($('gradZoom'),(i%8)*22,Math.floor(i/8)*21,20,19,shades[v])});
   var m=['0030000','1000200','0301000','0010003','0000100','2000000','0001020','0100001'];
-  m.forEach(function(row,y){row.split('').forEach(function(v,x){cell($('heat'),x*49,y*27,46,24,shades[+v],(x===1&&y===2)?'#7b2440':'#d8cfb4')})});
+  m.forEach(function(row,y){row.split('').forEach(function(v,x){cell($('heat'),x*49,y*27,46,24,shades[+v],(x===1&&y===2)?'#7b2440':'#e2cf9f')})});
 
   /* 정밀도 결정 */
   var preset={3:[0.7,4.13,0.6,2.7,0.8,0.7,3.86,0.6,2.47,0.7],2:[0.3,0.2,4.31,0.3,0.2,0.3,0.2,4.16,0.3,0.2],1:[3,3.1,2.9,3,3.1,3,2.9,3,3.1,3]};
@@ -1016,7 +1031,7 @@
   for(var y=0;y<4;y++)for(var x=0;x<8;x++)cell($('pes'),564+x*28,94+y*30,25,25,y<2?'#bcdde1':'#ecc079');
   [['표준 모드: 각자 계산',232],['EDRM 모드: 지수 공유',252]].forEach(function(a,i){
     cell($('pes'),588,a[1]-10,12,12,i?'#ecc079':'#bcdde1');var e=document.createElementNS(NS,'text');e.setAttribute('x',684);e.setAttribute('y',a[1]);e.textContent=a[0];$('pes').appendChild(e)});
-  var B=['#2f5fd0','#e8eefc'],D=['#0f7c8a','#dff1f3'],Y=['#b86e00','#fdf0d5'],T=['#a03d5c','#f7e6eb'];
+  var B=['#1f4fd8','#e2eafd'],D=['#0f7c8a','#dff1f3'],Y=['#b86e00','#fdf0d5'],T=['#a03d5c','#f7e6eb'];
   var S=[
     {t:'가중치와 입력 싣기',c:B,b:'dram io dma noc gm',w:'dram-io io-dma dma-noc noc-gm',
      h:'입력 문장의 토큰과 모델 가중치, KV 캐시를 칩 밖 DRAM에서 가져와 4MB Global Memory에 올립니다.',r:'모델이 4MB보다 훨씬 크기 때문에 필요한 조각을 계속 나눠서 가져옵니다.'},
@@ -1056,9 +1071,9 @@
   /* 행렬곱 */
   var g=$('mm'),names=['He','is','a','is','good'];
   names.forEach(function(n,r){var dup=n==='is';label(g,82,56+r*30,n,dup);
-    for(var c=0;c<6;c++)cell(g,92+c*32,38+r*30,29,26,dup?(r===1?'#e0a83a':'#f3d08c'):'#dff1f3','#c3beb0');
-    for(var k=0;k<4;k++)cell(g,606+k*32,38+r*30,29,26,dup?(k===2&&r===1?'#7b2440':'#f7e0b5'):'#f3f1ea','#c3beb0')});
-  for(var r=0;r<6;r++)for(var c=0;c<4;c++)cell(g,366+c*32,30+r*27,29,24,c===2?'#a03d5c':'#f7e6eb','#c3beb0');
+    for(var c=0;c<6;c++)cell(g,92+c*32,38+r*30,29,26,dup?(r===1?'#e0a83a':'#f3d08c'):'#dff1f3','#c3c8d1');
+    for(var k=0;k<4;k++)cell(g,606+k*32,38+r*30,29,26,dup?(k===2&&r===1?'#7b2440':'#f7e0b5'):'#e9ecf1','#c3c8d1')});
+  for(var r=0;r<6;r++)for(var c=0;c<4;c++)cell(g,366+c*32,30+r*27,29,24,c===2?'#a03d5c':'#f7e6eb','#c3c8d1');
 })();
 </script>
 <script>
@@ -1076,13 +1091,13 @@
   var sb=all('#sq .ctl button');
   function sq(b){
     var g=$('sqsvg'),L=Math.pow(2,b-1)-1,s=0.97/L,err=0,q=[];clear(g);
-    el(g,'text',{x:878,y:24,'text-anchor':'end','font-size':13,fill:'#2f5fd0','font-weight':700},'원래 값');
+    el(g,'text',{x:878,y:24,'text-anchor':'end','font-size':13,fill:'#1f4fd8','font-weight':700},'원래 값');
     el(g,'text',{x:878,y:142,'text-anchor':'end','font-size':13,fill:'#c0392b','font-weight':700},'눈금에 맞춘 값');
-    el(g,'line',{x1:X(-1),x2:X(1),y1:110,y2:110,stroke:'#5b6470'});
-    for(var i=-L;i<=L;i++)el(g,'line',{x1:X(i*s),x2:X(i*s),y1:b===8?105:98,y2:b===8?115:122,stroke:'#8a8578','stroke-width':b===8?0.7:1.5});
+    el(g,'line',{x1:X(-1),x2:X(1),y1:110,y2:110,stroke:'#566070'});
+    for(var i=-L;i<=L;i++)el(g,'line',{x1:X(i*s),x2:X(i*s),y1:b===8?105:98,y2:b===8?115:122,stroke:'#8b93a1','stroke-width':b===8?0.7:1.5});
     W.forEach(function(w){var k=Math.round(w/s),r=k*s;q.push(k);err+=Math.abs(w-r);
-      el(g,'line',{x1:X(w),y1:44,x2:X(r),y2:104,stroke:'#c3beb0','stroke-width':1.5});
-      el(g,'circle',{cx:X(w),cy:38,r:6,fill:'#2f5fd0'});el(g,'text',{x:X(w),y:24,'text-anchor':'middle','font-size':12,fill:'#1f2328'},w.toFixed(2));
+      el(g,'line',{x1:X(w),y1:44,x2:X(r),y2:104,stroke:'#c3c8d1','stroke-width':1.5});
+      el(g,'circle',{cx:X(w),cy:38,r:6,fill:'#1f4fd8'});el(g,'text',{x:X(w),y:24,'text-anchor':'middle','font-size':12,fill:'#12151c'},w.toFixed(2));
       el(g,'circle',{cx:X(r),cy:110,r:6,fill:'#c0392b'})});
     $('sqv').innerHTML='저장하는 정수: <b>'+q.join(', ').replace(/-/g,'−')+'</b><br>눈금 '+(2*L+1)+'개, 저장량 8개 × '+b+'비트 = <b>'+8*b+'비트</b>, 평균 오차 <b>'+(err/8).toFixed(3)+'</b>';
   }
@@ -1098,12 +1113,12 @@
     function near(p,S){var b=0,d=9;S.forEach(function(s,j){var e=Math.hypot(p[0]-s[0],p[1]-s[1]);if(e<d){d=e;b=j}});return [b,d]}
     for(var t=0;t<30;t++){var A=K.map(function(){return [0,0,0]});P.forEach(function(p){var a=A[near(p,K)[0]];a[0]+=p[0];a[1]+=p[1];a[2]++});K=K.map(function(k,j){return A[j][2]?[A[j][0]/A[j][2],A[j][1]/A[j][2]]:k})}
     var g=$('pqsvg'),E=[];
-    [[G,70,'SQ: 대표값 16개가 바둑판에 고정','#c0392b'],[K,510,'PQ: Centroid 16개가 값이 모인 곳에','#0f8a6a']].forEach(function(o){
+    [[G,70,'SQ: 대표값 16개가 바둑판에 고정','#c0392b'],[K,510,'PQ: Centroid 16개가 값이 모인 곳에','#0a7d5e']].forEach(function(o){
       var x0=o[1],S=o[0],sum=0,sx=function(a){return x0+150+a*145},sy=function(a){return 180-a*140};
       el(g,'text',{x:x0+150,y:18,'text-anchor':'middle','font-size':15,'font-weight':700,fill:o[3]},o[2]);
-      el(g,'rect',{x:x0,y:32,width:300,height:292,rx:8,fill:'#fff',stroke:'#c3beb0'});
+      el(g,'rect',{x:x0,y:32,width:300,height:292,rx:8,fill:'#fff',stroke:'#c3c8d1'});
       P.forEach(function(p){var n=near(p,S);sum+=n[1];el(g,'line',{x1:sx(p[0]),y1:sy(p[1]),x2:sx(S[n[0]][0]),y2:sy(S[n[0]][1]),stroke:o[3],'stroke-opacity':0.35})});
-      P.forEach(function(p){el(g,'circle',{cx:sx(p[0]),cy:sy(p[1]),r:3,fill:'#2f5fd0'})});
+      P.forEach(function(p){el(g,'circle',{cx:sx(p[0]),cy:sy(p[1]),r:3,fill:'#1f4fd8'})});
       S.forEach(function(s){el(g,'rect',{x:sx(s[0])-5,y:sy(s[1])-5,width:10,height:10,fill:o[3],transform:'rotate(45 '+sx(s[0])+' '+sy(s[1])+')'})});
       E.push(sum/P.length)});
     $('pqcap').innerHTML='파란 점은 가중치 쌍, 마름모는 대표값(PQ에서는 Centroid)입니다. 선이 짧을수록 원래 값에 가깝습니다. 이 예시의 평균 오차는 SQ <b>'+E[0].toFixed(3)+'</b>, PQ <b>'+E[1].toFixed(3)+'</b>입니다(설명용 데이터).';
@@ -1115,16 +1130,16 @@
     function m(v){return String(v).replace('-','−')}
     function draw(){
       clear(g);var k=R[sel];
-      function T1(a,b,s,o){o=o||{};o.x=a;o.y=b;o['font-size']=o['font-size']||14;o['text-anchor']=o['text-anchor']||'middle';o.fill=o.fill||'#1f2328';el(g,'text',o,s)}
+      function T1(a,b,s,o){o=o||{};o.x=a;o.y=b;o['font-size']=o['font-size']||14;o['text-anchor']=o['text-anchor']||'middle';o.fill=o.fill||'#12151c';el(g,'text',o,s)}
       T1(60,20,'입력',{'font-weight':700});T1(245,20,'Centroid (Codebook)',{'font-weight':700});T1(480,20,'PQ-LUT (답을 적은 표)',{'font-weight':700});T1(745,20,'가중치는 번호로만 저장',{'font-weight':700});
-      el(g,'rect',{x:20,y:100,width:80,height:44,rx:7,fill:'#e8eefc',stroke:'#2f5fd0'});T1(60,128,'(3, 1)',{'font-size':16});T1(135,130,'×',{'font-size':22});
+      el(g,'rect',{x:20,y:100,width:80,height:44,rx:7,fill:'#e2eafd',stroke:'#1f4fd8'});T1(60,128,'(3, 1)',{'font-size':16});T1(135,130,'×',{'font-size':22});
       C.forEach(function(c,i){var y=36+i*48,on=i===k;
-        el(g,'rect',{x:170,y:y,width:150,height:38,rx:6,fill:'#f3f1ea',stroke:'#8a8578'});T1(245,y+25,i+'번: ('+c.map(m).join(', ')+')');
+        el(g,'rect',{x:170,y:y,width:150,height:38,rx:6,fill:'#e9ecf1',stroke:'#8b93a1'});T1(245,y+25,i+'번: ('+c.map(m).join(', ')+')');
         T1(355,y+25,'→',{'font-size':18});
-        el(g,'rect',{x:390,y:y,width:180,height:38,rx:6,fill:on?'#0f8a6a':'#e3f4ee',stroke:'#0f8a6a'});T1(480,y+25,i+'번 칸: '+m(T[i]),{fill:on?'#fff':'#1f2328','font-weight':on?700:400})});
-      R.forEach(function(r,i){var y=34+i*33,on=i===sel;el(g,'rect',{x:650,y:y,width:190,height:28,rx:5,fill:on?'#0f8a6a':'#fff',stroke:on?'#0f8a6a':'#c3beb0'});T1(745,y+19,'출력 '+(i+1)+'줄 = '+r+'번',{fill:on?'#fff':'#1f2328','font-weight':on?700:400});
-        if(on)el(g,'path',{d:'M650,'+(y+14)+' H610 V'+(55+k*48)+' H574',fill:'none',stroke:'#0f8a6a','stroke-width':3})});
-      T1(480,252,'표 만들기: 곱셈은 여기서만',{'font-size':13,fill:'#5b6470'});
+        el(g,'rect',{x:390,y:y,width:180,height:38,rx:6,fill:on?'#0a7d5e':'#d9f1e8',stroke:'#0a7d5e'});T1(480,y+25,i+'번 칸: '+m(T[i]),{fill:on?'#fff':'#12151c','font-weight':on?700:400})});
+      R.forEach(function(r,i){var y=34+i*33,on=i===sel;el(g,'rect',{x:650,y:y,width:190,height:28,rx:5,fill:on?'#0a7d5e':'#fff',stroke:on?'#0a7d5e':'#c3c8d1'});T1(745,y+19,'출력 '+(i+1)+'줄 = '+r+'번',{fill:on?'#fff':'#12151c','font-weight':on?700:400});
+        if(on)el(g,'path',{d:'M650,'+(y+14)+' H610 V'+(55+k*48)+' H574',fill:'none',stroke:'#0a7d5e','stroke-width':3})});
+      T1(480,252,'표 만들기: 곱셈은 여기서만',{'font-size':13,fill:'#566070'});
       $('lutv').innerHTML='출력 '+(sel+1)+'줄의 가중치는 '+k+'번 Centroid입니다. 표의 '+k+'번 칸을 보면 답은 <b>'+m(T[k])+'</b>. 곱셈은 하지 않았습니다. <span class="small">(검산: 3×'+m(C[k][0])+' + 1×'+m(C[k][1])+' = '+m(T[k])+')</span>';
     }
     var bs=R.map(function(_,i){var b=document.createElement('button');b.type='button';b.textContent='출력 '+(i+1)+'줄';$('lutctl').appendChild(b);b.addEventListener('click',function(){sel=i;pressed(bs,b);draw()});return b});
@@ -1138,16 +1153,16 @@
   $('ffc').addEventListener('click',function(){var o=Q;Q=D;ff(o===Q?'찰칵. 같은 값을 다시 찍었습니다. 바뀐 게 없어도 클럭이 뛰면 전기를 씁니다.':'찰칵. 이 순간의 입력 '+D+'을 찍어 출력이 바뀌었습니다. 다음 찰칵까지 유지됩니다.')});
 
   /* RFLB 역할 */
-  var role=0,step=0,rt=null,rb=all('#rf .ctl[role=group] button'),N=[9,5,17],col=[['#2f5fd0','#e8eefc'],['#0f7c8a','#dff1f3'],['#a03d5c','#f7e6eb']];
+  var role=0,step=0,rt=null,rb=all('#rf .ctl[role=group] button'),N=[9,5,17],col=[['#1f4fd8','#e2eafd'],['#0f7c8a','#dff1f3'],['#a03d5c','#f7e6eb']];
   var codes=[[5,20,38,60],[12,25,33,50],[3,30,44,57]],bank=['#f6d5b8','#fbe8a6','#cfe5c0','#c5dbf2'];
   function rf(){
     var g=$('rfsvg'),c=col[role],h,p;clear(g);$('rf').style.setProperty('--c',c[0]);$('rf').style.setProperty('--c-soft',c[1]);
     for(var i=0;i<64;i++){
-      var r=i>>3,k=i&7,f='#fff',t='',tc='#1f2328';
-      if(role===0){if(step>0){f='rgba(47,95,208,'+(0.08+step*0.095)+')';t=step>8?'8':String(step);if(step>5)tc='#fff'}}
+      var r=i>>3,k=i&7,f='#fff',t='',tc='#12151c';
+      if(role===0){if(step>0){f='rgba(31,79,216,'+(0.08+step*0.095)+')';t=step>8?'8':String(step);if(step>5)tc='#fff'}}
       else if(role===1){if(step===0)f='#fff';else{f=bank[r>>1];t=String(i);if(step>1&&codes[step-2].indexOf(i)>=0){f='#0f7c8a';tc='#fff'}}}
       else{if(r<step||step>8){f='#f7e6eb';t=(r+1)+String.fromCharCode(65+k)}if(step<=8&&r===step-1){f='#a03d5c';tc='#fff'}if(step>8&&k===step-9){f='#a03d5c';tc='#fff'}}
-      el(g,'rect',{x:4+k*39,y:4+r*39,width:35,height:35,rx:4,fill:f,stroke:'#c3beb0'});
+      el(g,'rect',{x:4+k*39,y:4+r*39,width:35,height:35,rx:4,fill:f,stroke:'#c3c8d1'});
       if(t)el(g,'text',{x:21.5+k*39,y:26+r*39,'text-anchor':'middle','font-size':13,fill:tc},t);
     }
     if(role===0){h='PSUM(중간 합계) 누적 버퍼';
@@ -1166,21 +1181,21 @@
 
   /* Clock gating */
   (function(){var g=$('cgsvg');[['모두 클럭을 받음',28],['Cascaded gating',108]].forEach(function(o,q){
-    el(g,'text',{x:0,y:o[1]+22,'font-size':14,'font-weight':700,fill:q?'#0f8a6a':'#b86e00'},o[0]);
-    for(var i=0;i<32;i++){var on=!q||i===5;el(g,'rect',{x:140+i*22+(i>15?10:0),y:o[1],width:19,height:34,rx:3,fill:on?'#e0962a':(i>15?'#eceae3':'#fdf0d5'),stroke:'#c3beb0'})}
-    if(q){el(g,'text',{x:316,y:o[1]-8,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'이쪽 절반에서 쓸 칸 하나만 켬');el(g,'text',{x:678,y:o[1]-8,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'이쪽 절반은 통째로 끔')}
-    else el(g,'text',{x:490,y:o[1]-9,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'한 칸만 적으면 되는데 32칸이 모두 전기를 씀')})})();
+    el(g,'text',{x:0,y:o[1]+22,'font-size':14,'font-weight':700,fill:q?'#0a7d5e':'#b86e00'},o[0]);
+    for(var i=0;i<32;i++){var on=!q||i===5;el(g,'rect',{x:140+i*22+(i>15?10:0),y:o[1],width:19,height:34,rx:3,fill:on?'#e0962a':(i>15?'#e3e6ec':'#fdf0d5'),stroke:'#c3c8d1'})}
+    if(q){el(g,'text',{x:316,y:o[1]-8,'text-anchor':'middle','font-size':13,fill:'#566070'},'이쪽 절반에서 쓸 칸 하나만 켬');el(g,'text',{x:678,y:o[1]-8,'text-anchor':'middle','font-size':13,fill:'#566070'},'이쪽 절반은 통째로 끔')}
+    else el(g,'text',{x:490,y:o[1]-9,'text-anchor':'middle','font-size':13,fill:'#566070'},'한 칸만 적으면 되는데 32칸이 모두 전기를 씀')})})();
 
   /* SPMR 그룹 */
-  (function(){var g=$('s-dr');for(var r=0;r<8;r++){el(g,'text',{x:92,y:164+r*17,'text-anchor':'end','font-size':12,fill:'#5b6470'},(64+r*8)+'~'+(71+r*8)+'번');
-    for(var c=0;c<8;c++){var n=64+r*8+c,h=n===66||n===71;el(g,'rect',{x:102+c*42,y:152+r*17,width:39,height:15,rx:2,fill:h?'#c0392b':(r===0?'#f7dcd8':'#fdf5d6'),stroke:'#d8cfb4'});if(h)el(g,'text',{x:121+c*42,y:164+r*17,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#fff'},n)}}})();
+  (function(){var g=$('s-dr');for(var r=0;r<8;r++){el(g,'text',{x:92,y:164+r*17,'text-anchor':'end','font-size':12,fill:'#566070'},(64+r*8)+'~'+(71+r*8)+'번');
+    for(var c=0;c<8;c++){var n=64+r*8+c,h=n===66||n===71;el(g,'rect',{x:102+c*42,y:152+r*17,width:39,height:15,rx:2,fill:h?'#c0392b':(r===0?'#f7dcd8':'#fdf5d6'),stroke:'#e2cf9f'});if(h)el(g,'text',{x:121+c*42,y:164+r*17,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#fff'},n)}}})();
 
   /* 칩 구조 */
   for(var y=0;y<3;y++)for(var x=0;x<16;x++)el($('s-mac'),'rect',{x:632+x*16,y:92+y*18,width:13,height:15,rx:2});
   function rfShape(m){var g=$('s-rf');clear(g);var i;
     if(m===1)for(i=0;i<4;i++){el(g,'rect',{x:622+i*71,y:240,width:63,height:70,rx:5,fill:'#0f7c8a'});for(var j=0;j<5;j++)el(g,'rect',{x:628+i*71,y:246+j*12,width:51,height:9,fill:'#dff1f3'})}
     else for(i=0;i<32;i++){var r=i>>4,k=i&15;el(g,'rect',{x:622+k*17.4,y:240+r*36,width:14,height:32,rx:2,fill:m===2?(k%4===1?'#a03d5c':'#e3bcc8'):'#8fabe8'})}}
-  var A=['#2f5fd0','#e8eefc'],T=['#0f7c8a','#dff1f3'],V=['#a03d5c','#f7e6eb'];
+  var A=['#1f4fd8','#e2eafd'],T=['#0f7c8a','#dff1f3'],V=['#a03d5c','#f7e6eb'];
   var S=[
    {f:0,c:A,t:'Prefill: 문장과 가중치 싣기',b:'dram dm fx im rv',w:'dr-dm dm-im fx-im',h:'질문 문장 전체와 MXINT8 가중치를 DRAM에서 가져옵니다. FP로 된 값은 FP2MX가 "정수 + 공유 스케일" 형태로 바꿉니다.',r:'드래프트 모델과 타겟 모델 모두 이 단계를 정확한 MXINT8로 처리해 KV 캐시를 제대로 만들어 둡니다.'},
    {f:0,c:A,t:'Prefill: 가중치를 고정하고 곱하기',b:'im mac',w:'im-mac',h:'가중치를 MAC 배열에 고정해 두고 토큰 32개를 차례로 흘려보냅니다.',r:'정수끼리 곱하고 더하니 FP의 자리 맞추기가 없습니다. 가중치가 그대로라 회로가 덜 바뀌어 전력도 줄어듭니다.'},
@@ -1206,6 +1221,13 @@
   $('s-prev').addEventListener('click',function(){stop();show(cur-1)});$('s-next').addEventListener('click',function(){stop();show(cur+1)});
   $('s-play').addEventListener('click',function(){if(tm){stop();return}$('s-play').textContent='멈춤';$('s-play').setAttribute('aria-pressed','true');show(cur===S.length-1?0:cur+1);tm=setInterval(function(){if(cur===S.length-1){stop();return}show(cur+1)},6500)});
   show(0);
+})();
+</script>
+<script>
+(function(){
+  var L=[].slice.call(document.querySelectorAll('nav a[href^="#"]')),T=L.map(function(a){return document.getElementById(a.getAttribute('href').slice(1))}),q=false;
+  function up(){q=false;var k=0;T.forEach(function(e,i){if(e&&e.getBoundingClientRect().top<innerHeight*.3)k=i});L.forEach(function(a,i){if(i===k)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})}
+  addEventListener('scroll',function(){if(!q){q=true;requestAnimationFrame(up)}},{passive:true});up();
 })();
 </script>
 </body>
