@@ -358,7 +358,7 @@
   <p>한 문장으로 줄이면 <b>"작은 모델로 어느 head가 중요한지 먼저 알아내고, 큰 모델은 중요한 head만 제대로 계산한다"</b>입니다. 여기서 Back-propagation은 학습용이 아닙니다. <b>가중치는 바꾸지 않고 중요도만 잽니다.</b></p>
 
   <h4>Gradient란: 살짝 흔들어 보기</h4>
-  <p>논문은 head의 중요도를 <code>∂(출력 logit) / ∂(head)</code>로 잽니다. head를 아주 조금 흔들었을 때 출력이 크게 흔들리면 중요한 head이고, 꿈쩍 않으면 없어도 되는 head입니다.</p>
+  <p>논문은 head의 중요도를 <code>∂(출력 logit) / ∂(head)</code>로 잽니다. DBTM에서는 logit도 head도 <b>드래프트 모델의 것</b>입니다. head를 아주 조금 흔들었을 때 출력이 크게 흔들리면 중요한 head이고, 꿈쩍 않으면 없어도 되는 head입니다.</p>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 218" role="img" aria-label="head 3을 흔들면 출력이 크게 변하고 head 5를 흔들면 거의 변하지 않는 비교">
       <defs><marker id="arG" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#5b6470"/></marker></defs>
@@ -411,6 +411,60 @@
   <h4>왜 매번 새로 잴까? 문장마다 중요한 head가 달라서</h4>
   <p>논문 그림 31.8.1은 "AI is being more ＿"와 "Fruit is good for ＿"에서 중요한 head가 서로 다르고, <b>같은 문장이면 드래프트 모델과 타겟 모델의 중요 head 무늬가 비슷하다</b>는 것을 보여줍니다. 그래서 작은 모델에서 잰 지도를 큰 모델에 쓸 수 있습니다. 낭비도 큽니다. 전체 메모리 접근의 <b>22%가 출력 기여의 89%</b>를 차지합니다.</p>
 
+  <h4 id="a-map">Back-propagation은 어디까지 갈까? 드래프트 안에서 끝난다</h4>
+  <p>드래프트와 타겟은 한 네트워크의 앞뒤가 아니라, <b>각자 입력부터 logit까지 갖춘 별개의 모델</b>입니다. 그래서 드래프트의 logit에서 출발한 Gradient는 드래프트의 1층에서 끝납니다. 타겟으로 넘어가는 것은 Gradient의 흐름이 아니라 <b>"어디가 중요한지" 적은 지도</b>입니다.</p>
+  <figure>
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 330" role="img" aria-label="Back-propagation은 드래프트 모델 안에서 끝나고 중요도 지도만 타겟 모델로 전달되는 흐름">
+      <defs><marker id="amT" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#0f7c8a"/></marker><marker id="amY" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#b86e00"/></marker><marker id="amR" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#a03d5c"/></marker></defs>
+      <text x="10" y="72" font-size="14.5" font-weight="700" fill="#0f7c8a">드래프트 모델</text>
+      <text x="10" y="272" font-size="14.5" font-weight="700" fill="#a03d5c">타겟 모델</text>
+      <path d="M150,26 H838" stroke="#0f7c8a" stroke-width="2.5" marker-end="url(#amT)"/><text x="150" y="16" font-size="13" fill="#0f7c8a">Forward</text>
+      <g text-anchor="middle" font-size="13.5" font-weight="700" fill="#fff">
+        <rect x="150" y="44" width="110" height="46" rx="7" fill="#0f7c8a"/><text x="205" y="72">1층</text>
+        <rect x="290" y="44" width="110" height="46" rx="7" fill="#0f7c8a"/><text x="345" y="72">2층</text>
+        <text x="435" y="72" fill="#5b6470" font-size="18">…</text>
+        <rect x="470" y="44" width="150" height="46" rx="7" fill="#0f7c8a"/><text x="545" y="72">마지막 층</text>
+        <rect x="150" y="244" width="110" height="46" rx="7" fill="#a03d5c"/><text x="205" y="272">1층</text>
+        <rect x="290" y="244" width="110" height="46" rx="7" fill="#a03d5c"/><text x="345" y="272">2층</text>
+        <text x="435" y="272" fill="#5b6470" font-size="18">…</text>
+        <rect x="470" y="244" width="150" height="46" rx="7" fill="#a03d5c"/><text x="545" y="272">마지막 층</text>
+      </g>
+      <g text-anchor="middle" font-size="13.5" font-weight="700" fill="#1f2328">
+        <rect x="660" y="44" width="180" height="46" rx="7" fill="#e3f3f3" stroke="#0f7c8a"/><text x="750" y="72">드래프트의 logit</text>
+        <rect x="660" y="244" width="180" height="46" rx="7" fill="#f7e6eb" stroke="#a03d5c"/><text x="750" y="272">타겟의 logit</text>
+      </g>
+      <path d="M838,108 H154" stroke="#b86e00" stroke-width="2.5" marker-end="url(#amY)"/><text x="838" y="128" text-anchor="end" font-size="13" font-weight="700" fill="#b86e00">Back-propagation: 1층에서 끝</text>
+      <path d="M345,112 V146" stroke="#b86e00" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#amY)"/>
+      <rect x="235" y="150" width="220" height="46" rx="7" fill="#fdf0d5" stroke="#b86e00" stroke-width="1.5"/><text x="345" y="178" text-anchor="middle" font-size="14" font-weight="700" fill="#1f2328">head별 중요도 지도</text>
+      <path d="M345,198 V240" stroke="#b86e00" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#amY)"/><text x="360" y="224" font-size="13" fill="#5b6470">정보만 전달: FP16 / FP8 / Skip 고르기</text>
+      <path d="M150,308 H838" stroke="#a03d5c" stroke-width="2.5" marker-end="url(#amR)"/><text x="150" y="327" font-size="13" fill="#a03d5c">Forward만 함 (검증)</text>
+    </svg></div>
+    <figcaption>후배가 문제를 먼저 풀고 "여기가 답을 좌우했어요"라고 표시한 메모를 선배에게 주는 것과 같습니다. 타겟에서 직접 재려면 타겟을 끝까지 계산해야 하니, 아끼려던 일을 이미 다 해 버린 셈이 됩니다.</figcaption>
+  </figure>
+
+  <h4 id="a-heads">그런데 head 개수가 다르면? 논문의 빈칸</h4>
+  <p>논문이 예로 든 TinyLLaMA 1B와 Llama 13B만 봐도 모양이 다릅니다. 드래프트의 5번 head가 중요하다고 나와도, 타겟의 몇 번 head를 FP16으로 둘지는 저절로 정해지지 않습니다.</p>
+  <figure>
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 178" role="img" aria-label="드래프트 head 32개와 타겟 head 40개는 일대일로 맞지 않는다는 그림">
+      <defs><pattern id="pcT" width="18" height="30" patternUnits="userSpaceOnUse" x="150" y="24"><rect x="1" y="1" width="16" height="28" rx="2" fill="#c9e3e5"/></pattern><pattern id="pcR" width="18" height="30" patternUnits="userSpaceOnUse" x="150" y="114"><rect x="1" y="1" width="16" height="28" rx="2" fill="#efd3dc"/></pattern></defs>
+      <text x="10" y="36" font-size="14" font-weight="700" fill="#0f7c8a">TinyLLaMA</text><text x="10" y="55" font-size="13" fill="#5b6470">22층 · head 32개</text>
+      <text x="10" y="126" font-size="14" font-weight="700" fill="#a03d5c">Llama 13B</text><text x="10" y="145" font-size="13" fill="#5b6470">40층 · head 40개</text>
+      <rect x="150" y="24" width="576" height="30" fill="url(#pcT)"/><rect x="150" y="114" width="720" height="30" fill="url(#pcR)"/>
+      <rect x="223" y="25" width="16" height="28" rx="2" fill="#b86e00"/><text x="231" y="16" text-anchor="middle" font-size="13" font-weight="700" fill="#b86e00">5번: 중요</text>
+      <g stroke="#b86e00" stroke-width="1.8" stroke-dasharray="4 4" fill="none"><path d="M231,56 V110 M231,56 L267,110 M231,56 L420,110"/></g>
+      <text x="440" y="90" font-size="14" font-weight="700" fill="#b86e00">? 타겟의 몇 번 head일까</text>
+      <text x="150" y="168" font-size="13" fill="#5b6470">층 수도 22 대 40이라, 몇 층끼리 짝인지도 정해야 합니다.</text>
+    </svg></div>
+    <figcaption>층·head 수는 논문이 아니라 두 모델의 공개 설정값입니다. 논문 그림 31.8.1에는 층 수가 N과 M으로 다르게 적혀 있지만, 그림 31.8.1과 31.8.4 모두 두 모델의 head를 <b>같은 칸 수</b>로 그려서 이 문제가 드러나지 않습니다.</figcaption>
+  </figure>
+  <div class="callout warn"><b class="lab">[주의]</b>어느 head끼리, 어느 층끼리 짝짓는지는 <b>논문에 없습니다.</b> 근거로는 "드래프트는 타겟을 증류한 모델이라 드래프트의 평균 Gradient가 타겟의 중요도를 나타낼 수 있다"고만 적혀 있습니다.</div>
+  <div class="callout note"><b class="lab">[해석]</b>실제로 만든다면 이런 방법을 생각해 볼 수 있습니다. 모두 추측입니다.
+    <ul>
+      <li><b>모양을 맞춘 드래프트</b>: 층만 줄이고 head 수는 타겟과 같게 증류하면 head 번호가 맞습니다. 층만 짝지으면 됩니다.</li>
+      <li><b>비율로 늘리기</b>: 드래프트의 앞쪽 25% 위치를 타겟의 앞쪽 25%에 씁니다. 간단하지만, head 번호 순서에는 원래 뜻이 없어 근거가 약합니다.</li>
+      <li><b>미리 짝 찾아 두기</b>: 여러 문장을 넣어 함께 중요해지는 head끼리 짝지은 표를 만들어 두고, 실행할 때는 표만 봅니다.</li>
+    </ul>
+  </div>
   <h4>분포를 보고 정밀도를 정하는 법: 직접 움직여 보기</h4>
   <p>평균 Gradient를 Softmax에 넣으면 합이 100%인 "중요도 몫" Pᵢ가 됩니다. 그다음 <b>상위 몇 명이 몫을 독차지하는지</b>만 봅니다.</p>
   <figure id="prec">
@@ -432,7 +486,6 @@
     <li><b>Skip</b>: 메모리에서 <b>읽지도, 계산하지도 않습니다.</b></li>
   </ul>
   <p><b>효과</b>: 비효율적인 검증 비용 74.9% 감소, 처리량 <b>2.2~2.5배</b> (Gemma 2.48×, Phi 2.24×, Llama 2.33×). FP8만 쓰고 Skip을 빼면 1.42~1.52배에 그칩니다. Back-propagation이 한 번 더 들지만 작은 모델이라 짧고, 전체 시간은 55.4% 줄어듭니다.</p>
-  <div class="callout warn"><b class="lab">[주의]</b>드래프트와 타겟 모델은 층·head 개수가 다른데, 드래프트의 어느 head를 타겟의 어느 head에 연결하는지는 논문에 설명이 없습니다. 근거로는 "증류한 모델이라 중요도가 통한다"고만 적혀 있습니다.</div>
   <div class="callout note"><b class="lab">[해석]</b>Pruning을 쓰므로 엄밀한 무손실은 아닙니다. 실제로 0.2~0.5%p 정확도 손실이 측정됐습니다.</div>
 
   <h3 id="a-depc">③ DEPC — Draft Early-start Parallel Compute</h3>
