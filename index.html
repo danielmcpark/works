@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="robots" content="noindex,nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>투기적 디코딩 LLM 가속기 논문 2편 정리</title>
+<title>Speculative Decoding LLM 가속기 논문 2편 정리</title>
 <style>
   :root{
     --bg:#f7f6f2; --paper:#ffffff; --ink:#1f2328; --muted:#5b6470; --line:#e4e1d8;
@@ -121,6 +121,7 @@
   .rfwrap{display:grid;grid-template-columns:316px minmax(0,1fr);gap:20px;align-items:start}
   .rfwrap .now{min-height:190px}
   @media (max-width:900px){.rfwrap{grid-template-columns:minmax(0,1fr)}.rfwrap svg{max-width:316px}.ffrow #ffc{margin-left:0}}
+  .vx{fill:#b86e00;font-weight:700}
 </style>
 </head>
 <body>
@@ -128,7 +129,7 @@
 <nav>
   <h2>목차</h2>
   <a href="#overview">개요</a>
-  <a href="#bg">0. 투기적 디코딩이란?</a>
+  <a href="#bg">0. Speculative Decoding이란?</a>
   <a href="#a">1. 논문 A (ISSCC'26)</a>
   <a class="sub" href="#a-prob">문제: 3가지 낭비</a>
   <a class="sub" href="#a-edrm">① EDRM</a>
@@ -149,62 +150,62 @@
 
 <main>
 <header class="hero" id="overview">
-  <h1>투기적 디코딩(Speculative Decoding) LLM 가속기 논문 2편 정리</h1>
+  <h1>Speculative Decoding LLM 가속기 논문 2편 정리</h1>
   <p>2026-12-22 정리 · 수치는 논문 본문·그림·표에서 옮겼고, 그림 속 작은 글씨라 확실히 읽히지 않은 값은 넣지 않았습니다. 해석이 섞인 부분은 <b>[해석]</b>, 원문끼리 어긋나는 부분은 <b>[주의]</b>로 표시했습니다.</p>
   <div class="grid2" style="margin-top:18px">
     <div class="card a">
       <span class="tag a">논문 A</span><span class="small">ISSCC 2026 · Session 31.8 · Tsinghua Univ.</span>
       <h4 style="margin-top:8px">A 28nm Speculative-Decoding LLM Processor Achieving 105-to-685μs/Token Latency for Billion-Parameter Models</h4>
-      <p>초안 트리의 <b>중복·비효율을 하드웨어로 걷어내</b> 연산 에너지와 활용률을 끌어올린 칩</p>
+      <p>드래프트 트리의 <b>중복·비효율을 하드웨어로 걷어내</b> 연산 에너지와 활용률을 끌어올린 칩</p>
     </div>
     <div class="card b">
       <span class="tag b">논문 B</span><span class="small">VLSI Symposium 2026 · Cornell Tech</span>
       <h4 style="margin-top:8px">SPECTRA: An Asymmetric-Precision Speculative Decoding LLM Accelerator with Product Quantization and Reconfigurable Flip-Flop Buffers in 28nm CMOS</h4>
-      <p>초안 모델을 <b>2비트 PQ</b>로 줄이고 버퍼를 단계별로 재구성해 <b>외부 메모리 접근(EMA)</b>을 줄인 칩</p>
+      <p>드래프트 모델을 <b>2비트 PQ</b>로 줄이고 버퍼를 단계별로 재구성해 <b>EMA(External Memory Access)</b>를 줄인 칩</p>
     </div>
   </div>
 </header>
 
 <!-- 0. 배경 -->
 <section id="bg">
-  <h2>0. 먼저 알아둘 배경: 투기적 디코딩이란?</h2>
-  <p>LLM은 토큰을 <b>하나씩 순서대로</b> 만듭니다(자기회귀). 다음 토큰을 만들려면 직전 토큰이 있어야 하므로 병렬화가 어렵고, 토큰 하나마다 거대한 가중치를 메모리에서 통째로 읽어야 합니다. 그래서 디코딩은 <b>연산이 아니라 메모리 대역폭에 묶인(memory-bound)</b> 작업이 됩니다.</p>
-  <p><b>투기적 디코딩(SD)</b>은 <b>인턴이 초안을 빠르게 쓰고, 부장이 한 번에 훑어 승인</b>하는 구조입니다.</p>
+  <h2>0. 먼저 알아둘 배경: Speculative Decoding이란?</h2>
+  <p>LLM은 토큰을 <b>하나씩 순서대로</b> 만듭니다(Autoregressive). 다음 토큰을 만들려면 직전 토큰이 있어야 하므로 병렬화가 어렵고, 토큰 하나마다 거대한 가중치를 메모리에서 통째로 읽어야 합니다. 그래서 디코딩은 <b>연산이 아니라 메모리 대역폭에 묶인(memory-bound)</b> 작업이 됩니다.</p>
+  <p><b>Speculative Decoding(SD)</b>은 <b>인턴이 초안을 빠르게 쓰고, 부장이 한 번에 훑어 승인</b>하는 구조입니다.</p>
 
-  <svg viewBox="0 0 880 210" width="100%" role="img" aria-label="투기적 디코딩 흐름도">
+  <svg viewBox="0 0 880 210" width="100%" role="img" aria-label="Speculative Decoding 흐름도">
     <defs><marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6470"/></marker></defs>
     <rect x="10" y="40" width="230" height="120" rx="12" fill="#e8eefc" stroke="#2f5fd0"/>
-    <text x="125" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#2f5fd0">① 초안 (Draft)</text>
+    <text x="125" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#2f5fd0">① 드래프트 (Draft)</text>
     <text x="125" y="100" text-anchor="middle" font-size="14" fill="#1f2328">작은 모델이 다음 토큰</text>
     <text x="125" y="120" text-anchor="middle" font-size="14" fill="#1f2328">여러 개를 빠르게 추측</text>
-    <text x="125" y="146" text-anchor="middle" font-size="12.5" fill="#5b6470">메모리 병목 · MAC 유휴</text>
+    <text x="125" y="146" text-anchor="middle" font-size="12.5" fill="#5b6470">메모리 병목 · MAC Idle</text>
     <line x1="245" y1="100" x2="315" y2="100" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
     <rect x="320" y="40" width="240" height="120" rx="12" fill="#e3f4ee" stroke="#0f8a6a"/>
     <text x="440" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#0f8a6a">② 검증 (Verify)</text>
-    <text x="440" y="100" text-anchor="middle" font-size="14" fill="#1f2328">큰 모델이 초안 토큰을</text>
+    <text x="440" y="100" text-anchor="middle" font-size="14" fill="#1f2328">큰 모델이 드래프트 토큰을</text>
     <text x="440" y="120" text-anchor="middle" font-size="14" fill="#1f2328">한 번에 병렬로 채점</text>
-    <text x="440" y="146" text-anchor="middle" font-size="12.5" fill="#5b6470">연산 병목 · 대역폭 유휴</text>
+    <text x="440" y="146" text-anchor="middle" font-size="12.5" fill="#5b6470">연산 병목 · 대역폭 Idle</text>
     <line x1="565" y1="100" x2="635" y2="100" stroke="#5b6470" stroke-width="2" marker-end="url(#ar)"/>
     <rect x="640" y="40" width="230" height="120" rx="12" fill="#f3f1ea" stroke="#8a8578"/>
-    <text x="755" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">③ 수락 (Accept)</text>
+    <text x="755" y="72" text-anchor="middle" font-size="17" font-weight="700" fill="#1f2328">③ Accept</text>
     <text x="755" y="100" text-anchor="middle" font-size="14" fill="#1f2328">맞는 앞부분 M개 채택,</text>
     <text x="755" y="120" text-anchor="middle" font-size="14" fill="#1f2328">틀린 곳부터 다시 추측</text>
     <path d="M755,165 C755,200 125,200 125,165" fill="none" stroke="#5b6470" stroke-dasharray="5 4" stroke-width="1.6" marker-end="url(#ar)"/>
     <text x="440" y="198" text-anchor="middle" font-size="12.5" fill="#5b6470">반복</text>
   </svg>
 
-  <p>큰 모델을 토큰마다 부르는 대신 여러 토큰마다 한 번만 부르니 빨라지고, 검증을 목표 모델 기준으로 하므로 원칙적으로 품질은 목표 모델과 같습니다. 하드웨어 입장의 고민은 <b>두 단계의 성격이 정반대</b>라는 점입니다.</p>
+  <p>큰 모델을 토큰마다 부르는 대신 여러 토큰마다 한 번만 부르니 빨라지고, 검증을 타겟 모델 기준으로 하므로 원칙적으로 품질은 타겟 모델과 같습니다. 하드웨어 입장의 고민은 <b>두 단계의 성격이 정반대</b>라는 점입니다.</p>
   <table>
     <tr><th>단계</th><th>하는 일</th><th>병목</th><th>결과</th></tr>
-    <tr><td>초안 디코딩</td><td>작은 모델이 토큰을 하나씩 생성 (GEMV)</td><td>메모리 대역폭</td><td>연산기(MAC)가 놂</td></tr>
+    <tr><td>드래프트 디코딩</td><td>작은 모델이 토큰을 하나씩 생성 (GEMV)</td><td>메모리 대역폭</td><td>연산기(MAC)가 놂</td></tr>
     <tr><td>병렬 검증</td><td>큰 모델이 여러 토큰을 한꺼번에 계산 (GEMM)</td><td>연산량</td><td>메모리 대역폭이 놂</td></tr>
   </table>
-  <div class="callout info">두 논문 모두 이 구조를 전용 칩으로 가속하지만 <b>어디를 아끼느냐</b>가 다릅니다. <span class="tag a">A</span>는 연산 에너지·하드웨어 활용률, <span class="tag b">B</span>는 외부 메모리 접근을 주로 공략합니다.</div>
+  <div class="callout info">두 논문 모두 이 구조를 전용 칩으로 가속하지만 <b>어디를 아끼느냐</b>가 다릅니다. <span class="tag a">A</span>는 연산 에너지·하드웨어 활용률, <span class="tag b">B</span>는 External Memory Access를 주로 공략합니다.</div>
 </section>
 
 <!-- 1. 논문 A -->
 <section id="a">
-  <h2><span class="tag a">논문 A</span> 28nm 투기적 디코딩 LLM 프로세서 (ISSCC 2026)</h2>
+  <h2><span class="tag a">논문 A</span> 28nm Speculative Decoding LLM 프로세서 (ISSCC 2026)</h2>
   <div class="kpis">
     <div class="kpi a"><div class="v">10.29×</div><div class="l">토큰 간 지연 단축 (Llama-2-7B)</div></div>
     <div class="kpi a"><div class="v">105~685μs</div><div class="l">평균 토큰 지연 (1B~7B 모델)</div></div>
@@ -213,16 +214,16 @@
   </div>
 
   <h3 id="a-prob">문제의식: SD를 칩으로 만들 때 남는 3가지 낭비</h3>
-  <p>SD 자체의 효과는 큽니다(TinyLLaMA 1B 초안 + Llama 13B 목표 조합에서 지연 55.2% 감소, 에너지 효율 2.56배). 논문 A가 쓰는 SD는 <b>트리형 초안</b>입니다. 초안 모델이 N번(보통 4~6) 디코딩하며 매번 top-k(보통 2~3) 후보로 분기해 <code>(k^N − 1)/(k − 1)</code>개 토큰짜리 초안 트리를 만들고, 목표 모델이 이를 한 번에 검증합니다.</p>
+  <p>SD 자체의 효과는 큽니다(TinyLLaMA 1B 드래프트 + Llama 13B 타겟 조합에서 지연 55.2% 감소, 에너지 효율 2.56배). 논문 A가 쓰는 SD는 <b>트리형 드래프트</b>입니다. 드래프트 모델이 N번(보통 4~6) 디코딩하며 매번 top-k(보통 2~3) 후보로 분기해 <code>(k^N − 1)/(k − 1)</code>개 토큰짜리 드래프트 트리를 만들고, 타겟 모델이 이를 한 번에 검증합니다.</p>
   <table>
     <tr><th>#</th><th>낭비</th><th>논문이 측정한 근거</th></tr>
-    <tr><td>1</td><td><b>지수 중복</b>: 초안 트리에 의미는 같고 위치만 다른 중복 토큰이 많음</td><td>중복 토큰 39.5% (MMLU 43.1%, C4 39.5%, GPQA 38.6%). 이 벡터들의 원소 <b>95.7%</b>가 같은 지수</td></tr>
-    <tr><td>2</td><td><b>목표 모델의 비효율 가중치·KV</b>: 검증만 하면 되는데 전부 사용</td><td>head 단위 가중치·KV의 <b>78.3%</b>가 검증에 별 도움 안 됨</td></tr>
-    <tr><td>3</td><td><b>이중 활용률 저하</b></td><td>초안 단계 MAC <b>76.7%</b> 유휴, 검증 단계 메모리 대역폭 <b>49.7%</b> 유휴</td></tr>
+    <tr><td>1</td><td><b>지수 중복</b>: 드래프트 트리에 의미는 같고 위치만 다른 중복 토큰이 많음</td><td>중복 토큰 39.5% (MMLU 43.1%, C4 39.5%, GPQA 38.6%). 이 벡터들의 원소 <b>95.7%</b>가 같은 지수</td></tr>
+    <tr><td>2</td><td><b>타겟 모델의 비효율 가중치·KV</b>: 검증만 하면 되는데 전부 사용</td><td>head 단위 가중치·KV의 <b>78.3%</b>가 검증에 별 도움 안 됨</td></tr>
+    <tr><td>3</td><td><b>이중 활용률 저하</b></td><td>드래프트 단계 MAC <b>76.7%</b> Idle, 검증 단계 메모리 대역폭 <b>49.7%</b> Idle</td></tr>
   </table>
 
-  <h3 id="a-edrm">① EDRM — 지수 이중 재사용 MAC</h3>
-  <p>먼저 결론부터 말하면, 69.8%는 <b>곱셈이 아니라 덧셈(누산)</b>에서 나옵니다. 부동소수점(FP)은 곱하기는 쉽고 <b>더하기가 어렵습니다.</b> 숫자 하나를 끝까지 따라가 보면 이유가 보입니다.</p>
+  <h3 id="a-edrm">① EDRM — Exponent Dual-Reuse MAC</h3>
+  <p>먼저 결론부터 말하면, 69.8%는 <b>곱셈이 아니라 덧셈(Accumulation)</b>에서 나옵니다. 부동소수점(FP)은 곱하기는 쉽고 <b>더하기가 어렵습니다.</b> 숫자 하나를 끝까지 따라가 보면 이유가 보입니다.</p>
 
   <h4 id="a-fp">FP 숫자는 "크기 자리"와 "세부 값"으로 나뉜다</h4>
   <p>12를 <code>1.5 × 2³</code>으로 쓰는 식입니다. <span class="exp">지수(3)</span>는 소수점이 어디 있는지를, <span class="man">가수(1.5)</span>는 실제 값을 나타냅니다. 논문이 예로 든 FP8은 부호 1비트, 지수 5비트, 가수 2비트입니다.</p>
@@ -249,20 +250,20 @@
 <span class="man">가수</span>  1.10 × 1.01      <span class="man">가수</span>  1.11 × 1.10
       = <b>1.111</b>  (30)         = <b>10.101</b>  (2.625)</pre>
       <div class="w">지수는 더하고 가수는 곱하면 끝입니다. 비트가 짧아 회로도 작습니다.</div></div>
-    <div class="st e"><div class="t">㉮ 지수 비교<br><span class="small">누산기</span></div>
+    <div class="st e"><div class="t">㉮ 지수 비교<br><span class="small">Accumulator</span></div>
 <pre>1.111 × 2<sup>4</sup>  vs  10.101 × 2<sup>0</sup>
 <span class="exp">차이 = 4 − 0 = 4</span></pre>
       <div class="w">소수점 자리가 다르니 바로 더할 수 없습니다. 얼마나 다른지부터 잽니다.</div></div>
-    <div class="st e"><div class="t">㉯ 정렬 시프트<br><span class="small">누산기</span></div>
+    <div class="st e"><div class="t">㉯ Alignment shift<br><span class="small">Accumulator</span></div>
 <pre>10.101 × 2<sup>0</sup>  <span class="exp">→ 오른쪽으로 4칸 →</span>
 0.0010101 × 2<sup>4</sup></pre>
       <div class="w">작은 수를 밀어서 소수점을 맞춥니다. 몇 칸을 밀지는 매번 달라집니다.</div></div>
-    <div class="st"><div class="t">㉰ 가수 덧셈<br><span class="small">누산기</span></div>
+    <div class="st"><div class="t">㉰ 가수 덧셈<br><span class="small">Accumulator</span></div>
 <pre>   1.1110000
 +  0.0010101
 = <b>10.0000101</b>   (× 2<sup>4</sup>)</pre>
       <div class="w"><b>진짜 덧셈은 이 한 줄뿐입니다.</b></div></div>
-    <div class="st e"><div class="t">㉱ 정규화<br><span class="small">누산기</span></div>
+    <div class="st e"><div class="t">㉱ Normalization<br><span class="small">Accumulator</span></div>
 <pre>10.0000101 × 2<sup>4</sup>
 <span class="exp">→ 1.00000101 × 2<sup>5</sup></span> = 32.625 ✓</pre>
       <div class="w">"1.xxx" 꼴로 되돌립니다. 맨 앞의 1을 찾고, 또 밀고, 지수도 고칩니다.</div></div>
@@ -271,7 +272,7 @@
 
   <h4>그래서 왜 70%나 될까? 회로를 펼쳐 보면</h4>
   <figure>
-    <div class="scroll"><svg class="wide" viewBox="0 0 880 345" role="img" aria-label="32비트 누산기에서 덧셈기는 한 줄이지만 시프터는 다섯 줄이고 정규화에도 시프터가 또 필요하다는 비교">
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 345" role="img" aria-label="32비트 Accumulator에서 덧셈기는 한 줄이지만 시프터는 다섯 줄이고 Normalization에도 시프터가 또 필요하다는 비교">
       <defs>
         <pattern id="pm" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fcfbf8"/><rect x="1" y="1" width="12" height="12" rx="2" fill="#4b5a70"/></pattern>
         <pattern id="pe" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="#fcfbf8"/><rect x="1" y="1" width="12" height="12" rx="2" fill="#e0962a"/></pattern>
@@ -280,18 +281,52 @@
       <g font-size="14" fill="#1f2328">
         <text x="0" y="39" font-weight="700">㉰ 가수 덧셈기</text><rect x="196" y="28" width="448" height="14" fill="url(#pm)"/><text x="662" y="40" font-size="13.5">32비트 덧셈 = <tspan font-weight="700">1줄</tspan></text>
         <text x="0" y="81" font-weight="700" fill="#b86e00">㉮ 지수 비교기</text><rect x="196" y="70" width="70" height="14" fill="url(#pe)"/><text x="662" y="82" font-size="13.5">5비트 뺄셈</text>
-        <text x="0" y="149" font-weight="700" fill="#b86e00">㉯ 정렬 시프터</text><rect x="196" y="112" width="448" height="70" fill="url(#pe)"/>
+        <text x="0" y="149" font-weight="700" fill="#b86e00">㉯ Alignment shifter</text><rect x="196" y="112" width="448" height="70" fill="url(#pe)"/>
         <text x="662" y="138" font-size="13.5">16·8·4·2·1칸을 밀지</text><text x="662" y="157" font-size="13.5">고르는 스위치 = <tspan font-weight="700">5줄</tspan></text>
-        <text x="0" y="249" font-weight="700" fill="#b86e00">㉱ 정규화</text><rect x="196" y="210" width="448" height="14" fill="url(#pl)"/><rect x="196" y="224" width="448" height="70" fill="url(#pe)"/>
+        <text x="0" y="249" font-weight="700" fill="#b86e00">㉱ Normalization</text><rect x="196" y="210" width="448" height="14" fill="url(#pl)"/><rect x="196" y="224" width="448" height="70" fill="url(#pe)"/>
         <text x="662" y="222" font-size="13.5">맨 앞 1 찾기</text><text x="662" y="262" font-size="13.5">다시 밀기 = <tspan font-weight="700">또 5줄</tspan></text>
       </g>
       <text x="196" y="328" font-size="14.5" fill="#1f2328">회색(진짜 덧셈) 1줄을 위해 <tspan fill="#b86e00" font-weight="700">주황(지수 뒤처리) 10줄 이상</tspan>이 함께 움직입니다.</text>
     </svg></div>
-    <figcaption>네모 하나는 1비트를 처리하는 작은 회로입니다. <b>[해석]</b> 논문 그림의 "32b Shift"를 일반적인 시프터 구조로 펼친 그림입니다. 스위치 한 칸은 덧셈기 한 칸보다 작고 가벼워서 전력이 줄 수 그대로 10배가 되지는 않습니다. 논문이 밝힌 값은 비교·정렬 시프트·정규화를 합쳐 <b>누산기 전력의 69.8%</b>이고, 항목별 비중은 나오지 않습니다.</figcaption>
+    <figcaption>네모 하나는 1비트를 처리하는 작은 회로입니다. <b>[해석]</b> 논문 그림의 "32b Shift"를 일반적인 시프터 구조로 펼친 그림입니다. 스위치 한 칸은 덧셈기 한 칸보다 작고 가벼워서 전력이 줄 수 그대로 10배가 되지는 않습니다. 논문이 밝힌 값은 비교·Alignment shift·Normalization을 합쳐 <b>Accumulator 전력의 69.8%</b>이고, 항목별 비중은 나오지 않습니다.</figcaption>
   </figure>
 
   <h4>EDRM의 아이디어: 주황색 일을 한 번만 하자</h4>
-  <p>초안 트리에는 "is"처럼 같은 단어가 여러 자리에 나옵니다. 이 토큰들의 벡터는 값은 조금 달라도 <b>지수가 95.7% 같습니다.</b> 지수가 같으면 "몇 칸 밀지"도 같으니, 한 번 구해서 나눠 쓰면 됩니다.</p>
+  <p>드래프트 트리에는 "is"처럼 같은 단어가 여러 자리에 나옵니다. 이 토큰들의 벡터는 값은 조금 달라도 <b>지수가 95.7% 같습니다.</b> 지수가 같으면 "몇 칸 밀지"도 같으니, 한 번 구해서 나눠 쓰면 됩니다.</p>
+
+  <h4 id="a-vec">벡터로 보면: 같은 자리끼리 지수가 같다</h4>
+  <p>토큰은 숫자 여러 개로 된 벡터입니다. 한 벡터 <b>안</b>의 지수는 제각각입니다(가로). 같은 것은 두 "is" 벡터의 <b>같은 자리끼리</b>입니다(세로). 여기서 "is"는 영어 단어입니다.</p>
+  <figure>
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 506" role="img" aria-label="두 is 벡터의 원소 세 개를 나란히 놓고, 같은 자리의 지수가 같아 같은 가중치와 곱한 지수와 정렬 칸 수를 재사용하는 그림">
+      <defs><marker id="arV" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#b86e00"/></marker></defs>
+      <g font-size="13" text-anchor="middle" fill="#5b6470"><text x="315" y="18">1번 원소</text><text x="525" y="18">2번 원소</text><text x="735" y="18">3번 원소</text></g>
+      <g font-size="14.5" font-weight="700" fill="#1f2328"><text x="0" y="54">첫 번째 "is"</text><text x="0" y="104">두 번째 "is"</text><text x="0" y="192">가중치</text><text x="0" y="284">첫 번째 "is"</text><text x="0" y="344">두 번째 "is"</text><text x="0" y="434">첫 번째 "is"</text><text x="0" y="478">두 번째 "is"</text></g>
+      <g font-size="12.5" fill="#5b6470"><text x="0" y="210">둘 다 같은 값과 곱함</text></g>
+      <g fill="#e9edf3" stroke="#4b5a70"><rect x="225" y="30" width="180" height="38" rx="7"/><rect x="435" y="30" width="180" height="38" rx="7"/><rect x="645" y="30" width="180" height="38" rx="7"/><rect x="225" y="80" width="180" height="38" rx="7"/><rect x="435" y="80" width="180" height="38" rx="7"/><rect x="645" y="80" width="180" height="38" rx="7"/></g>
+      <g font-size="15" text-anchor="middle" fill="#1f2328">
+        <text x="315" y="54">12 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">3</tspan></text><text x="525" y="54">3.5 = 1.75 × 2<tspan class="vx" dy="-6" font-size="12">1</tspan></text><text x="735" y="54">0.375 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">−2</tspan></text>
+        <text x="315" y="104">10 = 1.25 × 2<tspan class="vx" dy="-6" font-size="12">3</tspan></text><text x="525" y="104">3 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">1</tspan></text><text x="735" y="104">0.4375 = 1.75 × 2<tspan class="vx" dy="-6" font-size="12">−2</tspan></text>
+      </g>
+      <g font-size="13.5" font-weight="700" text-anchor="middle" fill="#b86e00"><text x="315" y="140">지수 3 = 3</text><text x="525" y="140">지수 1 = 1</text><text x="735" y="140">지수 −2 = −2</text></g>
+      <g fill="#fff" stroke="#8a8578"><rect x="225" y="170" width="180" height="38" rx="7"/><rect x="435" y="170" width="180" height="38" rx="7"/><rect x="645" y="170" width="180" height="38" rx="7"/></g>
+      <g font-size="15" text-anchor="middle" fill="#1f2328"><text x="315" y="194">2.5 = 1.25 × 2<tspan class="vx" dy="-6" font-size="12">1</tspan></text><text x="525" y="194">0.75 = 1.5 × 2<tspan class="vx" dy="-6" font-size="12">−1</tspan></text><text x="735" y="194">4 = 1.0 × 2<tspan class="vx" dy="-6" font-size="12">2</tspan></text></g>
+      <path d="M0,228 H880" stroke="#dcd8cc"/>
+      <text x="0" y="250" font-size="14" font-weight="700" fill="#b86e00">지수 처리: 한 번만 계산</text>
+      <g fill="#fdf0d5" stroke="#b86e00" stroke-width="1.5"><rect x="225" y="260" width="180" height="38" rx="7"/><rect x="435" y="260" width="180" height="38" rx="7"/><rect x="645" y="260" width="180" height="38" rx="7"/></g>
+      <g font-size="14" text-anchor="middle" fill="#1f2328"><text x="315" y="284">3+1 = 4 · 0칸 밀기</text><text x="525" y="284">1−1 = 0 · 4칸 밀기</text><text x="735" y="284">−2+2 = 0 · 4칸 밀기</text></g>
+      <g stroke="#b86e00" stroke-width="2.5"><path d="M315,298 V318" marker-end="url(#arV)"/><path d="M525,298 V318" marker-end="url(#arV)"/><path d="M735,298 V318" marker-end="url(#arV)"/></g>
+      <g fill="#fcfbf8" stroke="#c3beb0" stroke-dasharray="5 4"><rect x="225" y="320" width="180" height="38" rx="7"/><rect x="435" y="320" width="180" height="38" rx="7"/><rect x="645" y="320" width="180" height="38" rx="7"/></g>
+      <g font-size="14" text-anchor="middle" fill="#77715f"><text x="315" y="344">그대로 재사용</text><text x="525" y="344">그대로 재사용</text><text x="735" y="344">그대로 재사용</text></g>
+      <path d="M0,378 H880" stroke="#dcd8cc"/>
+      <text x="0" y="400" font-size="14" font-weight="700" fill="#4b5a70">가수 곱셈: 값이 다르니 각자 계산</text>
+      <g fill="#e9edf3" stroke="#4b5a70"><rect x="225" y="411" width="180" height="36" rx="7"/><rect x="435" y="411" width="180" height="36" rx="7"/><rect x="645" y="411" width="180" height="36" rx="7"/><rect x="225" y="455" width="180" height="36" rx="7"/><rect x="435" y="455" width="180" height="36" rx="7"/><rect x="645" y="455" width="180" height="36" rx="7"/></g>
+      <g font-size="14.5" text-anchor="middle" fill="#1f2328"><text x="315" y="434">1.5 × 1.25</text><text x="525" y="434">1.75 × 1.5</text><text x="735" y="434">1.5 × 1.0</text><text x="315" y="478">1.25 × 1.25</text><text x="525" y="478">1.5 × 1.5</text><text x="735" y="478">1.75 × 1.0</text></g>
+    </svg></div>
+    <figcaption>숫자는 설명용입니다. "몇 칸 밀기"는 가장 큰 지수 4에 맞춘다고 단순하게 그렸습니다. 실제로는 원소의 95.7%만 지수가 같습니다.</figcaption>
+  </figure>
+  <p><b>재사용하려면 두 가지가 모두 같아야 합니다.</b> 곱의 지수는 <code>입력 지수 + 가중치 지수</code>이기 때문입니다. 같은 자리의 원소는 같은 가중치를 만나고, 같은 단어라서 입력 지수도 거의 같습니다. "is"와 "cat"은 가중치가 같아도 입력 지수가 다르니 재사용할 수 없습니다.</p>
+
+  <h4>회로에서는 이렇게 쉰다</h4>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 262" role="img" aria-label="토큰 0의 지수 처리 결과를 토큰 1이 재사용하고 가수 계산만 각자 하는 그림">
       <defs><marker id="arE" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11" refY="6.5" orient="auto"><path d="M0,0 L13,6.5 L0,13 z" fill="#b86e00"/></marker><marker id="arM" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" refX="11" refY="6.5" orient="auto"><path d="M0,0 L13,6.5 L0,13 z" fill="#4b5a70"/></marker></defs>
@@ -301,17 +336,17 @@
       </g>
       <g text-anchor="middle" font-size="13.5">
         <g fill="#fdf0d5" stroke="#b86e00" stroke-width="1.5"><rect x="150" y="18" width="150" height="36" rx="7"/><rect x="335" y="18" width="130" height="36" rx="7"/><rect x="500" y="18" width="150" height="36" rx="7"/></g>
-        <g fill="#1f2328"><text x="225" y="41">지수 덧셈 3+1=4</text><text x="400" y="41">지수 비교</text><text x="575" y="41">정렬: 몇 칸?</text></g>
+        <g fill="#1f2328"><text x="225" y="41">지수 덧셈 3+1=4</text><text x="400" y="41">지수 비교</text><text x="575" y="41">Align: 몇 칸?</text></g>
         <g fill="#e9edf3" stroke="#4b5a70" stroke-width="1.5"><rect x="150" y="72" width="150" height="34" rx="7"/><rect x="720" y="44" width="150" height="40" rx="7"/><rect x="150" y="210" width="150" height="34" rx="7"/><rect x="720" y="182" width="150" height="40" rx="7"/></g>
-        <g fill="#1f2328"><text x="225" y="94">가수 곱셈</text><text x="795" y="69">누산 → O0</text><text x="225" y="232">가수 곱셈</text><text x="795" y="207">누산 → O1</text></g>
+        <g fill="#1f2328"><text x="225" y="94">가수 곱셈</text><text x="795" y="69">누적 → O0</text><text x="225" y="232">가수 곱셈</text><text x="795" y="207">누적 → O1</text></g>
         <g fill="#fcfbf8" stroke="#c3beb0" stroke-dasharray="5 4"><rect x="150" y="158" width="150" height="36" rx="7"/><rect x="335" y="158" width="130" height="36" rx="7"/><rect x="500" y="158" width="150" height="36" rx="7"/></g>
-        <g fill="#77715f"><text x="225" y="181">지수 덧셈 쉼</text><text x="400" y="181">비교 쉼</text><text x="575" y="181">정렬 계산 쉼</text></g>
+        <g fill="#77715f"><text x="225" y="181">지수 덧셈 쉼</text><text x="400" y="181">비교 쉼</text><text x="575" y="181">Align 계산 쉼</text></g>
       </g>
       <g fill="none" stroke="#b86e00" stroke-width="2"><path d="M300,36 H333" marker-end="url(#arE)"/><path d="M465,36 H498" marker-end="url(#arE)"/><path d="M650,36 H686 V60 H718" marker-end="url(#arE)"/><path d="M686,60 V198 H718" stroke-width="3.5" marker-end="url(#arE)"/></g>
       <g fill="none" stroke="#4b5a70" stroke-width="2"><path d="M300,89 H700 V74 H718" marker-end="url(#arM)"/><path d="M300,227 H700 V212 H718" marker-end="url(#arM)"/></g>
       <text x="676" y="134" text-anchor="end" font-size="14" font-weight="700" fill="#b86e00">지수 처리 결과 재사용</text>
     </svg></div>
-    <figcaption>곱셈기의 지수 덧셈과 누산기의 지수 정렬, <b>두 곳에서 재사용</b>해서 "이중(dual)"입니다. 가수는 서로 다르니 각자 계산합니다.</figcaption>
+    <figcaption>곱셈기의 지수 덧셈과 Accumulator의 Exponent alignment, <b>두 곳에서 재사용</b>해서 "이중(dual)"입니다. 가수는 서로 다르니 각자 계산합니다.</figcaption>
   </figure>
   <ul>
     <li>같은 단어가 M개면 지수 회로 결과를 M번 씁니다. 겹치는 짝이 없는 토큰은 <b>표준 FP MAC 모드</b>로 계산합니다.</li>
@@ -319,10 +354,10 @@
   </ul>
   <div class="callout warn"><b class="lab">[주의]</b>같은 단어라도 원소의 약 4.3%는 지수가 다릅니다. 이 원소를 어떻게 처리하는지는 논문에 설명이 없습니다.</div>
 
-  <h3 id="a-dbtm">② DBTM — 초안 역전파 기반 목표 모델 혼합 정밀도</h3>
-  <p>한 문장으로 줄이면 <b>"작은 모델로 어느 head가 중요한지 먼저 알아내고, 큰 모델은 중요한 head만 제대로 계산한다"</b>입니다. 여기서 역전파는 학습용이 아닙니다. <b>가중치는 바꾸지 않고 중요도만 잽니다.</b></p>
+  <h3 id="a-dbtm">② DBTM — Draft Back-propagation Target Mixed-precision</h3>
+  <p>한 문장으로 줄이면 <b>"작은 모델로 어느 head가 중요한지 먼저 알아내고, 큰 모델은 중요한 head만 제대로 계산한다"</b>입니다. 여기서 Back-propagation은 학습용이 아닙니다. <b>가중치는 바꾸지 않고 중요도만 잽니다.</b></p>
 
-  <h4>기울기란: 살짝 흔들어 보기</h4>
+  <h4>Gradient란: 살짝 흔들어 보기</h4>
   <p>논문은 head의 중요도를 <code>∂(출력 logit) / ∂(head)</code>로 잽니다. head를 아주 조금 흔들었을 때 출력이 크게 흔들리면 중요한 head이고, 꿈쩍 않으면 없어도 되는 head입니다.</p>
   <figure>
     <div class="scroll"><svg class="wide" viewBox="0 0 880 218" role="img" aria-label="head 3을 흔들면 출력이 크게 변하고 head 5를 흔들면 거의 변하지 않는 비교">
@@ -338,14 +373,14 @@
       <text x="305" y="42" text-anchor="middle" font-size="12.5" fill="#5b6470">나머지 층을 지나</text><text x="305" y="152" text-anchor="middle" font-size="12.5" fill="#5b6470">나머지 층을 지나</text>
       <g fill="#c9dfe2"><rect x="450" y="40" width="34" height="36"/><rect x="496" y="20" width="34" height="56"/><rect x="542" y="54" width="34" height="22"/><rect x="588" y="46" width="34" height="30"/><rect x="450" y="150" width="34" height="36"/><rect x="496" y="130" width="34" height="56"/><rect x="542" y="164" width="34" height="22"/><rect x="588" y="156" width="34" height="30"/></g>
       <g stroke="#a03d5c" stroke-width="3"><path d="M450,18H484M496,48H530M542,28H576M588,62H622"/><path d="M450,149H484M496,131H530M542,163H576M588,156H622"/></g>
-      <g font-size="15"><text x="660" y="48" font-weight="700" fill="#7b2440">기울기 큼 → 중요</text><text x="660" y="70" font-size="13.5" fill="#1f2328">정밀하게 계산해야 함</text><text x="660" y="158" font-weight="700" fill="#5b6470">기울기 ≈ 0 → 덜 중요</text><text x="660" y="180" font-size="13.5" fill="#1f2328">대충 하거나 빼도 됨</text></g>
+      <g font-size="15"><text x="660" y="48" font-weight="700" fill="#7b2440">Gradient 큼 → 중요</text><text x="660" y="70" font-size="13.5" fill="#1f2328">정밀하게 계산해야 함</text><text x="660" y="158" font-weight="700" fill="#5b6470">Gradient ≈ 0 → 덜 중요</text><text x="660" y="180" font-size="13.5" fill="#1f2328">대충 하거나 빼도 됨</text></g>
     </svg></div>
-    <figcaption>막대는 원래 점수, 빨간 선은 흔든 뒤 점수입니다(설명용 그림). head를 하나씩 흔들면 너무 오래 걸리지만, <b>역전파는 출력에서 거꾸로 한 번 훑어 모든 head의 민감도를 한꺼번에</b> 구합니다.</figcaption>
+    <figcaption>막대는 원래 점수, 빨간 선은 흔든 뒤 점수입니다(설명용 그림). head를 하나씩 흔들면 너무 오래 걸리지만, <b>Back-propagation은 출력에서 거꾸로 한 번 훑어 모든 head의 민감도를 한꺼번에</b> 구합니다.</figcaption>
   </figure>
 
-  <h4>"head별 평균 기울기"가 만들어지는 과정</h4>
+  <h4>"head별 평균 Gradient"가 만들어지는 과정</h4>
   <figure>
-    <div class="scroll"><svg class="wide" viewBox="0 0 880 330" role="img" aria-label="초안 모델의 순전파, 역전파, 그리고 head 하나의 많은 기울기를 평균 내어 지도 한 칸으로 만드는 과정">
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 330" role="img" aria-label="드래프트 모델의 Forward, Back-propagation, 그리고 head 하나의 많은 Gradient를 평균 내어 지도 한 칸으로 만드는 과정">
       <defs><marker id="arT" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#0f7c8a"/></marker><marker id="arY" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#b86e00"/></marker></defs>
       <g text-anchor="middle" font-size="13.5" fill="#fff" font-weight="700">
         <rect x="10" y="60" width="64" height="66" rx="7" fill="#0f7c8a"/><text x="42" y="98">1층</text>
@@ -353,13 +388,13 @@
         <rect x="198" y="60" width="64" height="66" rx="7" fill="#0f7c8a"/><text x="230" y="98">3층</text>
       </g>
       <g fill="none" stroke="#0f7c8a" stroke-width="2.5"><path d="M10,42 H288" marker-end="url(#arT)"/></g>
-      <text x="10" y="28" font-size="14" font-weight="700" fill="#0f7c8a">① 순전파: 초안 트리 만들기</text>
+      <text x="10" y="28" font-size="14" font-weight="700" fill="#0f7c8a">① Forward: 드래프트 트리 만들기</text>
       <g stroke="#0f7c8a" stroke-width="1.5"><path d="M306,93 L334,68 M306,93 L334,118 M334,68 L358,54 M334,68 L358,80 M334,118 L358,106 M334,118 L358,132"/></g>
       <g fill="#0f7c8a"><circle cx="306" cy="93" r="6"/><circle cx="334" cy="68" r="5"/><circle cx="334" cy="118" r="5"/><circle cx="358" cy="54" r="4"/><circle cx="358" cy="80" r="4"/><circle cx="358" cy="106" r="4"/><circle cx="358" cy="132" r="4"/></g>
       <path d="M288,148 H12" fill="none" stroke="#b86e00" stroke-width="2.5" marker-end="url(#arY)"/>
-      <text x="10" y="172" font-size="14" font-weight="700" fill="#b86e00">② 역전파: 트리에서 거꾸로 훑으며 민감도 재기</text>
+      <text x="10" y="172" font-size="14" font-weight="700" fill="#b86e00">② Back-propagation: 트리에서 거꾸로 훑으며 민감도 재기</text>
       <text x="10" y="222" font-size="14" font-weight="700" fill="#1f2328">2층 head 3의 가중치는 수천 개</text>
-      <text x="10" y="242" font-size="13" fill="#5b6470">가중치마다 기울기가 하나씩 나옵니다.</text>
+      <text x="10" y="242" font-size="13" fill="#5b6470">가중치마다 Gradient가 하나씩 나옵니다.</text>
       <g id="gradZoom" transform="translate(10,256)"></g>
       <path d="M196,288 H262" stroke="#b86e00" stroke-width="2.5" marker-end="url(#arY)"/><text x="228" y="278" text-anchor="middle" font-size="13" font-weight="700" fill="#b86e00">평균</text>
       <rect x="272" y="266" width="44" height="44" rx="5" fill="#d99a1c"/><text x="294" y="326" text-anchor="middle" font-size="13" font-weight="700" fill="#1f2328">숫자 1개</text>
@@ -368,61 +403,61 @@
       <g id="heat" transform="translate(500,56)"></g>
       <text x="484" y="190" text-anchor="middle" font-size="13" fill="#5b6470" transform="rotate(-90 484 190)">head</text>
       <text x="670" y="292" text-anchor="middle" font-size="13" fill="#5b6470">층(layer) →</text>
-      <text x="500" y="318" font-size="13" fill="#5b6470">진할수록 중요. 논문 측정으로는 기울기의 86.7%가 거의 0</text>
+      <text x="500" y="318" font-size="13" fill="#5b6470">진할수록 중요. 논문 측정으로는 Gradient의 86.7%가 거의 0</text>
     </svg></div>
-    <figcaption><b>KV도 같은 방식</b>입니다. 가중치 대신 KV 캐시 묶음마다 기울기를 평균 내어 숫자 하나로 만듭니다. 층·head 개수와 색은 설명용입니다.</figcaption>
+    <figcaption><b>KV도 같은 방식</b>입니다. 가중치 대신 KV 캐시 묶음마다 Gradient를 평균 내어 숫자 하나로 만듭니다. 층·head 개수와 색은 설명용입니다.</figcaption>
   </figure>
 
   <h4>왜 매번 새로 잴까? 문장마다 중요한 head가 달라서</h4>
-  <p>논문 그림 31.8.1은 "AI is being more ＿"와 "Fruit is good for ＿"에서 중요한 head가 서로 다르고, <b>같은 문장이면 초안 모델과 목표 모델의 중요 head 무늬가 비슷하다</b>는 것을 보여줍니다. 그래서 작은 모델에서 잰 지도를 큰 모델에 쓸 수 있습니다. 낭비도 큽니다. 전체 메모리 접근의 <b>22%가 출력 기여의 89%</b>를 차지합니다.</p>
+  <p>논문 그림 31.8.1은 "AI is being more ＿"와 "Fruit is good for ＿"에서 중요한 head가 서로 다르고, <b>같은 문장이면 드래프트 모델과 타겟 모델의 중요 head 무늬가 비슷하다</b>는 것을 보여줍니다. 그래서 작은 모델에서 잰 지도를 큰 모델에 쓸 수 있습니다. 낭비도 큽니다. 전체 메모리 접근의 <b>22%가 출력 기여의 89%</b>를 차지합니다.</p>
 
   <h4>분포를 보고 정밀도를 정하는 법: 직접 움직여 보기</h4>
-  <p>평균 기울기를 소프트맥스에 넣으면 합이 100%인 "중요도 몫" Pᵢ가 됩니다. 그다음 <b>상위 몇 명이 몫을 독차지하는지</b>만 봅니다.</p>
+  <p>평균 Gradient를 Softmax에 넣으면 합이 100%인 "중요도 몫" Pᵢ가 됩니다. 그다음 <b>상위 몇 명이 몫을 독차지하는지</b>만 봅니다.</p>
   <figure id="prec">
     <div class="ctl" role="group" aria-label="분포 예시 고르기"><button type="button" data-k="3">3단계: 몇 개가 크고, 몇 개는 중간</button><button type="button" data-k="2">2단계: 소수가 독차지</button><button type="button" data-k="1">균등: 다 비슷</button></div>
     <div class="scroll"><div class="bars" id="bars"></div></div>
     <div class="verdict" id="verdict" aria-live="polite"></div>
-    <figcaption>슬라이더로 각 head의 평균 기울기를 바꿔 보세요. 상위 20%·40%가 딱 떨어지게 10개로 그렸습니다. 실제 칩은 한 번에 가중치 head 8개 또는 KV 32개를 봅니다. <b>[해석]</b> 두 조건을 모두 만족하면 2단계로 먼저 판정하고, 어느 쪽도 아니면 FP16을 유지하게 만들었습니다.</figcaption>
+    <figcaption>슬라이더로 각 head의 평균 Gradient를 바꿔 보세요. 상위 20%·40%가 딱 떨어지게 10개로 그렸습니다. 실제 칩은 한 번에 가중치 head 8개 또는 KV 32개를 봅니다. <b>[해석]</b> 두 조건을 모두 만족하면 2단계로 먼저 판정하고, 어느 쪽도 아니면 FP16을 유지하게 만들었습니다.</figcaption>
   </figure>
   <table>
-    <tr><th>분포 판정</th><th>조건</th><th>목표 모델 처리</th><th>직관</th></tr>
-    <tr><td>3단계</td><td>상위 20% 합 &gt; 0.7, 상위 40% 합 &gt; 0.9</td><td>상위 20% FP16 · 20~40% FP8 · 나머지 <b>건너뜀</b></td><td>핵심, 보조, 구경꾼으로 나뉨</td></tr>
-    <tr><td>2단계</td><td>상위 20% 합 &gt; 0.9</td><td>상위 20% FP16 · 나머지 80% 건너뜀</td><td>핵심 몇 명이 다 함</td></tr>
+    <tr><th>분포 판정</th><th>조건</th><th>타겟 모델 처리</th><th>직관</th></tr>
+    <tr><td>3단계</td><td>상위 20% 합 &gt; 0.7, 상위 40% 합 &gt; 0.9</td><td>상위 20% FP16 · 20~40% FP8 · 나머지 <b>Skip</b></td><td>핵심, 보조, 구경꾼으로 나뉨</td></tr>
+    <tr><td>2단계</td><td>상위 20% 합 &gt; 0.9</td><td>상위 20% FP16 · 나머지 80% Skip</td><td>핵심 몇 명이 다 함</td></tr>
     <tr><td>균등</td><td>Pᵢ가 대체로 비슷</td><td>전부 FP16</td><td>뺄 사람이 없으니 안전하게 전부 계산</td></tr>
   </table>
-  <p>목표 모델에서 실제로 달라지는 일은 이렇습니다.</p>
+  <p>타겟 모델에서 실제로 달라지는 일은 이렇습니다.</p>
   <ul>
     <li><b>FP16</b>: 16비트를 다 읽고, PE 하나가 곱셈 하나를 합니다.</li>
     <li><b>FP8</b>: 8비트만 읽고, 그림 31.8.2처럼 <b>PE 하나가 둘로 나뉘어(P0, P1)</b> 처리합니다.</li>
-    <li><b>건너뜀</b>: 메모리에서 <b>읽지도, 계산하지도 않습니다.</b></li>
+    <li><b>Skip</b>: 메모리에서 <b>읽지도, 계산하지도 않습니다.</b></li>
   </ul>
-  <p><b>효과</b>: 비효율적인 검증 비용 74.9% 감소, 처리량 <b>2.2~2.5배</b> (Gemma 2.48×, Phi 2.24×, Llama 2.33×). FP8만 쓰고 건너뛰기를 빼면 1.42~1.52배에 그칩니다. 역전파가 한 번 더 들지만 작은 모델이라 짧고, 전체 시간은 55.4% 줄어듭니다.</p>
-  <div class="callout warn"><b class="lab">[주의]</b>초안과 목표 모델은 층·head 개수가 다른데, 초안의 어느 head를 목표의 어느 head에 연결하는지는 논문에 설명이 없습니다. 근거로는 "증류한 모델이라 중요도가 통한다"고만 적혀 있습니다.</div>
-  <div class="callout note"><b class="lab">[해석]</b>가지치기를 쓰므로 엄밀한 무손실은 아닙니다. 실제로 0.2~0.5%p 정확도 손실이 측정됐습니다.</div>
+  <p><b>효과</b>: 비효율적인 검증 비용 74.9% 감소, 처리량 <b>2.2~2.5배</b> (Gemma 2.48×, Phi 2.24×, Llama 2.33×). FP8만 쓰고 Skip을 빼면 1.42~1.52배에 그칩니다. Back-propagation이 한 번 더 들지만 작은 모델이라 짧고, 전체 시간은 55.4% 줄어듭니다.</p>
+  <div class="callout warn"><b class="lab">[주의]</b>드래프트와 타겟 모델은 층·head 개수가 다른데, 드래프트의 어느 head를 타겟의 어느 head에 연결하는지는 논문에 설명이 없습니다. 근거로는 "증류한 모델이라 중요도가 통한다"고만 적혀 있습니다.</div>
+  <div class="callout note"><b class="lab">[해석]</b>Pruning을 쓰므로 엄밀한 무손실은 아닙니다. 실제로 0.2~0.5%p 정확도 손실이 측정됐습니다.</div>
 
-  <h3 id="a-depc">③ DEPC — 초안 조기 시작 병렬 연산</h3>
-  <p>원래는 목표 모델 <b>마지막 층</b>까지 계산해야 수락 여부를 알 수 있어서 다음 초안이 기다립니다. 그런데 <b>89.6%의 경우 6번째 층부터 각 층 판정이 마지막 층과 같았습니다.</b></p>
+  <h3 id="a-depc">③ DEPC — Draft Early-start Parallel Compute</h3>
+  <p>원래는 타겟 모델 <b>마지막 층</b>까지 계산해야 Accept 여부를 알 수 있어서 다음 드래프트가 기다립니다. 그런데 <b>89.6%의 경우 6번째 층부터 각 층 판정이 마지막 층과 같았습니다.</b></p>
   <ul>
-    <li><b>조기 시작 제어(ESC)</b>: 각 층 출력과 초안 토큰의 <b>코사인 유사도</b>를 비교합니다. <b>4개 층 연속</b> 같은 판정이면 다음 초안을 미리 출발시킵니다. 메모리 병목인 초안과 연산 병목인 검증이 <b>동시에 돌며 서로 남는 자원을 씁니다</b> → 활용률 평균 1.7배.</li>
-    <li><b>출력 검사(OCC)</b>: 마지막 층과 다시 대조해 불일치하면(5% 미만) 미리 만든 초안을 버리고 재시작합니다 → <b>무손실</b>.</li>
-    <li><b>효과</b>: 처리량 <b>1.49~1.89배</b> (Gemma 1.49~1.77×, Phi 1.58~1.89×, Llama 1.54~1.80×). 평균 조기 시작 층 번호는 26층 중 6.4, 32층 중 7.1, 32층 중 7.3.</li>
+    <li><b>Early-start 제어(ESC)</b>: 각 층 출력과 드래프트 토큰의 <b>Cosine similarity</b>를 비교합니다. <b>4개 층 연속</b> 같은 판정이면 다음 드래프트를 미리 출발시킵니다. 메모리 병목인 드래프트와 연산 병목인 검증이 <b>동시에 돌며 서로 남는 자원을 씁니다</b> → 활용률 평균 1.7배.</li>
+    <li><b>출력 검사(OCC)</b>: 마지막 층과 다시 대조해 불일치하면(5% 미만) 미리 만든 드래프트를 버리고 재시작합니다 → <b>무손실</b>.</li>
+    <li><b>효과</b>: 처리량 <b>1.49~1.89배</b> (Gemma 1.49~1.77×, Phi 1.58~1.89×, Llama 1.54~1.80×). 평균 Early-start 층 번호는 26층 중 6.4, 32층 중 7.1, 32층 중 7.3.</li>
   </ul>
 
   <h3>한눈에 보기</h3>
   <div class="flow">
-    <div class="row"><div class="box prob">초안 트리 중복 토큰 → 같은 지수</div><div class="arrow">→</div><div class="box sol a"><b>EDRM</b>: 지수 처리 결과 재사용</div><div class="arrow">→</div><div class="box eff">MAC 에너지 −30.1%</div></div>
-    <div class="row"><div class="box prob">목표 모델 가중치·KV 78% 비효율</div><div class="arrow">→</div><div class="box sol a"><b>DBTM</b>: 초안 기울기로 FP16/FP8/가지치기 결정</div><div class="arrow">→</div><div class="box eff">처리량 2.2~2.5×</div></div>
-    <div class="row"><div class="box prob">초안=메모리 병목, 검증=연산 병목</div><div class="arrow">→</div><div class="box sol a"><b>DEPC</b>: 중간층 판정으로 초안 조기 시작</div><div class="arrow">→</div><div class="box eff">처리량 1.49~1.89×</div></div>
+    <div class="row"><div class="box prob">드래프트 트리 중복 토큰 → 같은 지수</div><div class="arrow">→</div><div class="box sol a"><b>EDRM</b>: 지수 처리 결과 재사용</div><div class="arrow">→</div><div class="box eff">MAC 에너지 −30.1%</div></div>
+    <div class="row"><div class="box prob">타겟 모델 가중치·KV 78% 비효율</div><div class="arrow">→</div><div class="box sol a"><b>DBTM</b>: 드래프트 Gradient로 FP16/FP8/Pruning 결정</div><div class="arrow">→</div><div class="box eff">처리량 2.2~2.5×</div></div>
+    <div class="row"><div class="box prob">드래프트=메모리 병목, 검증=연산 병목</div><div class="arrow">→</div><div class="box sol a"><b>DEPC</b>: 중간층 판정으로 드래프트 Early-start</div><div class="arrow">→</div><div class="box eff">처리량 1.49~1.89×</div></div>
   </div>
 
   <h3 id="a-arch">칩 구조와 데이터 흐름: 입력부터 출력까지</h3>
-  <p>재생을 누르거나 단계를 고르면, 그때 움직이는 블록과 데이터 길이 켜집니다. <b style="color:var(--draft)">청록</b>은 초안 모델, <b style="color:var(--exp)">주황</b>은 역전파와 정밀도 결정, <b style="color:var(--target)">자주</b>는 목표 모델 검증입니다.</p>
+  <p>재생을 누르거나 단계를 고르면, 그때 움직이는 블록과 데이터 길이 켜집니다. <b style="color:var(--draft)">청록</b>은 드래프트 모델, <b style="color:var(--exp)">주황</b>은 Back-propagation과 정밀도 결정, <b style="color:var(--target)">자주</b>는 타겟 모델 검증입니다.</p>
   <figure id="archfig" style="--c:#2f5fd0;--c-soft:#e8eefc">
     <div class="ctl"><button type="button" id="prev">이전</button><button type="button" id="play" aria-pressed="false">재생</button><button type="button" id="next">다음</button></div>
-    <div class="scroll"><svg id="arch" class="wide" viewBox="0 0 960 660" role="img" aria-label="칩 구조도. 전역 메모리, EDRM 코어 4개, NoC, 제어부, DBTM, DEPC와 그 사이의 데이터 길">
+    <div class="scroll"><svg id="arch" class="wide" viewBox="0 0 960 660" role="img" aria-label="칩 구조도. Global Memory, EDRM 코어 4개, NoC, 제어부, DBTM, DEPC와 그 사이의 데이터 길">
       <rect x="130" y="8" width="822" height="644" rx="14" fill="#fff" stroke="#5b6470" stroke-width="1.6"/>
       <g class="grp-l"><rect class="grp" x="145" y="26" width="130" height="254" rx="9"/><rect class="grp" x="288" y="26" width="520" height="254" rx="9"/><rect class="grp" x="145" y="355" width="230" height="282" rx="9"/><rect class="grp" x="390" y="355" width="270" height="282" rx="9"/><rect class="grp" x="675" y="355" width="265" height="282" rx="9"/></g>
-      <text class="gt" x="210" y="48">전역 메모리</text><text class="gt" x="548" y="48">EDRM 코어 0</text><text class="gt" x="222" y="376">제어 · 후처리</text><text class="gt" x="525" y="376">DBTM</text><text class="gt" x="807" y="376">DEPC</text>
+      <text class="gt" x="210" y="48">Global Memory</text><text class="gt" x="548" y="48">EDRM 코어 0</text><text class="gt" x="222" y="376">제어 · 후처리</text><text class="gt" x="525" y="376">DBTM</text><text class="gt" x="807" y="376">DEPC</text>
 
       <g id="wires">
         <path class="wire" data-w="dram-io" d="M112,440 H157"/><path class="wire" data-w="io-dma" d="M221,440 H235"/><path class="wire" data-w="dma-noc" d="M299,388 V334"/>
@@ -448,16 +483,16 @@
         <rect class="blk" data-b="dma" x="235" y="388" width="128" height="108" rx="6"/><text x="299" y="438">Global DMA</text><text x="299" y="456">데이터 운반</text>
         <rect class="blk" data-b="rv" x="157" y="516" width="206" height="48" rx="6"/><text x="260" y="536">RISC-V (RV64GCV)</text><text x="260" y="553">스칼라 · 벡터 · 캐시</text>
         <rect class="blk" data-b="ntc" x="157" y="588" width="206" height="36" rx="6"/><text x="260" y="611">NoC 총괄 제어기</text>
-        <rect class="blk" data-b="ff" x="402" y="388" width="246" height="28" rx="6"/><text x="525" y="407">초안 순전파/역전파 제어</text>
-        <rect class="blk" data-b="act" x="402" y="432" width="115" height="44" rx="6"/><text x="459" y="451">활성값 버퍼</text><text x="459" y="467">32KB</text>
-        <rect class="blk" data-b="gr" x="533" y="432" width="115" height="44" rx="6"/><text x="590" y="451">기울기 버퍼</text><text x="590" y="467">2KB</text>
+        <rect class="blk" data-b="ff" x="402" y="388" width="246" height="28" rx="6"/><text x="525" y="407">Draft Forward/Backward 제어</text>
+        <rect class="blk" data-b="act" x="402" y="432" width="115" height="44" rx="6"/><text x="459" y="451">Activation 버퍼</text><text x="459" y="467">32KB</text>
+        <rect class="blk" data-b="gr" x="533" y="432" width="115" height="44" rx="6"/><text x="590" y="451">Gradient 버퍼</text><text x="590" y="467">2KB</text>
         <rect class="blk" data-b="so" x="533" y="494" width="115" height="36" rx="6"/><text x="590" y="517">Softmax</text>
         <rect class="blk" data-b="an" x="402" y="494" width="115" height="48" rx="6"/><text x="459" y="523">분포 분석기</text>
-        <rect class="blk" data-b="ma" x="402" y="588" width="246" height="36" rx="6"/><text x="525" y="611">정밀도 · 건너뛰기 마스크</text>
-        <rect class="blk" data-b="ca" x="687" y="388" width="115" height="44" rx="6"/><text x="744" y="407">후보 버퍼 2KB</text><text x="744" y="423">초안</text>
-        <rect class="blk" data-b="to" x="813" y="388" width="115" height="44" rx="6"/><text x="870" y="407">토큰 버퍼 16KB</text><text x="870" y="423">목표</text>
-        <rect class="blk" data-b="co" x="687" y="448" width="241" height="32" rx="6"/><text x="807" y="469">코사인 거리 계산기</text>
-        <rect class="blk" data-b="es" x="687" y="498" width="115" height="46" rx="6"/><text x="744" y="518">ESC</text><text x="744" y="535">조기 시작</text>
+        <rect class="blk" data-b="ma" x="402" y="588" width="246" height="36" rx="6"/><text x="525" y="611">정밀도 · Skip 마스크</text>
+        <rect class="blk" data-b="ca" x="687" y="388" width="115" height="44" rx="6"/><text x="744" y="407">후보 버퍼 2KB</text><text x="744" y="423">드래프트</text>
+        <rect class="blk" data-b="to" x="813" y="388" width="115" height="44" rx="6"/><text x="870" y="407">토큰 버퍼 16KB</text><text x="870" y="423">타겟</text>
+        <rect class="blk" data-b="co" x="687" y="448" width="241" height="32" rx="6"/><text x="807" y="469">Cosine distance 계산기</text>
+        <rect class="blk" data-b="es" x="687" y="498" width="115" height="46" rx="6"/><text x="744" y="518">ESC</text><text x="744" y="535">Early-start</text>
         <rect class="blk" data-b="oc" x="813" y="498" width="115" height="46" rx="6"/><text x="870" y="518">OCC</text><text x="870" y="535">최종 확인</text>
         <rect class="blk" data-b="fl" x="687" y="588" width="241" height="36" rx="6"/><text x="807" y="611">데이터플로 제어기</text>
       </g>
@@ -475,12 +510,12 @@
       <g font-size="26" text-anchor="middle" fill="#1f2328"><text x="312" y="112">×</text><text x="552" y="112">=</text></g>
       <text x="90" y="212" font-size="13.5" fill="#1f2328">진한 출력 칸 = 그 줄의 입력 6개와 그 열의 가중치 6개를 <tspan font-weight="700">짝지어 곱하고 모두 더한 값</tspan>. 이 "곱하고 더하기"가 PE의 일입니다.</text>
     </svg></div>
-    <figcaption>주황 두 줄은 같은 단어 "is"입니다. 같은 가중치와 곱하고 지수도 거의 같아서, 두 줄의 지수 계산을 한 번에 끝냅니다(EDRM 모드). 행렬 크기는 설명용입니다.<br>검산: PE 4,096개(16×16×4장×코어 4개) × 곱셈·누산 2회 × 550MHz ≈ <b>4.5 TFLOPS</b>로, 논문의 FP16 기준 처리량과 맞습니다.</figcaption>
+    <figcaption>주황 두 줄은 같은 단어 "is"입니다. 같은 가중치와 곱하고 지수도 거의 같아서, 두 줄의 지수 계산을 한 번에 끝냅니다(EDRM 모드). 행렬 크기는 설명용입니다.<br>검산: PE 4,096개(16×16×4장×코어 4개) × 곱셈·누적 2회 × 550MHz ≈ <b>4.5 TFLOPS</b>로, 논문의 FP16 기준 처리량과 맞습니다.</figcaption>
   </figure>
 
   <h4>시간 축으로 보면</h4>
   <figure>
-    <div class="scroll"><svg class="wide" viewBox="0 0 880 270" role="img" aria-label="일반 투기적 디코딩, DBTM 추가, DEPC 추가의 시간 비교. 아래로 갈수록 두 번 반복이 빨리 끝난다">
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 270" role="img" aria-label="일반 Speculative Decoding, DBTM 추가, DEPC 추가의 시간 비교. 아래로 갈수록 두 번 반복이 빨리 끝난다">
       <g font-size="13.5" font-weight="700" fill="#1f2328"><text x="0" y="45">일반 SD</text><text x="0" y="115">+ DBTM</text><text x="0" y="185">+ DEPC</text></g>
       <g fill="#0f7c8a"><rect x="90" y="25" width="16" height="30"/><rect x="109" y="25" width="16" height="30"/><rect x="128" y="25" width="16" height="30"/><rect x="452" y="25" width="16" height="30"/><rect x="471" y="25" width="16" height="30"/><rect x="490" y="25" width="16" height="30"/>
         <rect x="90" y="95" width="16" height="30"/><rect x="109" y="95" width="16" height="30"/><rect x="128" y="95" width="16" height="30"/><rect x="296" y="95" width="16" height="30"/><rect x="315" y="95" width="16" height="30"/><rect x="334" y="95" width="16" height="30"/>
@@ -488,19 +523,19 @@
       <g fill="#e0a83a"><rect x="147" y="95" width="13" height="30"/><rect x="353" y="95" width="13" height="30"/><rect x="147" y="165" width="13" height="30"/><rect x="273" y="205" width="13" height="30"/></g>
       <g fill="#a03d5c"><rect x="147" y="25" width="302" height="30"/><rect x="509" y="25" width="302" height="30"/><rect x="163" y="95" width="130" height="30"/><rect x="369" y="95" width="130" height="30"/><rect x="163" y="165" width="130" height="30"/><rect x="296" y="165" width="130" height="30"/></g>
       <g fill="#fff" font-size="13" text-anchor="middle"><text x="298" y="45">전부 FP16으로 검증</text><text x="660" y="45">전부 FP16으로 검증</text><text x="228" y="115">골라서 검증</text><text x="434" y="115">골라서 검증</text><text x="228" y="185">골라서 검증</text><text x="361" y="185">골라서 검증</text></g>
-      <g font-size="13" fill="#5b6470"><text x="512" y="115">역전파(노랑)를 더해도 검증이 짧아져 이득</text><text x="440" y="185">검증이 끝나기 전에 다음 초안을 미리 만듦</text><text x="296" y="225">검증 도중에 겹쳐서 실행</text></g>
+      <g font-size="13" fill="#5b6470"><text x="512" y="115">Back-propagation(노랑)을 더해도 검증이 짧아져 이득</text><text x="440" y="185">검증이 끝나기 전에 다음 드래프트를 미리 만듦</text><text x="296" y="225">검증 도중에 겹쳐서 실행</text></g>
       <path d="M90,252 H820" stroke="#5b6470" stroke-width="1.5"/><path d="M820,247 L829,252 L820,257 z" fill="#5b6470"/><text x="838" y="257" font-size="13" fill="#5b6470">시간</text>
     </svg></div>
-    <figcaption>청록은 초안 만들기, 노랑은 역전파, 자주는 검증입니다. 두 바퀴를 도는 시간을 비교했고, 길이는 설명용이라 실제 비율과 다릅니다.</figcaption>
+    <figcaption>청록은 드래프트 만들기, 노랑은 Back-propagation, 자주는 검증입니다. 두 바퀴를 도는 시간을 비교했고, 길이는 설명용이라 실제 비율과 다릅니다.</figcaption>
   </figure>
 
   <h3 id="a-res">측정 결과</h3>
-  <p>EDRM 연산 엔진 4개(각 16×16 PE 배열 4개, BF16/FP16/FP8), DBTM 스케줄러, DEPC 컨트롤러, RISC-V 코어(RV64GCV), 4MB 전역 SRAM, NoC로 구성됩니다. 초안 모델은 보통 FP8, 목표 모델은 FP16/BF16으로 돌립니다.</p>
+  <p>EDRM 연산 엔진 4개(각 16×16 PE 배열 4개, BF16/FP16/FP8), DBTM 스케줄러, DEPC 컨트롤러, RISC-V 코어(RV64GCV), 4MB Global SRAM, NoC로 구성됩니다. 드래프트 모델은 보통 FP8, 타겟 모델은 FP16/BF16으로 돌립니다.</p>
   <div class="grid2">
     <table>
       <tr><th colspan="2">칩 스펙</th></tr>
       <tr><td>공정 / 면적</td><td>28nm CMOS / 56.82 mm²</td></tr>
-      <tr><td>전역 메모리</td><td>4 MB</td></tr>
+      <tr><td>Global Memory</td><td>4 MB</td></tr>
       <tr><td>전압 / 주파수</td><td>0.58~1.0 V / 180~550 MHz</td></tr>
       <tr><td>전력</td><td>129.8~887.6 mW</td></tr>
       <tr><td>성능</td><td>4.5~60.3 TFLOPS</td></tr>
@@ -508,8 +543,8 @@
       <tr><td>에너지 효율</td><td>8.18~109.7 TFLOPS/W</td></tr>
     </table>
     <table>
-      <tr><th>목표 모델</th><th>Gemma-3-1B</th><th>Phi-2-2.7B</th><th>Llama-2-7B</th></tr>
-      <tr><td>초안 모델</td><td class="num">110M</td><td class="num">345M</td><td class="num">774M</td></tr>
+      <tr><th>타겟 모델</th><th>Gemma-3-1B</th><th>Phi-2-2.7B</th><th>Llama-2-7B</th></tr>
+      <tr><td>드래프트 모델</td><td class="num">110M</td><td class="num">345M</td><td class="num">774M</td></tr>
       <tr><td>데이터셋</td><td>SimpleQA</td><td>MMLU</td><td>GSM8K</td></tr>
       <tr><td>정확도 손실</td><td class="num">−0.5%</td><td class="num">−0.2%</td><td class="num">−0.3%</td></tr>
       <tr><td>지연 단축</td><td class="num"><b>9.97×</b></td><td class="num"><b>10.08×</b></td><td class="num"><b>10.29×</b></td></tr>
@@ -519,7 +554,7 @@
   </div>
   <ul>
     <li>에너지 효율: C-Transformer(ISSCC'24) 대비 <b>2.29배</b>, Qin et al.(ISSCC'25) 대비 <b>1.24배</b> / 속도: Qin et al. 대비 <b>3.04배</b></li>
-    <li>연산 수는 곱셈 1번, 누산 1번을 각각 1 op로 셉니다.</li>
+    <li>연산 수는 곱셈 1번, 누적 1번을 각각 1 op로 셉니다.</li>
   </ul>
   <div class="callout warn"><b class="lab">[주의]</b>칩 요약표의 "Task Latency(ms)"(첫 토큰 108.3/287.2/703.8, 토큰 간 33.9/89.7/220.0)는 1024토큰 입력 후 50토큰 생성 조건입니다. 평균 토큰 지연(μs)과 조건이 달라 직접 비교하지 않는 게 안전합니다.</div>
 </section>
@@ -538,9 +573,9 @@
   <p>LLM이 느린 큰 이유는 가중치를 칩 밖 메모리에서 읽어 오는 시간입니다. 가중치를 <b>더 적은 비트로 적으면</b> 그만큼 덜 읽습니다. 이렇게 줄여 적는 일이 <b>양자화</b>이고, 줄이는 방식이 셋의 차이입니다.</p>
   <table>
     <tr><th>방법</th><th>한마디로</th><th>비유</th></tr>
-    <tr><td><b>SQ</b> 스칼라 양자화</td><td>숫자를 <b>하나씩</b> 가까운 눈금으로 반올림</td><td>키를 1cm 단위로 적기</td></tr>
-    <tr><td><b>MX</b> 마이크로스케일링</td><td>SQ를 하되, <b>작은 묶음마다</b> 눈금 크기를 따로 정함</td><td>개미는 mm 자, 건물은 m 자로 재기</td></tr>
-    <tr><td><b>PQ</b> 곱 양자화</td><td>숫자 <b>여러 개를 한 덩어리로</b> 보고, 비슷한 견본의 번호만 적음</td><td>색을 RGB 대신 물감 번호로 적기</td></tr>
+    <tr><td><b>SQ</b> Scalar Quantization</td><td>숫자를 <b>하나씩</b> 가까운 눈금으로 반올림</td><td>키를 1cm 단위로 적기</td></tr>
+    <tr><td><b>MX</b> Micro-scaling</td><td>SQ를 하되, <b>작은 묶음마다</b> 눈금 크기를 따로 정함</td><td>개미는 mm 자, 건물은 m 자로 재기</td></tr>
+    <tr><td><b>PQ</b> Product Quantization</td><td>숫자 <b>여러 개를 한 덩어리로</b> 보고, 가까운 Centroid(대표 벡터)의 번호만 저장</td><td>색을 RGB 대신 물감 번호로 적기</td></tr>
   </table>
 
   <h4 id="b-sq">SQ: 숫자 하나하나를 눈금에 맞추기</h4>
@@ -574,35 +609,35 @@
   </figure>
   <div class="callout info"><b>논문 A와 연결하면</b>: FP는 숫자마다 지수가 있어서 더할 때마다 자리를 맞춰야 했습니다. MX는 <b>묶음 전체가 지수(스케일) 하나를 공유</b>하니, 묶음 안에서는 정수끼리 곱하고 더하면 됩니다. 스케일은 묶음 계산이 끝난 뒤 <b>한 번만</b> 곱합니다. SPECTRA의 MAC 배열이 정수로 계산하고 뒤에서 FP로 바꾸는 이유입니다.</div>
 
-  <h4 id="b-pq">PQ: 덩어리째 견본 번호로 바꾸기</h4>
+  <h4 id="b-pq">PQ: 덩어리째 Centroid 번호로 바꾸기</h4>
   <p>가중치 두 개를 한 쌍으로 보면 평면 위의 점 하나가 됩니다. 아래 두 그림은 <b>똑같이 숫자당 2비트</b>(쌍마다 16가지 중 하나)를 씁니다.</p>
   <figure>
-    <div class="scroll"><svg class="wide" id="pqsvg" viewBox="0 0 880 340" role="img" aria-label="같은 2비트에서 SQ는 격자에, PQ는 데이터가 모인 곳에 견본점을 둔 비교"></svg></div>
+    <div class="scroll"><svg class="wide" id="pqsvg" viewBox="0 0 880 340" role="img" aria-label="같은 2비트에서 SQ는 격자에, PQ는 데이터가 모인 곳에 대표점을 둔 비교"></svg></div>
     <figcaption id="pqcap"></figcaption>
   </figure>
-  <p>SQ의 견본은 <b>바둑판에 고정</b>되어 있어 아무도 없는 곳에도 자리를 낭비합니다. PQ의 견본(센트로이드)은 <b>실제 값이 모인 곳에 놓입니다.</b> 견본 모음이 <b>코드북</b>, 견본 번호가 <b>코드</b>입니다. 메모리에는 번호만 저장합니다.</p>
+  <p>SQ의 대표값은 <b>바둑판에 고정</b>되어 있어 아무도 없는 곳에도 자리를 낭비합니다. PQ의 Centroid(대표 벡터)는 <b>실제 값이 모인 곳에 놓입니다.</b> Centroid 모음이 <b>Codebook</b>, Centroid 번호가 <b>Code</b>입니다. 메모리에는 번호만 저장합니다.</p>
   <table>
     <tr><th>가중치 8개를 적을 때</th><th class="num">비트</th><th>숫자당</th></tr>
     <tr><td>FP16</td><td class="num">8 × 16 = 128</td><td>16비트</td></tr>
     <tr><td>MXINT8</td><td class="num">8 × 8 = 64 (+스케일)</td><td>약 8비트</td></tr>
     <tr><td>SPECTRA의 PQ (AQLM 2×8gs8)</td><td class="num">번호 2개 × 8 = <b>16</b></td><td><b>2비트</b></td></tr>
   </table>
-  <p>AQLM은 견본 256개짜리 코드북을 <b>두 권</b> 써서, 두 견본을 더한 값으로 8개짜리 덩어리를 흉내 냅니다. 견본 256개 중 하나를 고르는 번호가 8비트입니다.</p>
+  <p>AQLM은 Centroid 256개짜리 Codebook을 <b>두 권</b> 써서, 두 Centroid를 더한 값으로 8개짜리 덩어리를 흉내 냅니다. Centroid 256개 중 하나를 고르는 번호가 8비트입니다.</p>
 
   <h4>PQ의 보너스: 곱셈 대신 표에서 찾기</h4>
-  <p>입력과 견본의 곱을 <b>미리 한 번만</b> 계산해 표로 만들면, 나머지는 번호로 찾으면 끝입니다. 출력 줄을 눌러 보세요.</p>
+  <p>입력과 Centroid의 곱을 <b>미리 한 번만</b> 계산해 표로 만들면, 나머지는 번호로 찾으면 끝입니다. 출력 줄을 눌러 보세요.</p>
   <figure id="lut">
-    <div class="scroll"><svg class="wide" id="lutsvg" viewBox="0 0 880 262" role="img" aria-label="입력과 견본 네 개를 곱해 표를 만들고 번호로 결과를 찾는 과정"></svg></div>
+    <div class="scroll"><svg class="wide" id="lutsvg" viewBox="0 0 880 262" role="img" aria-label="입력과 Centroid 네 개를 곱해 표를 만들고 번호로 결과를 찾는 과정"></svg></div>
     <div class="ctl" id="lutctl" role="group" aria-label="출력 줄 고르기" style="margin-top:10px"></div>
     <div class="verdict" id="lutv" style="background:var(--b-soft)" aria-live="polite"></div>
-    <figcaption>견본이 4개뿐인 축소판입니다. 실제로는 이 표가 256칸이고, 출력 줄은 수천 개라 같은 표를 수천 번 찾아 씁니다. 이 표가 <b>PQ-LUT</b>입니다. 그래서 새 문제는 "표를 <b>얼마나 많이, 동시에</b> 찾을 수 있나"가 되고, 뒤에 나올 RFLB와 SPMR이 이걸 풉니다.</figcaption>
+    <figcaption>Centroid가 4개뿐인 축소판입니다. 실제로는 이 표가 256칸이고, 출력 줄은 수천 개라 같은 표를 수천 번 찾아 씁니다. 이 표가 <b>PQ-LUT</b>입니다. 그래서 새 문제는 "표를 <b>얼마나 많이, 동시에</b> 찾을 수 있나"가 되고, 뒤에 나올 RFLB와 SPMR이 이걸 풉니다.</figcaption>
   </figure>
 
   <h3 id="b-prob">문제의식</h3>
   <ul>
-    <li>생성 지연의 대부분은 디코딩입니다. AWQ 사례에서 프리필은 <b>3.1%</b>, 디코딩이 <b>96.9%</b>입니다.</li>
-    <li>디코딩은 GEMV(가중치를 한 번 쓰고 버림)라 <b>외부 메모리 접근(EMA)</b>이 지연을 좌우합니다.</li>
-    <li>기존 가속기는 GEMM 위주였고 GEMV는 무시하거나 <b>스칼라 양자화(SQ)</b>로만 지원했습니다. 그런데 공격적인 SQ는 <b>추론 과제에서 무너집니다.</b></li>
+    <li>생성 지연의 대부분은 디코딩입니다. AWQ 사례에서 Prefill은 <b>3.1%</b>, 디코딩이 <b>96.9%</b>입니다.</li>
+    <li>디코딩은 GEMV(가중치를 한 번 쓰고 버림)라 <b>EMA(External Memory Access)</b>가 지연을 좌우합니다.</li>
+    <li>기존 가속기는 GEMM 위주였고 GEMV는 무시하거나 <b>Scalar Quantization(SQ)</b>로만 지원했습니다. 그런데 공격적인 SQ는 <b>추론 과제에서 무너집니다.</b></li>
   </ul>
   <table>
     <tr><th>정밀도 (Llama-3.1-8B-Instruct, 가중치만)</th><th class="num">GSM8K</th><th class="num">GPQA 5-shot</th><th class="num">MATH500 0-shot</th></tr>
@@ -612,19 +647,19 @@
     <tr><td>MXINT3</td><td class="num" style="color:#c0392b"><b>0.141</b></td><td class="num" style="color:#c0392b">0.242</td><td class="num" style="color:#c0392b"><b>0.096</b></td></tr>
     <tr><td>PQ 2비트</td><td class="num">0.575</td><td class="num">0.359</td><td class="num">0.226</td></tr>
   </table>
-  <p>2비트 PQ는 3비트 MXINT보다 훨씬 잘 버티지만 FP16보다는 확실히 떨어집니다. 그래서 <b>목표 모델에는 못 쓰고, 틀려도 되는 초안 모델에만</b> 쓰자는 것이 다음 아이디어입니다.</p>
+  <p>2비트 PQ는 3비트 MXINT보다 훨씬 잘 버티지만 FP16보다는 확실히 떨어집니다. 그래서 <b>타겟 모델에는 못 쓰고, 틀려도 되는 드래프트 모델에만</b> 쓰자는 것이 다음 아이디어입니다.</p>
 
-  <h3 id="b-apsd">핵심 아이디어: 비대칭 정밀도 투기적 디코딩 (APSD)</h3>
+  <h3 id="b-apsd">핵심 아이디어: Asymmetric-Precision Speculative Decoding (APSD)</h3>
   <table>
     <tr><th>단계</th><th>연산</th><th>정밀도</th><th>이유</th></tr>
-    <tr><td>① 프리필</td><td>GEMM, 재사용 높음</td><td><b>MXINT8</b></td><td>정확한 KV 캐시 → 디코딩 정확도 확보</td></tr>
-    <tr><td>② 디코드 (초안)</td><td>GEMV, 재사용 1~4</td><td><b>2비트 PQ</b></td><td>초안은 틀려도 검증에서 걸러짐 → 정밀도를 속도와 맞바꿈</td></tr>
-    <tr><td>③ 검증</td><td>GEMM, 재사용 8~32</td><td><b>MXINT8</b></td><td>정확한 목표 모델이 오차 누적(drift) 방지</td></tr>
+    <tr><td>① Prefill</td><td>GEMM, 재사용 높음</td><td><b>MXINT8</b></td><td>정확한 KV 캐시 → 디코딩 정확도 확보</td></tr>
+    <tr><td>② Decode (드래프트)</td><td>GEMV, 재사용 1~4</td><td><b>2비트 PQ</b></td><td>드래프트는 틀려도 검증에서 걸러짐 → 정밀도를 속도와 맞바꿈</td></tr>
+    <tr><td>③ 검증</td><td>GEMM, 재사용 8~32</td><td><b>MXINT8</b></td><td>정확한 타겟 모델이 오차 누적(drift) 방지</td></tr>
   </table>
-  <p>초안: <b>Llama-3.2-1B, 2비트 PQ(AQLM 2×8)</b> · 목표: <b>Llama-3.1-8B, MXINT8</b> · 초안 토큰 <b>8개</b>.</p>
-  <div class="callout info">이득 공식 (N: 초안 토큰 수, M: 수락 수, 매칭 비율 R = M/N, $: 에너지·EMA·지연 비용)<br>
+  <p>드래프트: <b>Llama-3.2-1B, 2비트 PQ(AQLM 2×8)</b> · 타겟: <b>Llama-3.1-8B, MXINT8</b> · 드래프트 토큰 <b>8개</b>.</p>
+  <div class="callout info">이득 공식 (N: 드래프트 토큰 수, M: Accept 수, Matching ratio R = M/N, $: 에너지·EMA·지연 비용)<br>
     <code>Gain = (1 + R·N)·$(Target) / (N·$(Draft) + $(Target))</code><br>
-    초안을 너무 싸게 만들면 수락률이 떨어지고, 너무 비싸게 만들면 이득이 줄어 <b>최적의 초안 비용</b>이 존재합니다.</div>
+    드래프트를 너무 싸게 만들면 Acceptance rate가 떨어지고, 너무 비싸게 만들면 이득이 줄어 <b>최적의 드래프트 비용</b>이 존재합니다.</div>
 
   <h3 id="b-ff">플립플롭에서 RFLB까지: 한 층씩 올라가기</h3>
   <p>RFLB(Reconfigurable Flip-Flop Local Buffer)는 풀어 쓰면 <b>"쓰임새를 바꿀 수 있는, 플립플롭으로 만든, 계산기 바로 옆 메모장"</b>입니다. 플립플롭 하나부터 쌓아 올려 보겠습니다.</p>
@@ -654,24 +689,24 @@
     <figcaption>창구를 여러 개 둔 SRAM도 있지만 그만큼 커집니다. 그래서 칩은 둘을 섞습니다. 많이 담는 곳(입력 메모리 264kB, PSUM 버퍼 192kB, SIMD 메모리 128kB)은 창고형 메모리로, 계산기 바로 옆의 작은 메모장은 플립플롭으로 만듭니다.</figcaption>
   </figure>
 
-  <h4>4층. "재구성 가능"의 뜻: 칸은 그대로, 읽는 방법만 바꾸기</h4>
+  <h4>4층. Reconfigurable의 뜻: 칸은 그대로, 읽는 방법만 바꾸기</h4>
   <p>모든 칸이 전선으로 바로 연결되어 있으니, <b>어느 칸을 고를지 정하는 스위치(MUX)</b>만 바꾸면 같은 메모장이 전혀 다른 물건이 됩니다. 단계별 역할을 눌러 보세요.</p>
   <figure id="rf" style="--c:#2f5fd0;--c-soft:#e8eefc">
-    <div class="ctl" role="group" aria-label="단계별 역할"><button type="button" data-k="0">프리필: 합계 메모장</button><button type="button" data-k="1">디코드: 답이 적힌 표</button><button type="button" data-k="2">검증: 가로세로 바꾸는 판</button></div>
+    <div class="ctl" role="group" aria-label="단계별 역할"><button type="button" data-k="0">Prefill: PSUM 누적</button><button type="button" data-k="1">Decode: PQ-LUT</button><button type="button" data-k="2">검증: Transpose</button></div>
     <div class="rfwrap"><svg id="rfsvg" viewBox="0 0 316 316" role="img" aria-label="RFLB 칸의 움직임"></svg>
       <div><div class="now" id="rfnow" aria-live="polite" style="margin-top:0"></div><div class="ctl" style="margin:12px 0 0"><button type="button" id="rfnext">다음 동작</button><button type="button" id="rfplay" aria-pressed="false">재생</button></div></div></div>
-    <figcaption>64칸으로 줄여 그렸습니다. <b>[해석]</b> 논문 그림 3에서 실제 칸 수를 세면 프리필은 32칸 × 32, 디코드는 256칸 × 4, 검증은 32칸 × 32로 <b>모두 1,024칸</b>입니다. 같은 칸을 돌려쓰기 때문에, 단계별 전환에 드는 추가 면적이 약 3.4%에 그칩니다.</figcaption>
+    <figcaption>64칸으로 줄여 그렸습니다. <b>[해석]</b> 논문 그림 3에서 실제 칸 수를 세면 Prefill은 32칸 × 32, Decode는 256칸 × 4, 검증은 32칸 × 32로 <b>모두 1,024칸</b>입니다. 같은 칸을 돌려쓰기 때문에, 단계별 전환에 드는 추가 면적이 약 3.4%에 그칩니다.</figcaption>
   </figure>
 
-  <h4>5층. 전기 먹는 약점은 "클럭 게이팅"으로 막기</h4>
+  <h4>5층. 전기 먹는 약점은 Clock gating으로 막기</h4>
   <p>플립플롭은 새로 적을 게 없어도 클럭이 뛸 때마다 전기를 씁니다. 그래서 <b>지금 적을 칸에만 클럭을 보냅니다.</b></p>
   <figure>
-    <div class="scroll"><svg class="wide" id="cgsvg" viewBox="0 0 880 176" role="img" aria-label="클럭 게이팅 전에는 32칸 모두 클럭을 받고, 계단식 게이팅 후에는 한 칸만 받는 비교"></svg></div>
-    <figcaption>"계단식(cascaded)"은 먼저 절반(16칸)을 통째로 끄고, 남은 절반에서 다시 한 칸만 켠다는 뜻입니다. 여기에 안 쓰는 칸의 입력까지 막아(입력 게이팅) <b>86%를 줄입니다.</b> <b>[주의]</b> 본문은 "RFLB 내부 전력 86% 감소"라고 쓰지만, 그림 5에서는 PSUM 버퍼의 접근 에너지를 기준으로 86%를 표시합니다.</figcaption>
+    <div class="scroll"><svg class="wide" id="cgsvg" viewBox="0 0 880 176" role="img" aria-label="Clock gating 전에는 32칸 모두 클럭을 받고, Cascaded gating 후에는 한 칸만 받는 비교"></svg></div>
+    <figcaption>Cascaded는 먼저 절반(16칸)을 통째로 끄고, 남은 절반에서 다시 한 칸만 켠다는 뜻입니다. 여기에 안 쓰는 칸의 입력까지 막아(Input gating) <b>86%를 줄입니다.</b> <b>[주의]</b> 본문은 "RFLB 내부 전력 86% 감소"라고 쓰지만, 그림 5에서는 PSUM 버퍼의 접근 에너지를 기준으로 86%를 표시합니다.</figcaption>
   </figure>
 
   <h3 id="b-arch">칩 구조와 데이터 흐름: 한 칩이 세 번 변신한다</h3>
-  <p>재생을 누르거나 단계를 고르세요. <b style="color:var(--a)">파랑</b>은 프리필, <b style="color:var(--draft)">청록</b>은 초안 만들기(디코드), <b style="color:var(--target)">자주</b>는 검증입니다. <b>MAC 배열에 무엇을 붙박아 두는지, RFLB가 무슨 역할인지</b>가 단계마다 바뀌는 것을 보면 됩니다.</p>
+  <p>재생을 누르거나 단계를 고르세요. <b style="color:var(--a)">파랑</b>은 Prefill, <b style="color:var(--draft)">청록</b>은 드래프트 만들기(Decode), <b style="color:var(--target)">자주</b>는 검증입니다. <b>MAC 배열에 무엇을 고정해 두는지, RFLB가 무슨 역할인지</b>가 단계마다 바뀌는 것을 보면 됩니다.</p>
   <figure id="s-fig" style="--c:#2f5fd0;--c-soft:#e8eefc">
     <div class="ctl"><button type="button" id="s-prev">이전</button><button type="button" id="s-play" aria-pressed="false">재생</button><button type="button" id="s-next">다음</button></div>
     <div class="scroll"><svg id="s-arch" class="wide chip" viewBox="0 0 960 470" role="img" aria-label="SPECTRA 칩 구조도. 입력 메모리, MAC 배열, RFLB, PSUM 버퍼, SIMD와 그 사이 데이터 길">
@@ -687,7 +722,7 @@
       <rect class="blk" data-b="rv" x="150" y="40" width="130" height="50" rx="7"/><text x="215" y="62">RISC-V</text><text x="215" y="79">전체 지휘</text>
       <rect class="blk" data-b="dm" x="150" y="122" width="130" height="54" rx="7"/><text x="215" y="145">DMA</text><text x="215" y="163">데이터 운반</text>
       <rect class="blk" data-b="fx" x="150" y="198" width="130" height="50" rx="7"/><text x="215" y="219">FP2MX</text><text x="215" y="237">FP를 MX로 변환</text>
-      <rect class="blk" data-b="sp" x="150" y="320" width="130" height="100" rx="7"/><text x="215" y="358">SIMD + Top-k</text><text x="215" y="376">Softmax, 정규화,</text><text x="215" y="393">상위 k개 고르기</text>
+      <rect class="blk" data-b="sp" x="150" y="320" width="130" height="100" rx="7"/><text x="215" y="358">SIMD + Top-k</text><text x="215" y="376">Softmax, Norm,</text><text x="215" y="393">상위 k개 고르기</text>
       <rect class="blk" data-b="im" x="350" y="58" width="150" height="206" rx="7"/><text x="425" y="152" font-weight="700">입력 메모리</text><text x="425" y="171">264KB</text>
       <rect class="blk" data-b="sm" x="350" y="320" width="150" height="100" rx="7"/><text x="425" y="366" font-weight="700">SIMD 메모리</text><text x="425" y="385">128KB</text>
       <rect class="blk" data-b="mac" x="600" y="58" width="320" height="118" rx="7"/><text x="760" y="80" font-weight="700">MXINT8 MAC 배열 32×32</text><g id="s-mac"></g><text x="760" y="166" id="s-mact" font-weight="700"></text>
@@ -699,33 +734,33 @@
     <figcaption>블록과 용량은 논문 그림 3을 다시 그린 것입니다. <b>[해석]</b> 왼쪽의 DRAM·DMA·FP2MX가 입력 메모리로 이어지는 길은 논문 그림에 선이 없어 역할을 보고 이었습니다.</figcaption>
   </figure>
 
-  <h4>"붙박이(stationary)"가 뭔가요?</h4>
-  <p>곱셈에는 가중치와 입력, 두 재료가 필요합니다. <b>하나는 계산기에 붙박아 두고 다른 하나만 흘려보내면</b> 데이터를 덜 옮깁니다. 여러 번 다시 쓸 재료를 붙박는 것이 이득입니다.</p>
+  <h4>Stationary가 뭔가요?</h4>
+  <p>곱셈에는 가중치와 입력, 두 재료가 필요합니다. <b>하나는 계산기에 고정해 두고 다른 하나만 흘려보내면</b> 데이터를 덜 옮깁니다. 여러 번 다시 쓸 재료를 고정하는 것이 이득입니다.</p>
   <table>
-    <tr><th>단계</th><th>붙박이</th><th>흘려보내는 것</th><th>왜?</th></tr>
-    <tr><td>프리필</td><td><b>가중치</b> (WS)</td><td>토큰 32개</td><td>토큰이 많아 같은 가중치를 계속 다시 씀</td></tr>
-    <tr><td>디코드</td><td><b>센트로이드</b> (견본)</td><td>토큰 1개</td><td>견본은 256개뿐이라 배열에 올려 둘 수 있음</td></tr>
-    <tr><td>검증</td><td><b>입력 토큰</b> (IS)</td><td>가중치</td><td>토큰이 8~32개뿐이라 가중치를 붙박으면 금방 할 일이 끊김</td></tr>
+    <tr><th>단계</th><th>Stationary</th><th>흘려보내는 것</th><th>왜?</th></tr>
+    <tr><td>Prefill</td><td><b>가중치</b> (WS)</td><td>토큰 32개</td><td>토큰이 많아 같은 가중치를 계속 다시 씀</td></tr>
+    <tr><td>Decode</td><td><b>Centroid</b></td><td>토큰 1개</td><td>Centroid는 256개뿐이라 배열에 올려 둘 수 있음</td></tr>
+    <tr><td>검증</td><td><b>입력 토큰</b> (IS)</td><td>가중치</td><td>토큰이 8~32개뿐이라 가중치를 고정하면 금방 할 일이 끊김</td></tr>
   </table>
 
   <h4>단계별 기법과 효과</h4>
   <div class="grid3">
-    <div class="card b"><h4>프리필 · BC-WS</h4>
+    <div class="card b"><h4>Prefill · BC-WS</h4>
       <ul>
         <li>합계를 RFLB에 모았다가 <b>8번에 한 번만</b> PSUM 버퍼에 저장 → 접근 <b>8배↓</b></li>
         <li>비슷한 토큰을 이어서 처리해 회로가 덜 바뀜 → 전력 <b>9~21%↓</b></li>
         <li>입력 4개의 합 16가지를 미리 계산해 골라 씀(입력 LUT) → 전력 <b>17%↓</b></li>
-        <li>프리필 전체 에너지 <b>24%↓</b></li>
+        <li>Prefill 전체 에너지 <b>24%↓</b></li>
       </ul></div>
-    <div class="card b"><h4>디코드 · PQ-LUT + SPMR</h4>
+    <div class="card b"><h4>Decode · PQ-LUT + SPMR</h4>
       <ul>
         <li>RFLB가 256칸짜리 표 <b>4개</b>로 변신, 한 번에 입력 16채널 처리</li>
         <li>SPMR로 여러 번호를 동시에 조회 → 처리량 AQLM <b>8.6배</b>, PQCache <b>13.3배</b></li>
         <li>MXINT8 MAC 배열로 할 때보다 에너지 <b>5.9배</b>, 처리량 <b>7.7배</b> 개선(AQLM)</li>
       </ul></div>
-    <div class="card b"><h4>검증 · IS + 전치</h4>
+    <div class="card b"><h4>검증 · IS + Transpose</h4>
       <ul>
-        <li>입력을 붙박으면 결과가 가로세로 뒤집힌 순서로 나옴</li>
+        <li>입력을 고정하면 결과가 가로세로 뒤집힌 순서로 나옴</li>
         <li>RFLB가 가로로 받고 세로로 내보내 추가 비용 없이 해결</li>
         <li>활용률 <b>1.9 / 2.0 / 2.4배</b> (토큰 8/16/32)</li>
         <li>Softmax·RMSNorm·어텐션에도 같은 기능을 씀</li>
@@ -735,18 +770,18 @@
   <h4 id="b-spmr">SPMR: 표를 동시에 여러 번 찾기</h4>
   <p>256칸 표에서 한 칸을 고르려면 커다란 선택 스위치(256→1 MUX)가 필요합니다. 동시에 32칸을 찾겠다고 이 스위치를 32개 복사하면 칩이 너무 커집니다. SPMR은 <b>표를 나누고, 스위치의 앞부분을 같이 씁니다.</b></p>
   <figure>
-    <div class="scroll"><svg class="wide" viewBox="0 0 880 300" role="img" aria-label="256칸 표를 64칸 서랍장 네 개로 나누고 서랍 단위로 앞 단계를 공유하는 그림">
-      <text x="0" y="20" font-size="14.5" font-weight="700" fill="#1f2328">① 256칸을 서랍장(뱅크) 4개로 나눔</text>
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 300" role="img" aria-label="256칸 표를 64칸 Bank 네 개로 나누고 그룹 단위로 앞 단계를 공유하는 그림">
+      <text x="0" y="20" font-size="14.5" font-weight="700" fill="#1f2328">① 256칸을 Bank 4개로 나눔</text>
       <g text-anchor="middle" font-size="13.5"><g stroke="#8a8578"><rect x="0" y="36" width="205" height="38" rx="6" fill="#f6d5b8"/><rect x="225" y="36" width="205" height="38" rx="6" fill="#fbe8a6"/><rect x="445" y="36" width="205" height="38" rx="6" fill="#cfe5c0"/><rect x="665" y="36" width="205" height="38" rx="6" fill="#c5dbf2"/></g>
       <g fill="#1f2328"><text x="102" y="60">0~63번</text><text x="327" y="60">64~127번</text><text x="547" y="60">128~191번</text><text x="767" y="60">192~255번</text></g></g>
-      <text x="0" y="98" font-size="13.5" fill="#5b6470">번호 49, 66, 180, 221은 서로 다른 서랍장이라 한꺼번에 꺼낼 수 있습니다.</text>
-      <text x="0" y="136" font-size="14.5" font-weight="700" fill="#1f2328">② 서랍장 하나(64칸)를 8칸짜리 서랍 8개로 보고, 서랍마다 앞 단계 스위치를 공유</text>
+      <text x="0" y="98" font-size="13.5" fill="#5b6470">번호 49, 66, 180, 221은 서로 다른 Bank라 한꺼번에 꺼낼 수 있습니다.</text>
+      <text x="0" y="136" font-size="14.5" font-weight="700" fill="#1f2328">② Bank 하나(64칸)를 8칸짜리 그룹 8개로 보고, 그룹마다 앞 단계 스위치를 공유</text>
       <g id="s-dr"></g>
-      <g font-size="13.5" fill="#1f2328"><text x="560" y="172"><tspan font-weight="700" fill="#0f8a6a">180, 188</tspan>: 다른 서랍 → 동시에 OK</text><text x="560" y="198"><tspan font-weight="700" fill="#0f8a6a">221, 221</tspan>: 같은 칸 → 동시에 OK</text><text x="560" y="224"><tspan font-weight="700" fill="#c0392b">66, 71</tspan>: 같은 서랍의 다른 칸 → 충돌</text><text x="560" y="250" fill="#5b6470">하나가 먼저 나가고 하나는 기다립니다.</text></g>
+      <g font-size="13.5" fill="#1f2328"><text x="560" y="172"><tspan font-weight="700" fill="#0f8a6a">180, 188</tspan>: 다른 그룹 → 동시에 OK</text><text x="560" y="198"><tspan font-weight="700" fill="#0f8a6a">221, 221</tspan>: 같은 칸 → 동시에 OK</text><text x="560" y="224"><tspan font-weight="700" fill="#c0392b">66, 71</tspan>: 같은 그룹의 다른 칸 → Contention</text><text x="560" y="250" fill="#5b6470">하나가 먼저 나가고 하나는 기다립니다.</text></g>
     </svg></div>
-    <figcaption>번호는 논문 그림 6의 예입니다. <b>[해석]</b> "같은 서랍의 다른 칸이면 충돌"이라는 설명은 그 예의 결과를 풀어 본 것입니다. 충돌은 두 종류로, 여러 포트가 같은 뱅크에 몰리는 <b>뱅크 간 충돌(C1)</b>과 공유하는 앞부분이 겹치는 <b>뱅크 내 충돌(C2)</b>입니다. 양보하는 쪽을 매 사이클 바꿔서 한쪽만 계속 기다리지 않게 합니다.</figcaption>
+    <figcaption>번호는 논문 그림 6의 예입니다. <b>[해석]</b> "같은 그룹의 다른 칸이면 Contention"이라는 설명은 그 예의 결과를 풀어 본 것입니다. Contention은 두 종류로, 여러 포트가 같은 Bank에 몰리는 <b>Inter-bank contention(C1)</b>과 공유하는 앞부분이 겹치는 <b>Intra-bank contention(C2)</b>입니다. 양보하는 쪽을 매 사이클 바꿔서 한쪽만 계속 기다리지 않게 합니다.</figcaption>
   </figure>
-  <p>이론 최대는 32배지만 충돌 때문에 실제로는 <b>8.6~13.3배</b>입니다. 스위치를 복사하는 방식과 같은 속도를 <b>1.7배 작은 면적</b>으로 냅니다.</p>
+  <p>이론 최대는 32배지만 Contention 때문에 실제로는 <b>8.6~13.3배</b>입니다. 스위치를 복사하는 방식과 같은 속도를 <b>1.7배 작은 면적</b>으로 냅니다.</p>
 
   <h4>긴 문맥: PQCache로 KV 캐시 절약</h4>
   <p>128배 압축한 KV 캐시로 RFLB에서 유사도를 계산하고 top-k로 <b>중요 KV 10%만</b> 읽습니다. 4배치, 12,248토큰에서 KV 캐시 에너지 <b>12.7배</b>, 지연 <b>9.1배</b> 감소 → 시스템 전체 에너지 <b>23%</b>, 지연 <b>24%</b> 감소.</p>
@@ -763,28 +798,28 @@
       <tr><td>성능</td><td>1.25 TOPS (MXINT8 GEMM) / 0.17 TOPS (PQ GEMV)</td></tr>
       <tr><td>에너지 효율</td><td>9.1 TOPS/W (MXINT8) / 3.3 TOPS/W (PQ)</td></tr>
       <tr><td>면적 효율</td><td>0.38 TOPS/mm²</td></tr>
-      <tr><td>디코드 속도</td><td>3.16 token/s (Llama-3.1-8B, LPDDR3 가정)</td></tr>
+      <tr><td>Decode 속도</td><td>3.16 token/s (Llama-3.1-8B, LPDDR3 가정)</td></tr>
       <tr><td>추론 에너지</td><td>8.3 mJ/token (GSM8K)</td></tr>
     </table>
     <div>
       <div class="callout warn"><b class="lab">[주의]</b>비교표(Table I)의 면적 칸은 12.65 mm²로 본문·그림의 3.3 mm²와 다릅니다. 원문만으로는 어느 기준인지 확인되지 않습니다.</div>
       <div class="callout info">셈법: 1 MAC = 2 ops. 논문 A와 다릅니다.</div>
-      <div class="callout info">VLSI'25 [8] 대비, 더 크고 정밀한 모델을 쓰면서도 같은 대역폭에서 <b>디코드 처리량 1.7배</b>.</div>
+      <div class="callout info">VLSI'25 [8] 대비, 더 크고 정밀한 모델을 쓰면서도 같은 대역폭에서 <b>Decode 처리량 1.7배</b>.</div>
     </div>
   </div>
 
-  <h4>시스템 수준 평가 (목표 Llama-3.1-8B MXINT8 + 초안 Llama-3.2-1B PQ 2비트)</h4>
+  <h4>시스템 수준 평가 (타겟 Llama-3.1-8B MXINT8 + 드래프트 Llama-3.2-1B PQ 2비트)</h4>
   <table>
     <tr><th>데이터셋</th><th class="num">GSM8K</th><th class="num">PIQA</th><th class="num">GPQA</th><th class="num">MATH500</th></tr>
-    <tr><td>프리필 / 디코딩 토큰</td><td class="num">1178/135</td><td class="num">158/47</td><td class="num">2452/542</td><td class="num">147/692</td></tr>
-    <tr><td>매칭 비율</td><td class="num">0.486</td><td class="num">0.293</td><td class="num">0.530</td><td class="num">0.623</td></tr>
+    <tr><td>Prefill / 디코딩 토큰</td><td class="num">1178/135</td><td class="num">158/47</td><td class="num">2452/542</td><td class="num">147/692</td></tr>
+    <tr><td>Matching ratio</td><td class="num">0.486</td><td class="num">0.293</td><td class="num">0.530</td><td class="num">0.623</td></tr>
     <tr><td>정확도</td><td class="num">0.858</td><td class="num">0.811</td><td class="num">0.404</td><td class="num">0.514</td></tr>
     <tr><td>EMA 감소 (FP16 / MXINT8 대비)</td><td class="num">5.48× / 2.91×</td><td class="num">3.95× / 2.10×</td><td class="num">6.02× / 3.20×</td><td class="num"><b>7.70× / 4.09×</b></td></tr>
     <tr><td>지연 개선 (FP16 / MXINT8)</td><td class="num">3.50× / 1.95×</td><td class="num">2.74× / 1.56×</td><td class="num">4.53× / 2.41×</td><td class="num"><b>7.32× / 3.67×</b></td></tr>
     <tr><td>에너지 개선 (FP16 / MXINT8)</td><td class="num">7.57× / 3.02×</td><td class="num">4.37× / 1.95×</td><td class="num">7.48× / 3.23×</td><td class="num"><b>7.86× / 3.80×</b></td></tr>
   </table>
   <svg viewBox="0 0 880 200" width="100%" role="img" aria-label="데이터셋별 MXINT8 대비 지연 개선 막대그래프">
-    <text x="0" y="18" font-size="14" font-weight="700" fill="#1f2328">MXINT8 대비 지연 개선 vs 매칭 비율</text>
+    <text x="0" y="18" font-size="14" font-weight="700" fill="#1f2328">MXINT8 대비 지연 개선 vs Matching ratio</text>
     <g font-size="13" fill="#1f2328">
       <text x="0" y="58">PIQA (R=0.293)</text>
       <rect x="170" y="44" width="300" height="20" rx="4" fill="#0f8a6a" opacity=".55"/><text x="478" y="59">1.56×</text>
@@ -795,12 +830,12 @@
       <text x="0" y="163">MATH500 (R=0.623)</text>
       <rect x="170" y="149" width="705" height="20" rx="4" fill="#0f8a6a"/><text x="782" y="164" fill="#fff" font-weight="700">3.67×</text>
     </g>
-    <text x="170" y="192" font-size="12" fill="#5b6470">매칭 비율이 높을수록(초안을 더 많이 수락할수록) 이득이 큽니다.</text>
+    <text x="170" y="192" font-size="12" fill="#5b6470">Matching ratio가 높을수록(드래프트를 더 많이 Accept할수록) 이득이 큽니다.</text>
   </svg>
   <ul>
-    <li>정확도는 MXINT8 목표 모델 단독과 같습니다 → <b>정확도 손실 없음</b>.</li>
-    <li>SD만으로는 디코드·검증이 여전히 병목이고, RFLB 기반 PQ + IS를 더해 <b>MXINT8+SD보다 1.46~1.8배 더</b> 빨라집니다.</li>
-    <li>매칭 비율은 GPU에서 얻은 값, EMA는 LPDDR3로 <b>추정</b>한 값입니다. 칩 측정은 0.75V 기준입니다.</li>
+    <li>정확도는 MXINT8 타겟 모델 단독과 같습니다 → <b>정확도 손실 없음</b>.</li>
+    <li>SD만으로는 Decode·검증이 여전히 병목이고, RFLB 기반 PQ + IS를 더해 <b>MXINT8+SD보다 1.46~1.8배 더</b> 빨라집니다.</li>
+    <li>Matching ratio는 GPU에서 얻은 값, EMA는 LPDDR3로 <b>추정</b>한 값입니다. 칩 측정은 0.75V 기준입니다.</li>
   </ul>
   <div class="callout note"><b class="lab">[해석]</b>초록의 "MXINT8 대비 ~4.1×/3.8×/3.7×, FP16 대비 ~7.7×/7.9×/7.3× (EMA/에너지/지연)"는 표의 <b>MATH500 수치</b>와 일치합니다. 즉 네 데이터셋 중 가장 좋은 경우입니다.</div>
 </section>
@@ -810,35 +845,35 @@
   <h2>3. 두 논문 비교</h2>
   <h3>공통점</h3>
   <ul>
-    <li>둘 다 <b>28nm CMOS</b>에서 <b>투기적 디코딩을 하드웨어 수준에서</b> 지원하는 LLM 가속기입니다.</li>
-    <li>둘 다 <b>초안(메모리 병목)과 검증(연산 병목)의 성격 차이</b>를 핵심 문제로 봅니다.</li>
-    <li>둘 다 <b>초안은 낮은 정밀도, 목표는 높은 정밀도</b>를 씁니다.</li>
+    <li>둘 다 <b>28nm CMOS</b>에서 <b>Speculative Decoding을 하드웨어 수준에서</b> 지원하는 LLM 가속기입니다.</li>
+    <li>둘 다 <b>드래프트(메모리 병목)와 검증(연산 병목)의 성격 차이</b>를 핵심 문제로 봅니다.</li>
+    <li>둘 다 <b>드래프트는 낮은 정밀도, 타겟은 높은 정밀도</b>를 씁니다.</li>
     <li>둘 다 제어용 RISC-V 코어를 넣었고, Qin et al.(ISSCC'25)을 공통 비교 대상으로 인용합니다.</li>
   </ul>
   <h3>차이점</h3>
   <table>
     <tr><th>관점</th><th><span class="tag a">A</span> Tsinghua · ISSCC'26</th><th><span class="tag b">B</span> SPECTRA · VLSI'26</th></tr>
-    <tr><td>주 공략 대상</td><td><b>연산 에너지 + 하드웨어 활용률</b></td><td><b>외부 메모리 접근(EMA)</b></td></tr>
-    <tr><td>초안 방식</td><td>트리형 (top-k × N단계)</td><td>선형 8토큰</td></tr>
-    <tr><td>초안 / 목표 정밀도</td><td>FP8 / FP16·BF16 (+FP8·가지치기 혼합)</td><td>2비트 PQ / MXINT8</td></tr>
-    <tr><td>핵심 트릭</td><td>지수 재사용, 초안 기울기로 목표 가지치기, 초안·검증 병렬</td><td>단계별 버퍼 재구성, SPMR, PQCache</td></tr>
-    <tr><td>초안·검증 실행</td><td><b>병렬로 겹침</b> (DEPC)</td><td>순차, 대신 단계별 데이터플로 최적화</td></tr>
+    <tr><td>주 공략 대상</td><td><b>연산 에너지 + 하드웨어 활용률</b></td><td><b>EMA(External Memory Access)</b></td></tr>
+    <tr><td>드래프트 방식</td><td>트리형 (top-k × N단계)</td><td>선형 8토큰</td></tr>
+    <tr><td>드래프트 / 타겟 정밀도</td><td>FP8 / FP16·BF16 (+FP8·Pruning 혼합)</td><td>2비트 PQ / MXINT8</td></tr>
+    <tr><td>핵심 트릭</td><td>지수 재사용, 드래프트 Gradient로 타겟 Pruning, 드래프트·검증 병렬</td><td>단계별 버퍼 재구성, SPMR, PQCache</td></tr>
+    <tr><td>드래프트·검증 실행</td><td><b>병렬로 겹침</b> (DEPC)</td><td>순차, 대신 단계별 데이터플로 최적화</td></tr>
     <tr><td>평가 모델</td><td>Gemma-3-1B, Phi-2-2.7B, Llama-2-7B</td><td>Llama-3.1-8B + Llama-3.2-1B</td></tr>
     <tr><td>평가 과제</td><td>SimpleQA, MMLU, GSM8K</td><td>GSM8K, PIQA, GPQA, MATH500 (<b>추론 강조</b>)</td></tr>
     <tr><td>정확도</td><td>0.2~0.5%p 손실</td><td>손실 없음 (MXINT8 기준)</td></tr>
     <tr><td>대표 성과</td><td>지연 <b>9.97~10.29배</b> 단축 (비 SD 기준선 대비)</td><td>MXINT8 대비 EMA/에너지/지연 <b>~4.1/3.8/3.7배</b></td></tr>
     <tr><td>칩 규모</td><td>56.82 mm², 4 MB, 129.8~887.6 mW</td><td>약 3.3 mm², 600 kB, 32~530 mW</td></tr>
     <tr><td>에너지 효율</td><td>최대 109.7 TFLOPS/W (FP8)</td><td>9.1 TOPS/W (MXINT8), 3.3 TOPS/W (PQ)</td></tr>
-    <tr><td>연산 수 셈법</td><td>곱셈·누산 각각 1 op</td><td>1 MAC = 2 ops</td></tr>
+    <tr><td>연산 수 셈법</td><td>곱셈·누적 각각 1 op</td><td>1 MAC = 2 ops</td></tr>
   </table>
   <h3>직접 비교할 때 조심할 점</h3>
   <ol>
-    <li><b>기준선이 다릅니다.</b> A의 "10배"는 SD를 쓰지 않는 기준선 대비이고, B의 "3.7배"는 MXINT8 목표 모델 단독 대비입니다.</li>
+    <li><b>기준선이 다릅니다.</b> A의 "10배"는 SD를 쓰지 않는 기준선 대비이고, B의 "3.7배"는 MXINT8 타겟 모델 단독 대비입니다.</li>
     <li><b>TFLOPS/W 셈법과 데이터 형식이 다릅니다.</b> (1 op vs 1 MAC = 2 ops, FP8 vs MXINT8·PQ)</li>
-    <li><b>측정 범위가 다릅니다.</b> B의 시스템 수치는 칩 측정에 LPDDR3 추정 EMA와 GPU 매칭 비율을 합친 값입니다.</li>
+    <li><b>측정 범위가 다릅니다.</b> B의 시스템 수치는 칩 측정에 LPDDR3 추정 EMA와 GPU Matching ratio를 합친 값입니다.</li>
     <li><b>칩 규모가 한 자릿수 이상 다릅니다</b> (56.82 vs 약 3.3 mm²).</li>
   </ol>
-  <div class="callout note"><b class="lab">[해석]</b>두 접근은 서로 보완적입니다. A는 "중복 계산과 쓸모없는 가중치를 걷어내고 초안·검증을 겹치기", B는 "초안 가중치를 메모리에서 덜 읽기"에 가깝습니다. B식 PQ 초안에 A식 조기 시작(DEPC)을 결합하는 방향도 상상해 볼 수 있지만, 이건 두 논문에 없는 추론입니다.</div>
+  <div class="callout note"><b class="lab">[해석]</b>두 접근은 서로 보완적입니다. A는 "중복 계산과 쓸모없는 가중치를 걷어내고 드래프트·검증을 겹치기", B는 "드래프트 가중치를 메모리에서 덜 읽기"에 가깝습니다. B식 PQ 드래프트에 A식 Early-start(DEPC)를 결합하는 방향도 상상해 볼 수 있지만, 이건 두 논문에 없는 추론입니다.</div>
 </section>
 
 <!-- 4. 용어집 -->
@@ -846,30 +881,30 @@
   <h2>4. 용어집</h2>
   <table>
     <tr><th style="width:26%">용어</th><th>뜻</th></tr>
-    <tr><td>자기회귀 디코딩</td><td>직전까지 만든 토큰을 입력으로 다음 토큰을 하나씩 만드는 방식</td></tr>
-    <tr><td>투기적 디코딩(SD)</td><td>작은 초안 모델이 여러 토큰을 미리 추측하고 큰 목표 모델이 한 번에 검증하는 가속 기법</td></tr>
-    <tr><td>초안 트리</td><td>매 단계 top-k 후보로 분기해 만든 초안 토큰 트리 (논문 A)</td></tr>
-    <tr><td>매칭 비율</td><td>초안 토큰 중 수락된 비율, R = M/N (논문 B)</td></tr>
-    <tr><td>프리필</td><td>입력 프롬프트 전체를 한 번에 처리해 KV 캐시를 만드는 단계</td></tr>
+    <tr><td>Autoregressive 디코딩</td><td>직전까지 만든 토큰을 입력으로 다음 토큰을 하나씩 만드는 방식</td></tr>
+    <tr><td>Speculative Decoding(SD)</td><td>작은 드래프트 모델이 여러 토큰을 미리 추측하고 큰 타겟 모델이 한 번에 검증하는 가속 기법</td></tr>
+    <tr><td>드래프트 트리</td><td>매 단계 top-k 후보로 분기해 만든 드래프트 토큰 트리 (논문 A)</td></tr>
+    <tr><td>Matching ratio</td><td>드래프트 토큰 중 Accept된 비율, R = M/N (논문 B)</td></tr>
+    <tr><td>Prefill</td><td>입력 프롬프트 전체를 한 번에 처리해 KV 캐시를 만드는 단계</td></tr>
     <tr><td>GEMM / GEMV</td><td>행렬×행렬 / 행렬×벡터 곱. GEMV는 재사용이 적어 메모리 병목</td></tr>
     <tr><td>EMA</td><td>External Memory Access. 칩 밖 DRAM 접근</td></tr>
     <tr><td>KV 캐시</td><td>이전 토큰의 Key·Value 저장소. 문맥이 길수록 커짐</td></tr>
     <tr><td>Memory-bound / Compute-bound</td><td>메모리 대역폭이 병목 / 연산량이 병목</td></tr>
-    <tr><td>MAC / PE</td><td>곱셈-누산 연산기 / 연산기 단위 블록</td></tr>
+    <tr><td>MAC / PE</td><td>곱셈-누적 연산기 / 연산기 단위 블록</td></tr>
     <tr><td>FP16 / BF16 / FP8</td><td>부동소수점 형식. 지수 처리가 전력을 많이 씀</td></tr>
-    <tr><td>지수 정렬</td><td>부동소수점 덧셈 전 두 수의 지수를 맞추려고 가수를 시프트하는 과정</td></tr>
+    <tr><td>Exponent alignment</td><td>부동소수점 덧셈 전 두 수의 지수를 맞추려고 가수를 시프트하는 과정</td></tr>
     <tr><td>MX 포맷 (MXINT8)</td><td>여러 값이 하나의 스케일을 공유하는 블록 단위 정수 형식</td></tr>
-    <tr><td>스칼라 양자화(SQ)</td><td>값 하나하나를 낮은 비트 정수로 바꾸는 일반 양자화</td></tr>
-    <tr><td>PQ</td><td>벡터를 조각내 각 조각을 코드북 대표 벡터 번호로 저장하는 벡터 양자화</td></tr>
-    <tr><td>코드북 / 센트로이드</td><td>PQ의 대표 벡터 모음 / 대표 벡터 하나</td></tr>
-    <tr><td>PQ-LUT</td><td>"입력 × 각 센트로이드" 결과를 미리 계산한 룩업 테이블</td></tr>
+    <tr><td>Scalar Quantization(SQ)</td><td>값 하나하나를 낮은 비트 정수로 바꾸는 일반 양자화</td></tr>
+    <tr><td>PQ</td><td>벡터를 조각내 각 조각을 Codebook 대표 벡터 번호로 저장하는 벡터 양자화</td></tr>
+    <tr><td>Codebook / Centroid</td><td>PQ의 대표 벡터 모음 / 대표 벡터 하나</td></tr>
+    <tr><td>PQ-LUT</td><td>"입력 × 각 Centroid" 결과를 미리 계산한 Lookup Table</td></tr>
     <tr><td>AQLM</td><td>LLM 가중치를 2비트 수준까지 압축하는 PQ 계열 기법</td></tr>
     <tr><td>PQCache</td><td>PQ로 압축한 KV 캐시로 중요한 KV만 골라 읽는 기법</td></tr>
     <tr><td>WS / OS / IS</td><td>가중치 / 출력 / 입력을 연산기에 고정하는 데이터플로</td></tr>
-    <tr><td>PSUM</td><td>누산 중인 부분합</td></tr>
-    <tr><td>클럭 게이팅</td><td>쓰지 않는 회로의 클럭을 끊어 전력을 줄이는 기법</td></tr>
-    <tr><td>역전파</td><td>출력 오차를 거꾸로 전파해 파라미터별 기울기(중요도)를 구하는 과정</td></tr>
-    <tr><td>코사인 유사도</td><td>두 벡터 방향이 얼마나 비슷한지 나타내는 값</td></tr>
+    <tr><td>PSUM</td><td>누적 중인 중간 합계</td></tr>
+    <tr><td>Clock gating</td><td>쓰지 않는 회로의 클럭을 끊어 전력을 줄이는 기법</td></tr>
+    <tr><td>Back-propagation</td><td>출력 오차를 거꾸로 전파해 파라미터별 Gradient(중요도)를 구하는 과정</td></tr>
+    <tr><td>Cosine similarity</td><td>두 벡터 방향이 얼마나 비슷한지 나타내는 값</td></tr>
     <tr><td>TFLOPS/W, TOPS/W</td><td>와트당 초당 연산 수 (에너지 효율)</td></tr>
   </table>
 </section>
@@ -884,7 +919,7 @@
   function cell(p,x,y,w,h,f,s){var r=document.createElementNS(NS,'rect');r.setAttribute('x',x);r.setAttribute('y',y);r.setAttribute('width',w);r.setAttribute('height',h);r.setAttribute('rx',2);r.setAttribute('fill',f);if(s)r.setAttribute('stroke',s);p.appendChild(r);return r}
   function label(p,x,y,t,b){var e=document.createElementNS(NS,'text');e.setAttribute('x',x);e.setAttribute('y',y);e.setAttribute('font-size',13);e.setAttribute('fill','#1f2328');e.setAttribute('text-anchor','end');if(b)e.setAttribute('font-weight',700);e.textContent=t;p.appendChild(e)}
 
-  /* 기울기 확대와 중요도 지도 */
+  /* gradient 확대와 중요도 지도 */
   var shades=['#fdf6e3','#f8e2ae','#edbf5c','#d99a1c'];
   var z=[2,3,3,2,3,1,3,3, 3,3,2,3,3,3,2,3, 3,2,3,3,1,3,3,2];
   z.forEach(function(v,i){cell($('gradZoom'),(i%8)*22,Math.floor(i/8)*21,20,19,shades[v])});
@@ -896,7 +931,7 @@
   var score=preset[3].slice(),cols=[];
   score.forEach(function(_,i){
     var c=document.createElement('div');c.className='c';
-    c.innerHTML='<div class="box"><div class="bar"></div></div><div class="n"></div><input type="range" min="0" max="6" step="0.01" aria-label="head '+(i+1)+' 평균 기울기"><div>head '+(i+1)+'</div><div class="p"></div>';
+    c.innerHTML='<div class="box"><div class="bar"></div></div><div class="n"></div><input type="range" min="0" max="6" step="0.01" aria-label="head '+(i+1)+' 평균 Gradient"><div>head '+(i+1)+'</div><div class="p"></div>';
     $('bars').appendChild(c);cols.push(c);
     c.querySelector('input').addEventListener('input',function(e){score[i]=+e.target.value;press(0);draw()});
   });
@@ -914,7 +949,7 @@
       var bar=c.querySelector('.bar');bar.className='bar '+k;bar.style.height=(P[i]/Math.max(mx,0.25)*100)+'%';
       c.querySelector('.n').textContent=(P[i]*100).toFixed(1)+'%';
       c.querySelector('input').value=score[i];
-      var p=c.querySelector('.p');p.className='p '+k;p.textContent=k==='skip'?'건너뜀':k.toUpperCase();
+      var p=c.querySelector('.p');p.className='p '+k;p.textContent=k==='skip'?'Skip':k.toUpperCase();
     });
     var pc=function(v){return (v*100).toFixed(0)+'%'};
     $('verdict').innerHTML='상위 2개(20%) 합 <b>'+pc(t2)+'</b>, 상위 4개(40%) 합 <b>'+pc(t4)+'</b> → <b>'+
@@ -930,23 +965,23 @@
   var B=['#2f5fd0','#e8eefc'],D=['#0f7c8a','#dff1f3'],Y=['#b86e00','#fdf0d5'],T=['#a03d5c','#f7e6eb'];
   var S=[
     {t:'가중치와 입력 싣기',c:B,b:'dram io dma noc gm',w:'dram-io io-dma dma-noc noc-gm',
-     h:'입력 문장의 토큰과 모델 가중치, KV 캐시를 칩 밖 DRAM에서 가져와 4MB 전역 메모리에 올립니다.',r:'모델이 4MB보다 훨씬 크기 때문에 필요한 조각을 계속 나눠서 가져옵니다.'},
-    {t:'초안 모델 계산 시작 (FP8)',c:D,b:'gm noc dc ib sc pe ct cores',w:'gm-noc noc-dc dc-ib ib-sc sc-pe ct-pe',
-     h:'초안 모델의 가중치와 토큰 벡터가 NoC를 타고 코어로 들어가 D캐시 → 입력 버퍼 → 스케줄러 → PE 배열 순서로 흘러갑니다.',r:'네 코어가 일을 나눠서 합니다. 어텐션도 FFN도 결국 PE 배열의 행렬곱입니다.'},
+     h:'입력 문장의 토큰과 모델 가중치, KV 캐시를 칩 밖 DRAM에서 가져와 4MB Global Memory에 올립니다.',r:'모델이 4MB보다 훨씬 크기 때문에 필요한 조각을 계속 나눠서 가져옵니다.'},
+    {t:'드래프트 모델 계산 시작 (FP8)',c:D,b:'gm noc dc ib sc pe ct cores',w:'gm-noc noc-dc dc-ib ib-sc sc-pe ct-pe',
+     h:'드래프트 모델의 가중치와 토큰 벡터가 NoC를 타고 코어로 들어가 D캐시 → 입력 버퍼 → 스케줄러 → PE 배열 순서로 흘러갑니다.',r:'네 코어가 일을 나눠서 합니다. 어텐션도 FFN도 결국 PE 배열의 행렬곱입니다.'},
     {t:'PE에서 곱하고 더하기',c:D,b:'ct pe ob noc cores',w:'ct-pe pe-ob ob-noc',
      h:'스케줄러가 같은 단어의 벡터를 나란히 모읍니다. 겹치는 줄은 EDRM 모드로 지수 결과를 나눠 쓰고, 나머지는 표준 모드로 계산합니다.',r:'결과는 출력 버퍼를 거쳐 NoC로 나갑니다. 이 과정을 층마다 되풀이합니다.'},
-    {t:'N번 반복해 초안 트리 완성',c:D,b:'ob noc rv ff act ca',w:'ob-noc noc-fa fa-act noc-ca rv-noc',
-     h:'마지막 층까지 가면 다음 단어 후보 top-k개를 고릅니다. 이걸 N번 되풀이하면 초안 트리가 됩니다.',r:'층마다 나온 활성값은 역전파에 쓰려고 DBTM의 활성값 버퍼에, 초안 토큰 정보는 비교용으로 DEPC의 후보 버퍼에 둡니다. top-k 선택과 후처리를 RISC-V가 맡는다는 부분은 블록 이름에서 추정했습니다.'},
-    {t:'초안 모델 역전파',c:Y,b:'ff act noc dc ib sc pe ob gr cores',w:'noc-dc dc-ib ib-sc sc-pe pe-ob ob-noc noc-fg fg-gr',
-     h:'같은 PE 배열을 이번엔 거꾸로 씁니다. 트리에서 출발해 마지막 층부터 첫 층까지 민감도를 구합니다.',r:'head·FFN·KV별로 평균 낸 기울기가 기울기 버퍼에 쌓입니다.'},
+    {t:'N번 반복해 드래프트 트리 완성',c:D,b:'ob noc rv ff act ca',w:'ob-noc noc-fa fa-act noc-ca rv-noc',
+     h:'마지막 층까지 가면 다음 단어 후보 top-k개를 고릅니다. 이걸 N번 되풀이하면 드래프트 트리가 됩니다.',r:'층마다 나온 Activation은 Back-propagation에 쓰려고 DBTM의 Activation 버퍼에, 드래프트 토큰 정보는 비교용으로 DEPC의 후보 버퍼에 둡니다. top-k 선택과 후처리를 RISC-V가 맡는다는 부분은 블록 이름에서 추정했습니다.'},
+    {t:'드래프트 모델 Back-propagation',c:Y,b:'ff act noc dc ib sc pe ob gr cores',w:'noc-dc dc-ib ib-sc sc-pe pe-ob ob-noc noc-fg fg-gr',
+     h:'같은 PE 배열을 이번엔 거꾸로 씁니다. 트리에서 출발해 마지막 층부터 첫 층까지 민감도를 구합니다.',r:'head·FFN·KV별로 평균 낸 Gradient가 Gradient 버퍼에 쌓입니다.'},
     {t:'정밀도 지도 만들기',c:Y,b:'gr so an ma noc',w:'gr-so so-an an-ma ma-noc',
-     h:'기울기 → Softmax → 분포 분석기로 넘어가며 3단계, 2단계, 균등 중 하나로 판정합니다.',r:'목표 모델의 head·KV마다 FP16, FP8, 건너뜀이 적힌 마스크가 나와 코어로 전달됩니다.'},
-    {t:'목표 모델 검증 (골라서 계산)',c:T,b:'dram io dma noc gm dc ib sc pe ct cores ma',w:'dram-io io-dma dma-noc noc-gm gm-noc noc-dc dc-ib ib-sc sc-pe ct-pe',
-     h:'초안 트리의 모든 토큰을 한꺼번에 목표 모델에 넣습니다. 건너뛰기로 표시된 가중치와 KV는 아예 가져오지 않습니다.',r:'FP16은 PE 하나가 하나씩, FP8은 PE 하나가 둘로 나뉘어 처리합니다. 트리 안의 중복 단어에는 EDRM 모드가 또 쓰입니다.'},
-    {t:'층마다 중간 채점, 다음 초안 미리 출발',c:T,b:'ob noc to ca co es fl pe cores',w:'pe-ob ob-noc noc-to ca-co to-co co-es es-fl fl-noc',
-     h:'목표 모델의 한 층이 끝날 때마다 그 출력과 초안을 코사인 유사도로 비교해 "몇 번째 토큰까지 맞나"를 봅니다.',r:'4개 층 연속으로 같은 판정이면 ESC가 다음 초안을 바로 출발시킵니다. 이때부터 검증(연산을 많이 씀)과 초안(메모리를 많이 씀)이 함께 돕니다.'},
+     h:'Gradient → Softmax → 분포 분석기로 넘어가며 3단계, 2단계, 균등 중 하나로 판정합니다.',r:'타겟 모델의 head·KV마다 FP16, FP8, Skip이 적힌 마스크가 나와 코어로 전달됩니다.'},
+    {t:'타겟 모델 검증 (골라서 계산)',c:T,b:'dram io dma noc gm dc ib sc pe ct cores ma',w:'dram-io io-dma dma-noc noc-gm gm-noc noc-dc dc-ib ib-sc sc-pe ct-pe',
+     h:'드래프트 트리의 모든 토큰을 한꺼번에 타겟 모델에 넣습니다. Skip으로 표시된 가중치와 KV는 아예 가져오지 않습니다.',r:'FP16은 PE 하나가 하나씩, FP8은 PE 하나가 둘로 나뉘어 처리합니다. 트리 안의 중복 단어에는 EDRM 모드가 또 쓰입니다.'},
+    {t:'층마다 중간 채점, 다음 드래프트 미리 출발',c:T,b:'ob noc to ca co es fl pe cores',w:'pe-ob ob-noc noc-to ca-co to-co co-es es-fl fl-noc',
+     h:'타겟 모델의 한 층이 끝날 때마다 그 출력과 드래프트를 Cosine similarity로 비교해 "몇 번째 토큰까지 맞나"를 봅니다.',r:'4개 층 연속으로 같은 판정이면 ESC가 다음 드래프트를 바로 출발시킵니다. 이때부터 검증(연산을 많이 씀)과 드래프트(메모리를 많이 씀)가 함께 돕니다.'},
     {t:'최종 확인 후 출력',c:T,b:'to co oc fl noc rv dma io dram',w:'to-co ca-co co-oc oc-fl fl-noc dram-io io-dma dma-noc',rev:1,
-     h:'마지막 층 결과로 OCC가 다시 채점합니다. 미리 한 판정과 같으면 만들어 둔 초안 트리로 다음 검증을 이어 갑니다.',r:'다르면(5% 미만) 미리 만든 초안을 버리고 올바른 토큰에서 다시 시작합니다. 확정된 토큰은 출력으로 나가고 2번으로 돌아갑니다.'}
+     h:'마지막 층 결과로 OCC가 다시 채점합니다. 미리 한 판정과 같으면 만들어 둔 드래프트 트리로 다음 검증을 이어 갑니다.',r:'다르면(5% 미만) 미리 만든 드래프트를 버리고 올바른 토큰에서 다시 시작합니다. 확정된 토큰은 출력으로 나가고 2번으로 돌아갑니다.'}
   ];
   var cur=0,timer=null,btn=[];
   S.forEach(function(s,i){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+s.t;b.addEventListener('click',function(){stop();show(i)});li.appendChild(b);$('steplist').appendChild(li);btn.push(b)});
@@ -999,7 +1034,7 @@
   }
   sb.forEach(function(b){b.addEventListener('click',function(){pressed(sb,b);sq(+b.dataset.k)})});pressed(sb,sb[2]);sq(3);
 
-  /* SQ 격자와 PQ 견본 */
+  /* SQ 격자와 PQ Centroid */
   (function(){
     var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
     var C=[[-0.72,-0.6],[-0.3,-0.22],[0.1,0.18],[0.42,0.5],[0.78,0.72],[-0.55,0.5]],P=[];
@@ -1009,7 +1044,7 @@
     function near(p,S){var b=0,d=9;S.forEach(function(s,j){var e=Math.hypot(p[0]-s[0],p[1]-s[1]);if(e<d){d=e;b=j}});return [b,d]}
     for(var t=0;t<30;t++){var A=K.map(function(){return [0,0,0]});P.forEach(function(p){var a=A[near(p,K)[0]];a[0]+=p[0];a[1]+=p[1];a[2]++});K=K.map(function(k,j){return A[j][2]?[A[j][0]/A[j][2],A[j][1]/A[j][2]]:k})}
     var g=$('pqsvg'),E=[];
-    [[G,70,'SQ: 견본 16개가 바둑판에 고정','#c0392b'],[K,510,'PQ: 견본 16개가 값이 모인 곳에','#0f8a6a']].forEach(function(o){
+    [[G,70,'SQ: 대표값 16개가 바둑판에 고정','#c0392b'],[K,510,'PQ: Centroid 16개가 값이 모인 곳에','#0f8a6a']].forEach(function(o){
       var x0=o[1],S=o[0],sum=0,sx=function(a){return x0+150+a*145},sy=function(a){return 180-a*140};
       el(g,'text',{x:x0+150,y:18,'text-anchor':'middle','font-size':15,'font-weight':700,fill:o[3]},o[2]);
       el(g,'rect',{x:x0,y:32,width:300,height:292,rx:8,fill:'#fff',stroke:'#c3beb0'});
@@ -1017,7 +1052,7 @@
       P.forEach(function(p){el(g,'circle',{cx:sx(p[0]),cy:sy(p[1]),r:3,fill:'#2f5fd0'})});
       S.forEach(function(s){el(g,'rect',{x:sx(s[0])-5,y:sy(s[1])-5,width:10,height:10,fill:o[3],transform:'rotate(45 '+sx(s[0])+' '+sy(s[1])+')'})});
       E.push(sum/P.length)});
-    $('pqcap').innerHTML='파란 점은 가중치 쌍, 마름모는 견본입니다. 선이 짧을수록 원래 값에 가깝습니다. 이 예시의 평균 오차는 SQ <b>'+E[0].toFixed(3)+'</b>, PQ <b>'+E[1].toFixed(3)+'</b>입니다(설명용 데이터).';
+    $('pqcap').innerHTML='파란 점은 가중치 쌍, 마름모는 대표값(PQ에서는 Centroid)입니다. 선이 짧을수록 원래 값에 가깝습니다. 이 예시의 평균 오차는 SQ <b>'+E[0].toFixed(3)+'</b>, PQ <b>'+E[1].toFixed(3)+'</b>입니다(설명용 데이터).';
   })();
 
   /* PQ 표 찾기 */
@@ -1027,7 +1062,7 @@
     function draw(){
       clear(g);var k=R[sel];
       function T1(a,b,s,o){o=o||{};o.x=a;o.y=b;o['font-size']=o['font-size']||14;o['text-anchor']=o['text-anchor']||'middle';o.fill=o.fill||'#1f2328';el(g,'text',o,s)}
-      T1(60,20,'입력',{'font-weight':700});T1(245,20,'견본 (코드북)',{'font-weight':700});T1(480,20,'표 (PQ-LUT)',{'font-weight':700});T1(745,20,'가중치는 번호로만 저장',{'font-weight':700});
+      T1(60,20,'입력',{'font-weight':700});T1(245,20,'Centroid (Codebook)',{'font-weight':700});T1(480,20,'PQ-LUT (답을 적은 표)',{'font-weight':700});T1(745,20,'가중치는 번호로만 저장',{'font-weight':700});
       el(g,'rect',{x:20,y:100,width:80,height:44,rx:7,fill:'#e8eefc',stroke:'#2f5fd0'});T1(60,128,'(3, 1)',{'font-size':16});T1(135,130,'×',{'font-size':22});
       C.forEach(function(c,i){var y=36+i*48,on=i===k;
         el(g,'rect',{x:170,y:y,width:150,height:38,rx:6,fill:'#f3f1ea',stroke:'#8a8578'});T1(245,y+25,i+'번: ('+c.map(m).join(', ')+')');
@@ -1036,7 +1071,7 @@
       R.forEach(function(r,i){var y=34+i*33,on=i===sel;el(g,'rect',{x:650,y:y,width:190,height:28,rx:5,fill:on?'#0f8a6a':'#fff',stroke:on?'#0f8a6a':'#c3beb0'});T1(745,y+19,'출력 '+(i+1)+'줄 = '+r+'번',{fill:on?'#fff':'#1f2328','font-weight':on?700:400});
         if(on)el(g,'path',{d:'M650,'+(y+14)+' H610 V'+(55+k*48)+' H574',fill:'none',stroke:'#0f8a6a','stroke-width':3})});
       T1(480,252,'표 만들기: 곱셈은 여기서만',{'font-size':13,fill:'#5b6470'});
-      $('lutv').innerHTML='출력 '+(sel+1)+'줄의 가중치는 '+k+'번 견본입니다. 표의 '+k+'번 칸을 보면 답은 <b>'+m(T[k])+'</b>. 곱셈은 하지 않았습니다. <span class="small">(검산: 3×'+m(C[k][0])+' + 1×'+m(C[k][1])+' = '+m(T[k])+')</span>';
+      $('lutv').innerHTML='출력 '+(sel+1)+'줄의 가중치는 '+k+'번 Centroid입니다. 표의 '+k+'번 칸을 보면 답은 <b>'+m(T[k])+'</b>. 곱셈은 하지 않았습니다. <span class="small">(검산: 3×'+m(C[k][0])+' + 1×'+m(C[k][1])+' = '+m(T[k])+')</span>';
     }
     var bs=R.map(function(_,i){var b=document.createElement('button');b.type='button';b.textContent='출력 '+(i+1)+'줄';$('lutctl').appendChild(b);b.addEventListener('click',function(){sel=i;pressed(bs,b);draw()});return b});
     pressed(bs,bs[0]);draw();
@@ -1061,12 +1096,12 @@
       el(g,'rect',{x:4+k*39,y:4+r*39,width:35,height:35,rx:4,fill:f,stroke:'#c3beb0'});
       if(t)el(g,'text',{x:21.5+k*39,y:26+r*39,'text-anchor':'middle','font-size':13,fill:tc},t);
     }
-    if(role===0){h='중간 합계를 적어 두는 메모장';
+    if(role===0){h='PSUM(중간 합계) 누적 버퍼';
       p=step===0?'긴 곱셈은 8묶음으로 나눠서 합니다. 묶음 하나가 끝날 때마다 중간 합계를 어딘가에 적어야 합니다.':'묶음 '+Math.min(step,8)+'까지 더했습니다. 숫자는 지금까지 더한 묶음 수입니다.'+(step>=8?' 이제 한 번만 PSUM 버퍼로 옮깁니다.':'')+'</p><p>멀리 있는 PSUM 버퍼를 오간 횟수: 매번 저장하면 <b>'+Math.min(step,8)*2+'회</b>, RFLB에 모으면 <b>'+(step>=8?2:1)+'회</b>';}
-    if(role===1){h='답이 적힌 표 (PQ-LUT)';
-      p=step===0?'아직 비어 있습니다. MAC 배열이 "입력 × 견본" 결과를 채워 줍니다.':step===1?'표가 다 찼습니다. 칸 번호가 곧 견본 번호이고, 색은 뱅크 4개를 뜻합니다.':'번호 <b>'+codes[step-2].join(', ')+'</b>를 <b>같은 순간에</b> 꺼냅니다. 꺼낸 값은 각각 다른 출력 줄의 합계에 더해집니다. 한 줄씩만 꺼내는 창고형 메모리라면 네 번에 나눠야 합니다.';}
-    if(role===2){h='가로로 쓰고 세로로 읽는 판';
-      p=step===0?'입력을 붙박으면 결과가 다음 계산에 필요한 방향과 가로세로가 뒤집혀 나옵니다.':step<=8?'<b>'+step+'번째 가로줄</b>을 적는 중입니다.':'이번에는 <b>'+String.fromCharCode(56+step)+'열을 세로로</b> 꺼냅니다. 1'+String.fromCharCode(56+step)+'부터 8'+String.fromCharCode(56+step)+'까지 한 번에 나옵니다. 따로 뒤집는 장치가 필요 없습니다.';}
+    if(role===1){h='PQ-LUT (답을 미리 계산해 둔 표)';
+      p=step===0?'아직 비어 있습니다. MAC 배열이 "입력 × Centroid" 결과를 채워 줍니다.':step===1?'표가 다 찼습니다. 칸 번호가 곧 Centroid 번호이고, 색은 Bank 4개를 뜻합니다.':'번호 <b>'+codes[step-2].join(', ')+'</b>를 <b>같은 순간에</b> 꺼냅니다. 꺼낸 값은 각각 다른 출력 줄의 합계에 더해집니다. 한 줄씩만 꺼내는 창고형 메모리라면 네 번에 나눠야 합니다.';}
+    if(role===2){h='Transpose 버퍼 (가로로 쓰고 세로로 읽음)';
+      p=step===0?'입력을 고정하면 결과가 다음 계산에 필요한 방향과 가로세로가 뒤집혀 나옵니다.':step<=8?'<b>'+step+'번째 가로줄</b>을 적는 중입니다.':'이번에는 <b>'+String.fromCharCode(56+step)+'열을 세로로</b> 꺼냅니다. 1'+String.fromCharCode(56+step)+'부터 8'+String.fromCharCode(56+step)+'까지 한 번에 나옵니다. 따로 뒤집는 장치가 필요 없습니다.';}
     $('rfnow').innerHTML='<h4>'+h+'</h4><p>'+p+'</p>';
   }
   function rstop(){clearInterval(rt);rt=null;$('rfplay').textContent='재생';$('rfplay').setAttribute('aria-pressed','false')}
@@ -1075,14 +1110,14 @@
   $('rfplay').addEventListener('click',function(){if(rt){rstop();return}if(step===N[role]-1)step=0;else step++;rf();$('rfplay').textContent='멈춤';$('rfplay').setAttribute('aria-pressed','true');rt=setInterval(function(){if(step===N[role]-1){rstop();return}step++;rf()},1300)});
   pressed(rb,rb[0]);rf();
 
-  /* 클럭 게이팅 */
-  (function(){var g=$('cgsvg');[['모두 클럭을 받음',28],['계단식 게이팅',108]].forEach(function(o,q){
+  /* Clock gating */
+  (function(){var g=$('cgsvg');[['모두 클럭을 받음',28],['Cascaded gating',108]].forEach(function(o,q){
     el(g,'text',{x:0,y:o[1]+22,'font-size':14,'font-weight':700,fill:q?'#0f8a6a':'#b86e00'},o[0]);
     for(var i=0;i<32;i++){var on=!q||i===5;el(g,'rect',{x:140+i*22+(i>15?10:0),y:o[1],width:19,height:34,rx:3,fill:on?'#e0962a':(i>15?'#eceae3':'#fdf0d5'),stroke:'#c3beb0'})}
     if(q){el(g,'text',{x:316,y:o[1]-8,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'이쪽 절반에서 쓸 칸 하나만 켬');el(g,'text',{x:678,y:o[1]-8,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'이쪽 절반은 통째로 끔')}
     else el(g,'text',{x:490,y:o[1]-9,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'한 칸만 적으면 되는데 32칸이 모두 전기를 씀')})})();
 
-  /* SPMR 서랍 */
+  /* SPMR 그룹 */
   (function(){var g=$('s-dr');for(var r=0;r<8;r++){el(g,'text',{x:92,y:164+r*17,'text-anchor':'end','font-size':12,fill:'#5b6470'},(64+r*8)+'~'+(71+r*8)+'번');
     for(var c=0;c<8;c++){var n=64+r*8+c,h=n===66||n===71;el(g,'rect',{x:102+c*42,y:152+r*17,width:39,height:15,rx:2,fill:h?'#c0392b':(r===0?'#f7dcd8':'#fdf5d6'),stroke:'#d8cfb4'});if(h)el(g,'text',{x:121+c*42,y:164+r*17,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#fff'},n)}}})();
 
@@ -1093,17 +1128,17 @@
     else for(i=0;i<32;i++){var r=i>>4,k=i&15;el(g,'rect',{x:622+k*17.4,y:240+r*36,width:14,height:32,rx:2,fill:m===2?(k%4===1?'#a03d5c':'#e3bcc8'):'#8fabe8'})}}
   var A=['#2f5fd0','#e8eefc'],T=['#0f7c8a','#dff1f3'],V=['#a03d5c','#f7e6eb'];
   var S=[
-   {f:0,c:A,t:'프리필: 문장과 가중치 싣기',b:'dram dm fx im rv',w:'dr-dm dm-im fx-im',h:'질문 문장 전체와 MXINT8 가중치를 DRAM에서 가져옵니다. FP로 된 값은 FP2MX가 "정수 + 공유 스케일" 형태로 바꿉니다.',r:'초안 모델과 목표 모델 모두 이 단계를 정확한 MXINT8로 처리해 KV 캐시를 제대로 만들어 둡니다.'},
-   {f:0,c:A,t:'프리필: 가중치를 붙박고 곱하기',b:'im mac',w:'im-mac',h:'가중치를 MAC 배열에 붙박아 두고 토큰 32개를 차례로 흘려보냅니다.',r:'정수끼리 곱하고 더하니 FP의 자리 맞추기가 없습니다. 가중치가 그대로라 회로가 덜 바뀌어 전력도 줄어듭니다.'},
-   {f:0,c:A,t:'프리필: RFLB에 모아 더하기',b:'mac rf ps',w:'mac-rf rf-ps ps-rf',h:'결과에 스케일을 한 번 곱해 FP로 바꾼 뒤 RFLB에 더합니다.',r:'8묶음을 모두 더하고 나서야 PSUM 버퍼에 저장합니다. 처음에 한 번 읽고 끝에 한 번 쓰니 오가는 횟수가 8분의 1입니다.'},
-   {f:1,c:T,t:'디코드: 답 표 만들기',b:'im mac rf',w:'im-mac mac-rf',h:'이제 초안 모델(1B, PQ 2비트) 차례입니다. MAC 배열에 가중치 대신 견본(센트로이드)을 올리고 토큰 하나를 곱합니다.',r:'"입력 × 견본 256개" 결과가 RFLB에 쌓입니다. RFLB는 이 순간 256칸짜리 표 4개가 됩니다.'},
-   {f:1,c:T,t:'디코드: 번호로 찾아 더하기',b:'dram dm im rf ps',w:'dr-dm dm-im im-rf rf-ps ps-rf',h:'가중치 대신 번호(코드)만 읽어 옵니다. 번호는 MAC 배열을 거치지 않고 곧장 RFLB로 갑니다.',r:'SPMR이 표에서 여러 칸을 동시에 찾고 FP24 덧셈기가 더합니다. DRAM에서 읽는 양이 숫자당 2비트뿐이라, 병목이던 메모리 접근이 크게 줄어듭니다.'},
-   {f:1,c:T,t:'디코드: 긴 글이면 중요한 KV만',b:'rf sm sp',w:'rf-sm sm-sp sp-sm',h:'글이 길면 KV 캐시도 커집니다. 128배로 압축한 KV로 RFLB에서 대충 점수를 매기고, Top-k 장치가 상위 10%를 고릅니다.',r:'고른 10%만 원본으로 읽습니다(PQCache). 4~6단계를 되풀이해 초안 토큰 8개를 만듭니다.'},
-   {f:2,c:V,t:'검증: 토큰을 붙박고 곱하기',b:'dram dm im mac',w:'dr-dm dm-im im-mac',h:'목표 모델(8B, MXINT8)이 초안 8개를 한꺼번에 채점합니다. 이번에는 토큰을 붙박고 가중치를 흘려보냅니다.',r:'가중치를 붙박으면 토큰 8개는 금방 끝나 계산기가 놉니다. 반대로 하면 활용률이 1.9~2.4배가 됩니다.'},
-   {f:2,c:V,t:'검증: RFLB에서 가로세로 바꾸기',b:'mac rf sm sp',w:'mac-rf rf-sm sm-sp sp-sm',h:'결과를 RFLB에 가로로 쓰고 세로로 읽어 방향을 바로잡습니다.',r:'바로잡은 결과는 SIMD로 가서 Softmax와 정규화를 거칩니다.'},
-   {f:2,c:V,t:'채점하고 다시 초안으로',b:'sp rv',w:'',h:'목표 모델의 답과 맞는 앞부분만 받아들이고, 처음 틀린 자리는 목표 모델의 답으로 고칩니다.',r:'그 자리에서 4단계(초안 만들기)로 돌아갑니다. 최종 답은 언제나 MXINT8 목표 모델이 정하므로 정확도가 유지됩니다. 비교를 어느 블록이 하는지는 논문에 없어 SIMD와 RISC-V로 표시했습니다.'}
+   {f:0,c:A,t:'Prefill: 문장과 가중치 싣기',b:'dram dm fx im rv',w:'dr-dm dm-im fx-im',h:'질문 문장 전체와 MXINT8 가중치를 DRAM에서 가져옵니다. FP로 된 값은 FP2MX가 "정수 + 공유 스케일" 형태로 바꿉니다.',r:'드래프트 모델과 타겟 모델 모두 이 단계를 정확한 MXINT8로 처리해 KV 캐시를 제대로 만들어 둡니다.'},
+   {f:0,c:A,t:'Prefill: 가중치를 고정하고 곱하기',b:'im mac',w:'im-mac',h:'가중치를 MAC 배열에 고정해 두고 토큰 32개를 차례로 흘려보냅니다.',r:'정수끼리 곱하고 더하니 FP의 자리 맞추기가 없습니다. 가중치가 그대로라 회로가 덜 바뀌어 전력도 줄어듭니다.'},
+   {f:0,c:A,t:'Prefill: RFLB에 모아 더하기',b:'mac rf ps',w:'mac-rf rf-ps ps-rf',h:'결과에 스케일을 한 번 곱해 FP로 바꾼 뒤 RFLB에 더합니다.',r:'8묶음을 모두 더하고 나서야 PSUM 버퍼에 저장합니다. 처음에 한 번 읽고 끝에 한 번 쓰니 오가는 횟수가 8분의 1입니다.'},
+   {f:1,c:T,t:'Decode: PQ-LUT 만들기',b:'im mac rf',w:'im-mac mac-rf',h:'이제 드래프트 모델(1B, PQ 2비트) 차례입니다. MAC 배열에 가중치 대신 Centroid를 올리고 토큰 하나를 곱합니다.',r:'"입력 × Centroid 256개" 결과가 RFLB에 쌓입니다. RFLB는 이 순간 256칸짜리 표 4개가 됩니다.'},
+   {f:1,c:T,t:'Decode: 번호로 찾아 더하기',b:'dram dm im rf ps',w:'dr-dm dm-im im-rf rf-ps ps-rf',h:'가중치 대신 번호(Code)만 읽어 옵니다. 번호는 MAC 배열을 거치지 않고 곧장 RFLB로 갑니다.',r:'SPMR이 표에서 여러 칸을 동시에 찾고 FP24 덧셈기가 더합니다. DRAM에서 읽는 양이 숫자당 2비트뿐이라, 병목이던 메모리 접근이 크게 줄어듭니다.'},
+   {f:1,c:T,t:'Decode: 긴 글이면 중요한 KV만',b:'rf sm sp',w:'rf-sm sm-sp sp-sm',h:'글이 길면 KV 캐시도 커집니다. 128배로 압축한 KV로 RFLB에서 대충 점수를 매기고, Top-k 장치가 상위 10%를 고릅니다.',r:'고른 10%만 원본으로 읽습니다(PQCache). 4~6단계를 되풀이해 드래프트 토큰 8개를 만듭니다.'},
+   {f:2,c:V,t:'검증: 토큰을 고정하고 곱하기',b:'dram dm im mac',w:'dr-dm dm-im im-mac',h:'타겟 모델(8B, MXINT8)이 드래프트 8개를 한꺼번에 채점합니다. 이번에는 토큰을 고정하고 가중치를 흘려보냅니다.',r:'가중치를 고정하면 토큰 8개는 금방 끝나 계산기가 놉니다. 반대로 하면 활용률이 1.9~2.4배가 됩니다.'},
+   {f:2,c:V,t:'검증: RFLB에서 Transpose',b:'mac rf sm sp',w:'mac-rf rf-sm sm-sp sp-sm',h:'결과를 RFLB에 가로로 쓰고 세로로 읽어 방향을 바로잡습니다.',r:'바로잡은 결과는 SIMD로 가서 Softmax와 Normalization을 거칩니다.'},
+   {f:2,c:V,t:'채점하고 다시 드래프트로',b:'sp rv',w:'',h:'타겟 모델의 답과 맞는 앞부분만 받아들이고, 처음 틀린 자리는 타겟 모델의 답으로 고칩니다.',r:'그 자리에서 4단계(드래프트 만들기)로 돌아갑니다. 최종 답은 언제나 MXINT8 타겟 모델이 정하므로 정확도가 유지됩니다. 비교를 어느 블록이 하는지는 논문에 없어 SIMD와 RISC-V로 표시했습니다.'}
   ];
-  var MT=['붙박이: 가중치','붙박이: 견본(센트로이드)','붙박이: 입력 토큰'],RT=['역할: 합계 메모장 (32칸 × 32)','역할: 답이 적힌 표 (256칸 × 4)','역할: 가로세로 바꾸는 판 (32칸 × 32)'],cur=0,tm=null,bt=[];
+  var MT=['Stationary: 가중치','Stationary: Centroid','Stationary: 입력 토큰'],RT=['역할: PSUM 누적 (32칸 × 32)','역할: PQ-LUT (256칸 × 4)','역할: Transpose (32칸 × 32)'],cur=0,tm=null,bt=[];
   S.forEach(function(s,i){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+s.t;b.addEventListener('click',function(){stop();show(i)});li.appendChild(b);$('s-list').appendChild(li);bt.push(b)});
   function show(i){cur=(i+S.length)%S.length;var s=S[cur],b=s.b.split(' '),w=s.w.split(' ');
     $('s-fig').style.setProperty('--c',s.c[0]);$('s-fig').style.setProperty('--c-soft',s.c[1]);
