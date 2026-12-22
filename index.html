@@ -91,19 +91,19 @@
   .bars .p{font-weight:700;border-radius:6px;padding:3px 0;margin-top:4px}
   .fp16{background:#7b2440;color:#fff} .fp8{background:#dd9fb1;color:#1f2328} .skip{background:#fff;color:#5b6470;box-shadow:inset 0 0 0 1px #c9c4b6}
   .verdict{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--target-soft);font-size:15px}
-  #arch .blk{fill:#fff;stroke:#8a8578;stroke-width:1.2} #arch .grp{fill:#f3f1ea;stroke:#8a8578}
-  #arch text{font-size:12.5px;fill:#1f2328;text-anchor:middle} #arch .gt{font-size:14.5px;font-weight:700}
-  #arch .wire{fill:none;stroke:#c3beb0;stroke-width:1.6}
-  #arch .on.blk{fill:var(--c-soft);stroke:var(--c);stroke-width:2.6}
-  #arch .on.wire{stroke:var(--c);stroke-width:4;stroke-dasharray:9 6;animation:flow .7s linear infinite}
+  :is(#arch,.chip) .blk{fill:#fff;stroke:#8a8578;stroke-width:1.2} :is(#arch,.chip) .grp{fill:#f3f1ea;stroke:#8a8578}
+  :is(#arch,.chip) text{font-size:12.5px;fill:#1f2328;text-anchor:middle} :is(#arch,.chip) .gt{font-size:14.5px;font-weight:700}
+  :is(#arch,.chip) .wire{fill:none;stroke:#c3beb0;stroke-width:1.6}
+  :is(#arch,.chip) .on.blk{fill:var(--c-soft);stroke:var(--c);stroke-width:2.6}
+  :is(#arch,.chip) .on.wire{stroke:var(--c);stroke-width:4;stroke-dasharray:9 6;animation:flow .7s linear infinite}
   @keyframes flow{to{stroke-dashoffset:-15}}
-  @media (prefers-reduced-motion:reduce){#arch .on.wire{animation:none}.bars .bar{transition:none}}
+  @media (prefers-reduced-motion:reduce){:is(#arch,.chip) .on.wire{animation:none}.bars .bar{transition:none}}
   .now{border-left:5px solid var(--c);background:var(--c-soft);border-radius:10px;padding:12px 16px;margin-top:12px;min-height:150px}
   .now h4{margin:0 0 4px} .now p{margin:4px 0;font-size:15px}
   .steplist{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0 0}
   .steplist li{margin:0}
   .steplist button{width:100%;height:100%;text-align:left;font:inherit;font-size:14px;line-height:1.45;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
-  .steplist button[aria-current=step]{border-color:var(--a);background:var(--a-soft);font-weight:700}
+  .steplist button[aria-current=step]{border-color:var(--c,var(--a));background:var(--c-soft,var(--a-soft));font-weight:700}
   @media (max-width:900px){.st{grid-template-columns:1fr;gap:6px}.steplist{grid-template-columns:1fr}}
   @media (max-width:900px){
     .layout{grid-template-columns:minmax(0,1fr)} section table{display:block;overflow-x:auto} .grid2>*,.grid3>*{min-width:0} nav{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}
@@ -112,6 +112,15 @@
     .flow .row{grid-template-columns:1fr} .flow .arrow{transform:rotate(90deg);height:24px}
   }
   @media print{nav{display:none}.layout{grid-template-columns:1fr}section{break-inside:avoid}}
+  .ffrow{display:flex;flex-wrap:wrap;align-items:center;gap:14px;font-size:16px}
+  .ffrow button{font:inherit;padding:10px 16px;border:1px solid #8a8578;border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}
+  .ffrow button:hover{background:#f1efe8}
+  .ffrow #ffc{margin-left:auto;background:var(--b);border-color:var(--b);color:#fff;font-weight:700}
+  .ffbox{border:2px solid var(--b);border-radius:9px;background:var(--b-soft);padding:8px 20px;text-align:center;font-weight:700;line-height:1.4}
+  .ffq{padding:10px 16px;border-radius:9px;background:#eceae3}.ffq.one{background:#f3c76f}
+  .rfwrap{display:grid;grid-template-columns:316px minmax(0,1fr);gap:20px;align-items:start}
+  .rfwrap .now{min-height:190px}
+  @media (max-width:900px){.rfwrap{grid-template-columns:minmax(0,1fr)}.rfwrap svg{max-width:316px}.ffrow #ffc{margin-left:0}}
 </style>
 </head>
 <body>
@@ -128,9 +137,11 @@
   <a class="sub" href="#a-arch">칩 구조와 데이터 흐름</a>
   <a class="sub" href="#a-res">측정 결과</a>
   <a href="#b">2. 논문 B: SPECTRA (VLSI'26)</a>
+  <a class="sub" href="#b-quant">SQ · MX · PQ 쉽게</a>
   <a class="sub" href="#b-prob">문제의식</a>
   <a class="sub" href="#b-apsd">APSD</a>
-  <a class="sub" href="#b-arch">칩 구조와 단계별 기법</a>
+  <a class="sub" href="#b-ff">플립플롭과 RFLB</a>
+  <a class="sub" href="#b-arch">칩 구조와 데이터 흐름</a>
   <a class="sub" href="#b-res">측정 결과</a>
   <a href="#cmp">3. 두 논문 비교</a>
   <a href="#gl">4. 용어집</a>
@@ -523,6 +534,70 @@
     <div class="kpi b"><div class="v">0</div><div class="l">정확도 손실 (MXINT8 기준)</div></div>
   </div>
 
+  <h3 id="b-quant">먼저 알아둘 것: 숫자를 줄여 적는 세 가지 방법 (SQ · MX · PQ)</h3>
+  <p>LLM이 느린 큰 이유는 가중치를 칩 밖 메모리에서 읽어 오는 시간입니다. 가중치를 <b>더 적은 비트로 적으면</b> 그만큼 덜 읽습니다. 이렇게 줄여 적는 일이 <b>양자화</b>이고, 줄이는 방식이 셋의 차이입니다.</p>
+  <table>
+    <tr><th>방법</th><th>한마디로</th><th>비유</th></tr>
+    <tr><td><b>SQ</b> 스칼라 양자화</td><td>숫자를 <b>하나씩</b> 가까운 눈금으로 반올림</td><td>키를 1cm 단위로 적기</td></tr>
+    <tr><td><b>MX</b> 마이크로스케일링</td><td>SQ를 하되, <b>작은 묶음마다</b> 눈금 크기를 따로 정함</td><td>개미는 mm 자, 건물은 m 자로 재기</td></tr>
+    <tr><td><b>PQ</b> 곱 양자화</td><td>숫자 <b>여러 개를 한 덩어리로</b> 보고, 비슷한 견본의 번호만 적음</td><td>색을 RGB 대신 물감 번호로 적기</td></tr>
+  </table>
+
+  <h4 id="b-sq">SQ: 숫자 하나하나를 눈금에 맞추기</h4>
+  <p>비트 수를 바꿔 보세요. 비트가 줄면 눈금이 듬성듬성해지고, 원래 값(파랑)이 멀리 있는 눈금(빨강)으로 끌려갑니다.</p>
+  <figure id="sq">
+    <div class="ctl" role="group" aria-label="비트 수"><button type="button" data-k="8">8비트</button><button type="button" data-k="4">4비트</button><button type="button" data-k="3">3비트</button><button type="button" data-k="2">2비트</button></div>
+    <div class="scroll"><svg class="wide" id="sqsvg" viewBox="0 0 880 150" role="img" aria-label="원래 가중치 8개가 눈금에 맞춰 반올림되는 그림"></svg></div>
+    <div class="verdict" id="sqv" style="background:var(--a-soft)" aria-live="polite"></div>
+    <figcaption>가중치 8개는 설명용입니다. 정수 하나와 눈금 간격(스케일)을 저장해 두고, 쓸 때 둘을 곱해 되돌립니다.</figcaption>
+  </figure>
+  <p>8비트는 거의 티가 안 나지만 3비트부터는 많이 틀어집니다. 논문에서 3비트(MXINT3)의 GSM8K 정확도가 0.858에서 <b>0.141로 무너진</b> 이유입니다.</p>
+
+  <h4 id="b-mx">MX: 묶음마다 알맞은 자를 쓰기</h4>
+  <p>SQ의 약점은 <b>큰 값 하나가 자를 정해 버린다</b>는 것입니다. 0.9에 맞춘 눈금으로는 0.012 같은 작은 값이 전부 0이 됩니다. MX는 작은 묶음마다 스케일을 하나씩 둡니다.</p>
+  <figure>
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 316" role="img" aria-label="스케일 하나로 양자화하면 작은 값이 모두 0이 되지만 묶음마다 스케일을 두면 살아남는 비교">
+      <g font-size="14" fill="#1f2328">
+        <text x="0" y="46" font-weight="700">원래 값</text><text x="0" y="132" font-weight="700">자 하나로 전부</text><text x="0" y="152" font-size="12.5" fill="#5b6470">4비트 정수</text><text x="0" y="238" font-weight="700" fill="#0f8a6a">MX: 묶음마다 자</text><text x="0" y="258" font-size="12.5" fill="#5b6470">4비트 정수</text>
+      </g>
+      <g font-family="Consolas,monospace" font-size="15" text-anchor="middle" fill="#1f2328">
+        <g fill="#e8eefc" stroke="#2f5fd0"><rect x="150" y="24" width="320" height="36" rx="6"/><rect x="510" y="24" width="320" height="36" rx="6"/></g>
+        <text x="190" y="47">0.9</text><text x="270" y="47">−0.5</text><text x="350" y="47">0.3</text><text x="430" y="47">0.7</text><text x="550" y="47">0.012</text><text x="630" y="47">−0.020</text><text x="710" y="47">0.007</text><text x="790" y="47">0.016</text>
+        <g fill="#f3f1ea" stroke="#8a8578"><rect x="150" y="112" width="320" height="36" rx="6"/></g><rect x="510" y="112" width="320" height="36" rx="6" fill="#fdecea" stroke="#c0392b"/>
+        <text x="190" y="135">7</text><text x="270" y="135">−4</text><text x="350" y="135">2</text><text x="430" y="135">6</text><g fill="#c0392b" font-weight="700"><text x="550" y="135">0</text><text x="630" y="135">0</text><text x="710" y="135">0</text><text x="790" y="135">0</text></g>
+        <g fill="#e3f4ee" stroke="#0f8a6a"><rect x="150" y="218" width="320" height="36" rx="6"/><rect x="510" y="218" width="320" height="36" rx="6"/></g>
+        <text x="190" y="241">7</text><text x="270" y="241">−4</text><text x="350" y="241">2</text><text x="430" y="241">6</text><text x="550" y="241">3</text><text x="630" y="241">−5</text><text x="710" y="241">2</text><text x="790" y="241">4</text>
+      </g>
+      <g font-size="13.5" text-anchor="middle"><text x="490" y="170" fill="#5b6470">공유 스케일 1개: × 0.125</text><text x="670" y="102" fill="#c0392b" font-weight="700">작은 값이 전부 사라짐</text><text x="310" y="277" fill="#0f8a6a" font-weight="700">이 묶음의 스케일 × 2⁻³ (0.125)</text><text x="670" y="277" fill="#0f8a6a" font-weight="700">이 묶음의 스케일 × 2⁻⁸ (0.0039)</text><text x="670" y="302" fill="#1f2328">되돌리면 0.0117, −0.0195, 0.0078, 0.0156 → 살아남음</text></g>
+    </svg></div>
+    <figcaption>이해하기 쉽게 4개씩 묶고 4비트로 그렸습니다. MX 표준은 32개가 스케일 하나를 나눠 쓰고, MXINT8은 각 값이 8비트 정수입니다. 그래서 숫자 하나당 약 8.25비트입니다. 논문에는 묶음 크기가 따로 적혀 있지 않습니다.</figcaption>
+  </figure>
+  <div class="callout info"><b>논문 A와 연결하면</b>: FP는 숫자마다 지수가 있어서 더할 때마다 자리를 맞춰야 했습니다. MX는 <b>묶음 전체가 지수(스케일) 하나를 공유</b>하니, 묶음 안에서는 정수끼리 곱하고 더하면 됩니다. 스케일은 묶음 계산이 끝난 뒤 <b>한 번만</b> 곱합니다. SPECTRA의 MAC 배열이 정수로 계산하고 뒤에서 FP로 바꾸는 이유입니다.</div>
+
+  <h4 id="b-pq">PQ: 덩어리째 견본 번호로 바꾸기</h4>
+  <p>가중치 두 개를 한 쌍으로 보면 평면 위의 점 하나가 됩니다. 아래 두 그림은 <b>똑같이 숫자당 2비트</b>(쌍마다 16가지 중 하나)를 씁니다.</p>
+  <figure>
+    <div class="scroll"><svg class="wide" id="pqsvg" viewBox="0 0 880 340" role="img" aria-label="같은 2비트에서 SQ는 격자에, PQ는 데이터가 모인 곳에 견본점을 둔 비교"></svg></div>
+    <figcaption id="pqcap"></figcaption>
+  </figure>
+  <p>SQ의 견본은 <b>바둑판에 고정</b>되어 있어 아무도 없는 곳에도 자리를 낭비합니다. PQ의 견본(센트로이드)은 <b>실제 값이 모인 곳에 놓입니다.</b> 견본 모음이 <b>코드북</b>, 견본 번호가 <b>코드</b>입니다. 메모리에는 번호만 저장합니다.</p>
+  <table>
+    <tr><th>가중치 8개를 적을 때</th><th class="num">비트</th><th>숫자당</th></tr>
+    <tr><td>FP16</td><td class="num">8 × 16 = 128</td><td>16비트</td></tr>
+    <tr><td>MXINT8</td><td class="num">8 × 8 = 64 (+스케일)</td><td>약 8비트</td></tr>
+    <tr><td>SPECTRA의 PQ (AQLM 2×8gs8)</td><td class="num">번호 2개 × 8 = <b>16</b></td><td><b>2비트</b></td></tr>
+  </table>
+  <p>AQLM은 견본 256개짜리 코드북을 <b>두 권</b> 써서, 두 견본을 더한 값으로 8개짜리 덩어리를 흉내 냅니다. 견본 256개 중 하나를 고르는 번호가 8비트입니다.</p>
+
+  <h4>PQ의 보너스: 곱셈 대신 표에서 찾기</h4>
+  <p>입력과 견본의 곱을 <b>미리 한 번만</b> 계산해 표로 만들면, 나머지는 번호로 찾으면 끝입니다. 출력 줄을 눌러 보세요.</p>
+  <figure id="lut">
+    <div class="scroll"><svg class="wide" id="lutsvg" viewBox="0 0 880 262" role="img" aria-label="입력과 견본 네 개를 곱해 표를 만들고 번호로 결과를 찾는 과정"></svg></div>
+    <div class="ctl" id="lutctl" role="group" aria-label="출력 줄 고르기" style="margin-top:10px"></div>
+    <div class="verdict" id="lutv" style="background:var(--b-soft)" aria-live="polite"></div>
+    <figcaption>견본이 4개뿐인 축소판입니다. 실제로는 이 표가 256칸이고, 출력 줄은 수천 개라 같은 표를 수천 번 찾아 씁니다. 이 표가 <b>PQ-LUT</b>입니다. 그래서 새 문제는 "표를 <b>얼마나 많이, 동시에</b> 찾을 수 있나"가 되고, 뒤에 나올 RFLB와 SPMR이 이걸 풉니다.</figcaption>
+  </figure>
+
   <h3 id="b-prob">문제의식</h3>
   <ul>
     <li>생성 지연의 대부분은 디코딩입니다. AWQ 사례에서 프리필은 <b>3.1%</b>, 디코딩이 <b>96.9%</b>입니다.</li>
@@ -551,42 +626,127 @@
     <code>Gain = (1 + R·N)·$(Target) / (N·$(Draft) + $(Target))</code><br>
     초안을 너무 싸게 만들면 수락률이 떨어지고, 너무 비싸게 만들면 이득이 줄어 <b>최적의 초안 비용</b>이 존재합니다.</div>
 
-  <h3 id="b-arch">칩 구조: 단계별로 변신하는 하나의 하드웨어</h3>
-  <p>RISC-V, DMA, FP→MX 변환기, 입력 메모리(264kB), <b>32×32 MXINT8 MAC 배열(128 PE)</b>, <b>RFLB(재구성 가능 플립플롭 로컬 버퍼)</b>, PSUM 버퍼(192kB), SIMD 파이프라인(+Top-k, 128kB)으로 구성됩니다.</p>
+  <h3 id="b-ff">플립플롭에서 RFLB까지: 한 층씩 올라가기</h3>
+  <p>RFLB(Reconfigurable Flip-Flop Local Buffer)는 풀어 쓰면 <b>"쓰임새를 바꿀 수 있는, 플립플롭으로 만든, 계산기 바로 옆 메모장"</b>입니다. 플립플롭 하나부터 쌓아 올려 보겠습니다.</p>
+
+  <h4>1층. 플립플롭은 1비트 사진기</h4>
+  <p>플립플롭은 <b>클럭이 "찰칵" 하는 순간의 입력</b>을 찍어서 다음 "찰칵"까지 들고 있습니다. 입력을 바꾼 뒤, 클럭을 누르기 전과 후를 비교해 보세요.</p>
+  <figure id="ffdemo">
+    <div class="ffrow"><button type="button" id="ffd">입력 D = <b>0</b></button><span aria-hidden="true">→</span><div class="ffbox">플립플롭<br><span class="small">기억 중</span></div><span aria-hidden="true">→</span><div class="ffq" id="ffq">출력 Q = <b>0</b></div><button type="button" id="ffc">클럭 찰칵</button></div>
+    <figcaption id="ffm" aria-live="polite">입력 버튼을 눌러 1로 바꿔 보세요. 출력은 아직 그대로입니다.</figcaption>
+  </figure>
+
+  <h4>2층. 나란히 놓으면 숫자 한 칸, 쌓으면 메모장</h4>
+  <p>플립플롭 24개를 나란히 놓으면 24비트 숫자(FP24) 하나를 기억하는 <b>레지스터</b>, 즉 메모장 한 칸이 됩니다. 이런 칸을 잔뜩 모은 것이 RFLB입니다.</p>
+
+  <h4>3층. 그런데 SRAM이 있는데 왜 굳이 플립플롭?</h4>
+  <figure>
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 262" role="img" aria-label="SRAM은 창구 하나로 한 줄씩 꺼내는 창고, 플립플롭은 모든 칸이 바로 보이는 책상 위 메모지라는 비교">
+      <defs><marker id="arB" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#0f8a6a"/></marker><marker id="arK" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#5b6470"/></marker></defs>
+      <text x="0" y="20" font-size="15" font-weight="700" fill="#1f2328">SRAM = 창고</text><text x="460" y="20" font-size="15" font-weight="700" fill="#0f8a6a">플립플롭 = 책상 위 메모지</text>
+      <g fill="#f3f1ea" stroke="#8a8578"><rect x="0" y="36" width="250" height="22"/><rect x="0" y="60" width="250" height="22"/><rect x="0" y="108" width="250" height="22"/><rect x="0" y="132" width="250" height="22"/><rect x="0" y="156" width="250" height="22"/></g><rect x="0" y="84" width="250" height="22" fill="#5b6470"/><text x="125" y="100" text-anchor="middle" font-size="12.5" fill="#fff">한 번에 이 한 줄만</text>
+      <path d="M250,95 H330" stroke="#5b6470" stroke-width="2.5" marker-end="url(#arK)"/><rect x="334" y="74" width="62" height="42" rx="6" fill="#fff" stroke="#5b6470"/><text x="365" y="100" text-anchor="middle" font-size="13.5">창구 1개</text>
+      <g fill="#e3f4ee" stroke="#0f8a6a"><rect x="460" y="40" width="62" height="38" rx="4"/><rect x="530" y="40" width="62" height="38" rx="4"/><rect x="600" y="40" width="62" height="38" rx="4"/><rect x="460" y="88" width="62" height="38" rx="4"/><rect x="530" y="88" width="62" height="38" rx="4"/><rect x="600" y="88" width="62" height="38" rx="4"/><rect x="460" y="136" width="62" height="38" rx="4"/><rect x="530" y="136" width="62" height="38" rx="4"/><rect x="600" y="136" width="62" height="38" rx="4"/></g>
+      <g fill="#0f8a6a"><rect x="530" y="40" width="62" height="38" rx="4"/><rect x="460" y="88" width="62" height="38" rx="4"/><rect x="600" y="136" width="62" height="38" rx="4"/></g>
+      <g fill="none" stroke="#0f8a6a" stroke-width="2.5"><path d="M592,50 H740" marker-end="url(#arB)"/><path d="M491,126 V131 H680 V100 H740" marker-end="url(#arB)"/><path d="M662,155 H740" marker-end="url(#arB)"/></g><text x="750" y="105" font-size="13.5" fill="#1f2328">여러 칸을 동시에</text>
+      <g font-size="13.5" fill="#1f2328"><text x="0" y="208">좋은 점: 칸이 작아 많이 담음</text><text x="0" y="230">아쉬운 점: 한 줄씩, 정해진 방향으로만</text><text x="460" y="208">좋은 점: 아무 칸이나, 여러 칸을, 어느 방향으로든</text><text x="460" y="230">아쉬운 점: 칸이 크고, 클럭이 뛸 때마다 전기를 씀</text></g>
+    </svg></div>
+    <figcaption>창구를 여러 개 둔 SRAM도 있지만 그만큼 커집니다. 그래서 칩은 둘을 섞습니다. 많이 담는 곳(입력 메모리 264kB, PSUM 버퍼 192kB, SIMD 메모리 128kB)은 창고형 메모리로, 계산기 바로 옆의 작은 메모장은 플립플롭으로 만듭니다.</figcaption>
+  </figure>
+
+  <h4>4층. "재구성 가능"의 뜻: 칸은 그대로, 읽는 방법만 바꾸기</h4>
+  <p>모든 칸이 전선으로 바로 연결되어 있으니, <b>어느 칸을 고를지 정하는 스위치(MUX)</b>만 바꾸면 같은 메모장이 전혀 다른 물건이 됩니다. 단계별 역할을 눌러 보세요.</p>
+  <figure id="rf" style="--c:#2f5fd0;--c-soft:#e8eefc">
+    <div class="ctl" role="group" aria-label="단계별 역할"><button type="button" data-k="0">프리필: 합계 메모장</button><button type="button" data-k="1">디코드: 답이 적힌 표</button><button type="button" data-k="2">검증: 가로세로 바꾸는 판</button></div>
+    <div class="rfwrap"><svg id="rfsvg" viewBox="0 0 316 316" role="img" aria-label="RFLB 칸의 움직임"></svg>
+      <div><div class="now" id="rfnow" aria-live="polite" style="margin-top:0"></div><div class="ctl" style="margin:12px 0 0"><button type="button" id="rfnext">다음 동작</button><button type="button" id="rfplay" aria-pressed="false">재생</button></div></div></div>
+    <figcaption>64칸으로 줄여 그렸습니다. <b>[해석]</b> 논문 그림 3에서 실제 칸 수를 세면 프리필은 32칸 × 32, 디코드는 256칸 × 4, 검증은 32칸 × 32로 <b>모두 1,024칸</b>입니다. 같은 칸을 돌려쓰기 때문에, 단계별 전환에 드는 추가 면적이 약 3.4%에 그칩니다.</figcaption>
+  </figure>
+
+  <h4>5층. 전기 먹는 약점은 "클럭 게이팅"으로 막기</h4>
+  <p>플립플롭은 새로 적을 게 없어도 클럭이 뛸 때마다 전기를 씁니다. 그래서 <b>지금 적을 칸에만 클럭을 보냅니다.</b></p>
+  <figure>
+    <div class="scroll"><svg class="wide" id="cgsvg" viewBox="0 0 880 176" role="img" aria-label="클럭 게이팅 전에는 32칸 모두 클럭을 받고, 계단식 게이팅 후에는 한 칸만 받는 비교"></svg></div>
+    <figcaption>"계단식(cascaded)"은 먼저 절반(16칸)을 통째로 끄고, 남은 절반에서 다시 한 칸만 켠다는 뜻입니다. 여기에 안 쓰는 칸의 입력까지 막아(입력 게이팅) <b>86%를 줄입니다.</b> <b>[주의]</b> 본문은 "RFLB 내부 전력 86% 감소"라고 쓰지만, 그림 5에서는 PSUM 버퍼의 접근 에너지를 기준으로 86%를 표시합니다.</figcaption>
+  </figure>
+
+  <h3 id="b-arch">칩 구조와 데이터 흐름: 한 칩이 세 번 변신한다</h3>
+  <p>재생을 누르거나 단계를 고르세요. <b style="color:var(--a)">파랑</b>은 프리필, <b style="color:var(--draft)">청록</b>은 초안 만들기(디코드), <b style="color:var(--target)">자주</b>는 검증입니다. <b>MAC 배열에 무엇을 붙박아 두는지, RFLB가 무슨 역할인지</b>가 단계마다 바뀌는 것을 보면 됩니다.</p>
+  <figure id="s-fig" style="--c:#2f5fd0;--c-soft:#e8eefc">
+    <div class="ctl"><button type="button" id="s-prev">이전</button><button type="button" id="s-play" aria-pressed="false">재생</button><button type="button" id="s-next">다음</button></div>
+    <div class="scroll"><svg id="s-arch" class="wide chip" viewBox="0 0 960 470" role="img" aria-label="SPECTRA 칩 구조도. 입력 메모리, MAC 배열, RFLB, PSUM 버퍼, SIMD와 그 사이 데이터 길">
+      <rect x="130" y="8" width="822" height="454" rx="14" fill="#fff" stroke="#5b6470" stroke-width="1.6"/>
+      <rect class="grp" x="582" y="22" width="356" height="426" rx="10"/><text class="gt" x="760" y="44">단계마다 변신하는 부분</text>
+      <g>
+        <path class="wire" data-w="dr-dm" d="M112,150 H150"/><path class="wire" data-w="dm-im" d="M280,150 H350"/><path class="wire" data-w="fx-im" d="M280,222 H350"/>
+        <path class="wire" data-w="im-mac" d="M500,110 H600"/><path class="wire" data-w="im-rf" d="M500,236 H600"/><path class="wire" data-w="mac-rf" d="M760,176 V206"/>
+        <path class="wire" data-w="rf-ps" d="M720,340 V372"/><path class="wire" data-w="ps-rf" d="M800,372 V340"/>
+        <path class="wire" data-w="rf-sm" d="M600,300 H540 V340 H500"/><path class="wire" data-w="sm-sp" d="M350,350 H280"/><path class="wire" data-w="sp-sm" d="M280,390 H350"/>
+      </g>
+      <rect class="blk" data-b="dram" x="8" y="104" width="104" height="92" rx="8"/><text x="60" y="146" font-weight="700">DRAM</text><text x="60" y="165">칩 바깥</text>
+      <rect class="blk" data-b="rv" x="150" y="40" width="130" height="50" rx="7"/><text x="215" y="62">RISC-V</text><text x="215" y="79">전체 지휘</text>
+      <rect class="blk" data-b="dm" x="150" y="122" width="130" height="54" rx="7"/><text x="215" y="145">DMA</text><text x="215" y="163">데이터 운반</text>
+      <rect class="blk" data-b="fx" x="150" y="198" width="130" height="50" rx="7"/><text x="215" y="219">FP2MX</text><text x="215" y="237">FP를 MX로 변환</text>
+      <rect class="blk" data-b="sp" x="150" y="320" width="130" height="100" rx="7"/><text x="215" y="358">SIMD + Top-k</text><text x="215" y="376">Softmax, 정규화,</text><text x="215" y="393">상위 k개 고르기</text>
+      <rect class="blk" data-b="im" x="350" y="58" width="150" height="206" rx="7"/><text x="425" y="152" font-weight="700">입력 메모리</text><text x="425" y="171">264KB</text>
+      <rect class="blk" data-b="sm" x="350" y="320" width="150" height="100" rx="7"/><text x="425" y="366" font-weight="700">SIMD 메모리</text><text x="425" y="385">128KB</text>
+      <rect class="blk" data-b="mac" x="600" y="58" width="320" height="118" rx="7"/><text x="760" y="80" font-weight="700">MXINT8 MAC 배열 32×32</text><g id="s-mac"></g><text x="760" y="166" id="s-mact" font-weight="700"></text>
+      <rect class="blk" data-b="rf" x="600" y="206" width="320" height="134" rx="7"/><text x="760" y="228" font-weight="700">RFLB + FP24 덧셈기</text><g id="s-rf"></g><text x="760" y="330" id="s-rft" font-weight="700"></text>
+      <rect class="blk" data-b="ps" x="600" y="372" width="320" height="58" rx="7"/><text x="760" y="397" font-weight="700">PSUM 버퍼</text><text x="760" y="416">192KB, 중간 합계 보관</text>
+    </svg></div>
+    <div class="now" id="s-now" aria-live="polite"></div>
+    <ol class="steplist" id="s-list"></ol>
+    <figcaption>블록과 용량은 논문 그림 3을 다시 그린 것입니다. <b>[해석]</b> 왼쪽의 DRAM·DMA·FP2MX가 입력 메모리로 이어지는 길은 논문 그림에 선이 없어 역할을 보고 이었습니다.</figcaption>
+  </figure>
+
+  <h4>"붙박이(stationary)"가 뭔가요?</h4>
+  <p>곱셈에는 가중치와 입력, 두 재료가 필요합니다. <b>하나는 계산기에 붙박아 두고 다른 하나만 흘려보내면</b> 데이터를 덜 옮깁니다. 여러 번 다시 쓸 재료를 붙박는 것이 이득입니다.</p>
+  <table>
+    <tr><th>단계</th><th>붙박이</th><th>흘려보내는 것</th><th>왜?</th></tr>
+    <tr><td>프리필</td><td><b>가중치</b> (WS)</td><td>토큰 32개</td><td>토큰이 많아 같은 가중치를 계속 다시 씀</td></tr>
+    <tr><td>디코드</td><td><b>센트로이드</b> (견본)</td><td>토큰 1개</td><td>견본은 256개뿐이라 배열에 올려 둘 수 있음</td></tr>
+    <tr><td>검증</td><td><b>입력 토큰</b> (IS)</td><td>가중치</td><td>토큰이 8~32개뿐이라 가중치를 붙박으면 금방 할 일이 끊김</td></tr>
+  </table>
+
+  <h4>단계별 기법과 효과</h4>
   <div class="grid3">
     <div class="card b"><h4>프리필 · BC-WS</h4>
       <ul>
-        <li>미리 계산한 입력 LUT + 가중치 고정 → 활성 경로 하나, <b>전력 −17%</b></li>
-        <li>32토큰을 같은 가중치로 처리, RFLB에 누산하고 <b>8번마다 한 번</b>만 PSUM 쓰기 → 접근 <b>8배↓</b>, 전력 9~21%↓</li>
-        <li>계단식 클럭·입력 게이팅 → 버퍼 전력 <b>−86%</b></li>
-        <li>프리필 시스템 에너지 <b>−24%</b></li>
+        <li>합계를 RFLB에 모았다가 <b>8번에 한 번만</b> PSUM 버퍼에 저장 → 접근 <b>8배↓</b></li>
+        <li>비슷한 토큰을 이어서 처리해 회로가 덜 바뀜 → 전력 <b>9~21%↓</b></li>
+        <li>입력 4개의 합 16가지를 미리 계산해 골라 씀(입력 LUT) → 전력 <b>17%↓</b></li>
+        <li>프리필 전체 에너지 <b>24%↓</b></li>
       </ul></div>
-    <div class="card b"><h4>디코드 · 코드북 고정 + SPMR</h4>
+    <div class="card b"><h4>디코드 · PQ-LUT + SPMR</h4>
       <ul>
-        <li>RFLB가 <b>PQ-LUT</b>로 변신. MAC 배열이 가중치 대신 센트로이드를 붙잡고 LUT 생성</li>
-        <li>AQLM(256-centroid 코드북 2개), PQCache(64-centroid, 상위 10% KV) 지원</li>
-        <li><b>SPMR</b>: 256엔트리를 64엔트리 뱅크 4개 × 8포트로 나누고 프리픽스 디코더 공유</li>
-        <li>실제 처리량 AQLM <b>8.6×</b>, PQCache <b>13.3×</b>, 같은 처리량에 면적 <b>1.7배↓</b></li>
+        <li>RFLB가 256칸짜리 표 <b>4개</b>로 변신, 한 번에 입력 16채널 처리</li>
+        <li>SPMR로 여러 번호를 동시에 조회 → 처리량 AQLM <b>8.6배</b>, PQCache <b>13.3배</b></li>
+        <li>MXINT8 MAC 배열로 할 때보다 에너지 <b>5.9배</b>, 처리량 <b>7.7배</b> 개선(AQLM)</li>
       </ul></div>
-    <div class="card b"><h4>검증 · 입력 고정 + 전치</h4>
+    <div class="card b"><h4>검증 · IS + 전치</h4>
       <ul>
-        <li>검증 토큰이 적으면(8~32개) WS는 MAC 배열을 못 채움</li>
-        <li>RFLB의 양방향 원-핫 읽기로 <b>전치를 추가 비용 없이</b> 지원 → IS 사용</li>
+        <li>입력을 붙박으면 결과가 가로세로 뒤집힌 순서로 나옴</li>
+        <li>RFLB가 가로로 받고 세로로 내보내 추가 비용 없이 해결</li>
         <li>활용률 <b>1.9 / 2.0 / 2.4배</b> (토큰 8/16/32)</li>
-        <li>Softmax·RMSNorm·어텐션 데이터 배치도 지원</li>
+        <li>Softmax·RMSNorm·어텐션에도 같은 기능을 씀</li>
       </ul></div>
   </div>
 
-  <h4>PQ(Product Quantization)를 쉽게</h4>
-  <p>가중치를 짧은 조각으로 나눈 뒤, 각 조각을 "대표 벡터 목록(코드북)"에서 가장 비슷한 것의 <b>번호</b>로만 저장합니다. 평균 비트수 ≈ log₂(대표 벡터 수) ÷ 조각 길이. 계산할 때는 가중치를 복원하지 않고, <b>"입력 × 각 대표 벡터" 결과표(PQ-LUT)</b>를 한 번 만든 뒤 번호로 찾아 더하기만 합니다. 메모리에서 읽는 양이 크게 줄어드는 대신, 이 결과표를 <b>여러 포트로 동시에 빨리 읽는 것</b>이 새 병목이 되고, SPMR이 이걸 해결합니다.</p>
-
-  <h4>SPMR의 충돌 처리</h4>
-  <ul>
-    <li><b>C1 뱅크 간 충돌</b>: 여러 포트가 같은 뱅크에 접근</li>
-    <li><b>C2 뱅크 내 충돌</b>: 공유 프리픽스에서 주소가 겹침</li>
-    <li>충돌 시 하나만 진행하고 나머지는 대기하며, 매 사이클 우선순위를 번갈아 주는 중재기로 기아를 막습니다. 이론 최대 32배 중 실제로 8.6~13.3배를 얻습니다.</li>
-    <li>MXINT8 MAC 배열 대비 AQLM GEMV 에너지 <b>5.9배</b>, 처리량 <b>7.7배</b> 개선.</li>
-  </ul>
+  <h4 id="b-spmr">SPMR: 표를 동시에 여러 번 찾기</h4>
+  <p>256칸 표에서 한 칸을 고르려면 커다란 선택 스위치(256→1 MUX)가 필요합니다. 동시에 32칸을 찾겠다고 이 스위치를 32개 복사하면 칩이 너무 커집니다. SPMR은 <b>표를 나누고, 스위치의 앞부분을 같이 씁니다.</b></p>
+  <figure>
+    <div class="scroll"><svg class="wide" viewBox="0 0 880 300" role="img" aria-label="256칸 표를 64칸 서랍장 네 개로 나누고 서랍 단위로 앞 단계를 공유하는 그림">
+      <text x="0" y="20" font-size="14.5" font-weight="700" fill="#1f2328">① 256칸을 서랍장(뱅크) 4개로 나눔</text>
+      <g text-anchor="middle" font-size="13.5"><g stroke="#8a8578"><rect x="0" y="36" width="205" height="38" rx="6" fill="#f6d5b8"/><rect x="225" y="36" width="205" height="38" rx="6" fill="#fbe8a6"/><rect x="445" y="36" width="205" height="38" rx="6" fill="#cfe5c0"/><rect x="665" y="36" width="205" height="38" rx="6" fill="#c5dbf2"/></g>
+      <g fill="#1f2328"><text x="102" y="60">0~63번</text><text x="327" y="60">64~127번</text><text x="547" y="60">128~191번</text><text x="767" y="60">192~255번</text></g></g>
+      <text x="0" y="98" font-size="13.5" fill="#5b6470">번호 49, 66, 180, 221은 서로 다른 서랍장이라 한꺼번에 꺼낼 수 있습니다.</text>
+      <text x="0" y="136" font-size="14.5" font-weight="700" fill="#1f2328">② 서랍장 하나(64칸)를 8칸짜리 서랍 8개로 보고, 서랍마다 앞 단계 스위치를 공유</text>
+      <g id="s-dr"></g>
+      <g font-size="13.5" fill="#1f2328"><text x="560" y="172"><tspan font-weight="700" fill="#0f8a6a">180, 188</tspan>: 다른 서랍 → 동시에 OK</text><text x="560" y="198"><tspan font-weight="700" fill="#0f8a6a">221, 221</tspan>: 같은 칸 → 동시에 OK</text><text x="560" y="224"><tspan font-weight="700" fill="#c0392b">66, 71</tspan>: 같은 서랍의 다른 칸 → 충돌</text><text x="560" y="250" fill="#5b6470">하나가 먼저 나가고 하나는 기다립니다.</text></g>
+    </svg></div>
+    <figcaption>번호는 논문 그림 6의 예입니다. <b>[해석]</b> "같은 서랍의 다른 칸이면 충돌"이라는 설명은 그 예의 결과를 풀어 본 것입니다. 충돌은 두 종류로, 여러 포트가 같은 뱅크에 몰리는 <b>뱅크 간 충돌(C1)</b>과 공유하는 앞부분이 겹치는 <b>뱅크 내 충돌(C2)</b>입니다. 양보하는 쪽을 매 사이클 바꿔서 한쪽만 계속 기다리지 않게 합니다.</figcaption>
+  </figure>
+  <p>이론 최대는 32배지만 충돌 때문에 실제로는 <b>8.6~13.3배</b>입니다. 스위치를 복사하는 방식과 같은 속도를 <b>1.7배 작은 면적</b>으로 냅니다.</p>
 
   <h4>긴 문맥: PQCache로 KV 캐시 절약</h4>
   <p>128배 압축한 KV 캐시로 RFLB에서 유사도를 계산하고 top-k로 <b>중요 KV 10%만</b> 읽습니다. 4배치, 12,248토큰에서 KV 캐시 에너지 <b>12.7배</b>, 지연 <b>9.1배</b> 감소 → 시스템 전체 에너지 <b>23%</b>, 지연 <b>24%</b> 감소.</p>
@@ -810,6 +970,153 @@
     for(var c=0;c<6;c++)cell(g,92+c*32,38+r*30,29,26,dup?(r===1?'#e0a83a':'#f3d08c'):'#dff1f3','#c3beb0');
     for(var k=0;k<4;k++)cell(g,606+k*32,38+r*30,29,26,dup?(k===2&&r===1?'#7b2440':'#f7e0b5'):'#f3f1ea','#c3beb0')});
   for(var r=0;r<6;r++)for(var c=0;c<4;c++)cell(g,366+c*32,30+r*27,29,24,c===2?'#a03d5c':'#f7e6eb','#c3beb0');
+})();
+</script>
+<script>
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function $(i){return document.getElementById(i)}
+  function el(p,n,a,t){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.appendChild(e);return e}
+  function clear(p){while(p.firstChild)p.removeChild(p.firstChild)}
+  function pressed(list,b){list.forEach(function(x){x.setAttribute('aria-pressed',x===b)})}
+  function all(s){return [].slice.call(document.querySelectorAll(s))}
+
+  /* SQ */
+  var W=[0.82,-0.31,0.45,-0.97,0.10,0.63,-0.55,0.28];
+  function X(v){return 440+v*400}
+  var sb=all('#sq .ctl button');
+  function sq(b){
+    var g=$('sqsvg'),L=Math.pow(2,b-1)-1,s=0.97/L,err=0,q=[];clear(g);
+    el(g,'text',{x:878,y:24,'text-anchor':'end','font-size':13,fill:'#2f5fd0','font-weight':700},'원래 값');
+    el(g,'text',{x:878,y:142,'text-anchor':'end','font-size':13,fill:'#c0392b','font-weight':700},'눈금에 맞춘 값');
+    el(g,'line',{x1:X(-1),x2:X(1),y1:110,y2:110,stroke:'#5b6470'});
+    for(var i=-L;i<=L;i++)el(g,'line',{x1:X(i*s),x2:X(i*s),y1:b===8?105:98,y2:b===8?115:122,stroke:'#8a8578','stroke-width':b===8?0.7:1.5});
+    W.forEach(function(w){var k=Math.round(w/s),r=k*s;q.push(k);err+=Math.abs(w-r);
+      el(g,'line',{x1:X(w),y1:44,x2:X(r),y2:104,stroke:'#c3beb0','stroke-width':1.5});
+      el(g,'circle',{cx:X(w),cy:38,r:6,fill:'#2f5fd0'});el(g,'text',{x:X(w),y:24,'text-anchor':'middle','font-size':12,fill:'#1f2328'},w.toFixed(2));
+      el(g,'circle',{cx:X(r),cy:110,r:6,fill:'#c0392b'})});
+    $('sqv').innerHTML='저장하는 정수: <b>'+q.join(', ').replace(/-/g,'−')+'</b><br>눈금 '+(2*L+1)+'개, 저장량 8개 × '+b+'비트 = <b>'+8*b+'비트</b>, 평균 오차 <b>'+(err/8).toFixed(3)+'</b>';
+  }
+  sb.forEach(function(b){b.addEventListener('click',function(){pressed(sb,b);sq(+b.dataset.k)})});pressed(sb,sb[2]);sq(3);
+
+  /* SQ 격자와 PQ 견본 */
+  (function(){
+    var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
+    var C=[[-0.72,-0.6],[-0.3,-0.22],[0.1,0.18],[0.42,0.5],[0.78,0.72],[-0.55,0.5]],P=[];
+    for(var i=0;i<96;i++){var c=C[i%6];P.push([c[0]+(rnd()+rnd()-1)*0.17,c[1]+(rnd()+rnd()-1)*0.17])}
+    var G=[],v=[-0.75,-0.25,0.25,0.75];v.forEach(function(a){v.forEach(function(b){G.push([a,b])})});
+    var K=[];for(i=0;i<16;i++)K.push(P[i].slice());
+    function near(p,S){var b=0,d=9;S.forEach(function(s,j){var e=Math.hypot(p[0]-s[0],p[1]-s[1]);if(e<d){d=e;b=j}});return [b,d]}
+    for(var t=0;t<30;t++){var A=K.map(function(){return [0,0,0]});P.forEach(function(p){var a=A[near(p,K)[0]];a[0]+=p[0];a[1]+=p[1];a[2]++});K=K.map(function(k,j){return A[j][2]?[A[j][0]/A[j][2],A[j][1]/A[j][2]]:k})}
+    var g=$('pqsvg'),E=[];
+    [[G,70,'SQ: 견본 16개가 바둑판에 고정','#c0392b'],[K,510,'PQ: 견본 16개가 값이 모인 곳에','#0f8a6a']].forEach(function(o){
+      var x0=o[1],S=o[0],sum=0,sx=function(a){return x0+150+a*145},sy=function(a){return 180-a*140};
+      el(g,'text',{x:x0+150,y:18,'text-anchor':'middle','font-size':15,'font-weight':700,fill:o[3]},o[2]);
+      el(g,'rect',{x:x0,y:32,width:300,height:292,rx:8,fill:'#fff',stroke:'#c3beb0'});
+      P.forEach(function(p){var n=near(p,S);sum+=n[1];el(g,'line',{x1:sx(p[0]),y1:sy(p[1]),x2:sx(S[n[0]][0]),y2:sy(S[n[0]][1]),stroke:o[3],'stroke-opacity':0.35})});
+      P.forEach(function(p){el(g,'circle',{cx:sx(p[0]),cy:sy(p[1]),r:3,fill:'#2f5fd0'})});
+      S.forEach(function(s){el(g,'rect',{x:sx(s[0])-5,y:sy(s[1])-5,width:10,height:10,fill:o[3],transform:'rotate(45 '+sx(s[0])+' '+sy(s[1])+')'})});
+      E.push(sum/P.length)});
+    $('pqcap').innerHTML='파란 점은 가중치 쌍, 마름모는 견본입니다. 선이 짧을수록 원래 값에 가깝습니다. 이 예시의 평균 오차는 SQ <b>'+E[0].toFixed(3)+'</b>, PQ <b>'+E[1].toFixed(3)+'</b>입니다(설명용 데이터).';
+  })();
+
+  /* PQ 표 찾기 */
+  (function(){
+    var x=[3,1],C=[[1,0],[0,2],[-1,1],[2,2]],T=C.map(function(c){return c[0]*x[0]+c[1]*x[1]}),R=[3,0,2,3,1,0],g=$('lutsvg'),sel=0;
+    function m(v){return String(v).replace('-','−')}
+    function draw(){
+      clear(g);var k=R[sel];
+      function T1(a,b,s,o){o=o||{};o.x=a;o.y=b;o['font-size']=o['font-size']||14;o['text-anchor']=o['text-anchor']||'middle';o.fill=o.fill||'#1f2328';el(g,'text',o,s)}
+      T1(60,20,'입력',{'font-weight':700});T1(245,20,'견본 (코드북)',{'font-weight':700});T1(480,20,'표 (PQ-LUT)',{'font-weight':700});T1(745,20,'가중치는 번호로만 저장',{'font-weight':700});
+      el(g,'rect',{x:20,y:100,width:80,height:44,rx:7,fill:'#e8eefc',stroke:'#2f5fd0'});T1(60,128,'(3, 1)',{'font-size':16});T1(135,130,'×',{'font-size':22});
+      C.forEach(function(c,i){var y=36+i*48,on=i===k;
+        el(g,'rect',{x:170,y:y,width:150,height:38,rx:6,fill:'#f3f1ea',stroke:'#8a8578'});T1(245,y+25,i+'번: ('+c.map(m).join(', ')+')');
+        T1(355,y+25,'→',{'font-size':18});
+        el(g,'rect',{x:390,y:y,width:180,height:38,rx:6,fill:on?'#0f8a6a':'#e3f4ee',stroke:'#0f8a6a'});T1(480,y+25,i+'번 칸: '+m(T[i]),{fill:on?'#fff':'#1f2328','font-weight':on?700:400})});
+      R.forEach(function(r,i){var y=34+i*33,on=i===sel;el(g,'rect',{x:650,y:y,width:190,height:28,rx:5,fill:on?'#0f8a6a':'#fff',stroke:on?'#0f8a6a':'#c3beb0'});T1(745,y+19,'출력 '+(i+1)+'줄 = '+r+'번',{fill:on?'#fff':'#1f2328','font-weight':on?700:400});
+        if(on)el(g,'path',{d:'M650,'+(y+14)+' H610 V'+(55+k*48)+' H574',fill:'none',stroke:'#0f8a6a','stroke-width':3})});
+      T1(480,252,'표 만들기: 곱셈은 여기서만',{'font-size':13,fill:'#5b6470'});
+      $('lutv').innerHTML='출력 '+(sel+1)+'줄의 가중치는 '+k+'번 견본입니다. 표의 '+k+'번 칸을 보면 답은 <b>'+m(T[k])+'</b>. 곱셈은 하지 않았습니다. <span class="small">(검산: 3×'+m(C[k][0])+' + 1×'+m(C[k][1])+' = '+m(T[k])+')</span>';
+    }
+    var bs=R.map(function(_,i){var b=document.createElement('button');b.type='button';b.textContent='출력 '+(i+1)+'줄';$('lutctl').appendChild(b);b.addEventListener('click',function(){sel=i;pressed(bs,b);draw()});return b});
+    pressed(bs,bs[0]);draw();
+  })();
+
+  /* 플립플롭 */
+  var D=0,Q=0;
+  function ff(msg){$('ffd').innerHTML='입력 D = <b>'+D+'</b>';$('ffq').innerHTML='출력 Q = <b>'+Q+'</b>';$('ffq').classList.toggle('one',!!Q);$('ffm').textContent=msg}
+  $('ffd').addEventListener('click',function(){D=1-D;ff(D===Q?'입력과 출력이 같습니다. 클럭을 눌러도 변화가 없습니다.':'입력은 '+D+'인데 출력은 아직 '+Q+'입니다. 클럭이 뛰기 전까지는 예전 값을 붙들고 있습니다.')});
+  $('ffc').addEventListener('click',function(){var o=Q;Q=D;ff(o===Q?'찰칵. 같은 값을 다시 찍었습니다. 바뀐 게 없어도 클럭이 뛰면 전기를 씁니다.':'찰칵. 이 순간의 입력 '+D+'을 찍어 출력이 바뀌었습니다. 다음 찰칵까지 유지됩니다.')});
+
+  /* RFLB 역할 */
+  var role=0,step=0,rt=null,rb=all('#rf .ctl[role=group] button'),N=[9,5,17],col=[['#2f5fd0','#e8eefc'],['#0f7c8a','#dff1f3'],['#a03d5c','#f7e6eb']];
+  var codes=[[5,20,38,60],[12,25,33,50],[3,30,44,57]],bank=['#f6d5b8','#fbe8a6','#cfe5c0','#c5dbf2'];
+  function rf(){
+    var g=$('rfsvg'),c=col[role],h,p;clear(g);$('rf').style.setProperty('--c',c[0]);$('rf').style.setProperty('--c-soft',c[1]);
+    for(var i=0;i<64;i++){
+      var r=i>>3,k=i&7,f='#fff',t='',tc='#1f2328';
+      if(role===0){if(step>0){f='rgba(47,95,208,'+(0.08+step*0.095)+')';t=step>8?'8':String(step);if(step>5)tc='#fff'}}
+      else if(role===1){if(step===0)f='#fff';else{f=bank[r>>1];t=String(i);if(step>1&&codes[step-2].indexOf(i)>=0){f='#0f7c8a';tc='#fff'}}}
+      else{if(r<step||step>8){f='#f7e6eb';t=(r+1)+String.fromCharCode(65+k)}if(step<=8&&r===step-1){f='#a03d5c';tc='#fff'}if(step>8&&k===step-9){f='#a03d5c';tc='#fff'}}
+      el(g,'rect',{x:4+k*39,y:4+r*39,width:35,height:35,rx:4,fill:f,stroke:'#c3beb0'});
+      if(t)el(g,'text',{x:21.5+k*39,y:26+r*39,'text-anchor':'middle','font-size':13,fill:tc},t);
+    }
+    if(role===0){h='중간 합계를 적어 두는 메모장';
+      p=step===0?'긴 곱셈은 8묶음으로 나눠서 합니다. 묶음 하나가 끝날 때마다 중간 합계를 어딘가에 적어야 합니다.':'묶음 '+Math.min(step,8)+'까지 더했습니다. 숫자는 지금까지 더한 묶음 수입니다.'+(step>=8?' 이제 한 번만 PSUM 버퍼로 옮깁니다.':'')+'</p><p>멀리 있는 PSUM 버퍼를 오간 횟수: 매번 저장하면 <b>'+Math.min(step,8)*2+'회</b>, RFLB에 모으면 <b>'+(step>=8?2:1)+'회</b>';}
+    if(role===1){h='답이 적힌 표 (PQ-LUT)';
+      p=step===0?'아직 비어 있습니다. MAC 배열이 "입력 × 견본" 결과를 채워 줍니다.':step===1?'표가 다 찼습니다. 칸 번호가 곧 견본 번호이고, 색은 뱅크 4개를 뜻합니다.':'번호 <b>'+codes[step-2].join(', ')+'</b>를 <b>같은 순간에</b> 꺼냅니다. 꺼낸 값은 각각 다른 출력 줄의 합계에 더해집니다. 한 줄씩만 꺼내는 창고형 메모리라면 네 번에 나눠야 합니다.';}
+    if(role===2){h='가로로 쓰고 세로로 읽는 판';
+      p=step===0?'입력을 붙박으면 결과가 다음 계산에 필요한 방향과 가로세로가 뒤집혀 나옵니다.':step<=8?'<b>'+step+'번째 가로줄</b>을 적는 중입니다.':'이번에는 <b>'+String.fromCharCode(56+step)+'열을 세로로</b> 꺼냅니다. 1'+String.fromCharCode(56+step)+'부터 8'+String.fromCharCode(56+step)+'까지 한 번에 나옵니다. 따로 뒤집는 장치가 필요 없습니다.';}
+    $('rfnow').innerHTML='<h4>'+h+'</h4><p>'+p+'</p>';
+  }
+  function rstop(){clearInterval(rt);rt=null;$('rfplay').textContent='재생';$('rfplay').setAttribute('aria-pressed','false')}
+  rb.forEach(function(b){b.addEventListener('click',function(){rstop();role=+b.dataset.k;step=0;pressed(rb,b);rf()})});
+  $('rfnext').addEventListener('click',function(){rstop();step=(step+1)%N[role];rf()});
+  $('rfplay').addEventListener('click',function(){if(rt){rstop();return}if(step===N[role]-1)step=0;else step++;rf();$('rfplay').textContent='멈춤';$('rfplay').setAttribute('aria-pressed','true');rt=setInterval(function(){if(step===N[role]-1){rstop();return}step++;rf()},1300)});
+  pressed(rb,rb[0]);rf();
+
+  /* 클럭 게이팅 */
+  (function(){var g=$('cgsvg');[['모두 클럭을 받음',28],['계단식 게이팅',108]].forEach(function(o,q){
+    el(g,'text',{x:0,y:o[1]+22,'font-size':14,'font-weight':700,fill:q?'#0f8a6a':'#b86e00'},o[0]);
+    for(var i=0;i<32;i++){var on=!q||i===5;el(g,'rect',{x:140+i*22+(i>15?10:0),y:o[1],width:19,height:34,rx:3,fill:on?'#e0962a':(i>15?'#eceae3':'#fdf0d5'),stroke:'#c3beb0'})}
+    if(q){el(g,'text',{x:316,y:o[1]-8,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'이쪽 절반에서 쓸 칸 하나만 켬');el(g,'text',{x:678,y:o[1]-8,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'이쪽 절반은 통째로 끔')}
+    else el(g,'text',{x:490,y:o[1]-9,'text-anchor':'middle','font-size':13,fill:'#5b6470'},'한 칸만 적으면 되는데 32칸이 모두 전기를 씀')})})();
+
+  /* SPMR 서랍 */
+  (function(){var g=$('s-dr');for(var r=0;r<8;r++){el(g,'text',{x:92,y:164+r*17,'text-anchor':'end','font-size':12,fill:'#5b6470'},(64+r*8)+'~'+(71+r*8)+'번');
+    for(var c=0;c<8;c++){var n=64+r*8+c,h=n===66||n===71;el(g,'rect',{x:102+c*42,y:152+r*17,width:39,height:15,rx:2,fill:h?'#c0392b':(r===0?'#f7dcd8':'#fdf5d6'),stroke:'#d8cfb4'});if(h)el(g,'text',{x:121+c*42,y:164+r*17,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#fff'},n)}}})();
+
+  /* 칩 구조 */
+  for(var y=0;y<3;y++)for(var x=0;x<16;x++)el($('s-mac'),'rect',{x:632+x*16,y:92+y*18,width:13,height:15,rx:2});
+  function rfShape(m){var g=$('s-rf');clear(g);var i;
+    if(m===1)for(i=0;i<4;i++){el(g,'rect',{x:622+i*71,y:240,width:63,height:70,rx:5,fill:'#0f7c8a'});for(var j=0;j<5;j++)el(g,'rect',{x:628+i*71,y:246+j*12,width:51,height:9,fill:'#dff1f3'})}
+    else for(i=0;i<32;i++){var r=i>>4,k=i&15;el(g,'rect',{x:622+k*17.4,y:240+r*36,width:14,height:32,rx:2,fill:m===2?(k%4===1?'#a03d5c':'#e3bcc8'):'#8fabe8'})}}
+  var A=['#2f5fd0','#e8eefc'],T=['#0f7c8a','#dff1f3'],V=['#a03d5c','#f7e6eb'];
+  var S=[
+   {f:0,c:A,t:'프리필: 문장과 가중치 싣기',b:'dram dm fx im rv',w:'dr-dm dm-im fx-im',h:'질문 문장 전체와 MXINT8 가중치를 DRAM에서 가져옵니다. FP로 된 값은 FP2MX가 "정수 + 공유 스케일" 형태로 바꿉니다.',r:'초안 모델과 목표 모델 모두 이 단계를 정확한 MXINT8로 처리해 KV 캐시를 제대로 만들어 둡니다.'},
+   {f:0,c:A,t:'프리필: 가중치를 붙박고 곱하기',b:'im mac',w:'im-mac',h:'가중치를 MAC 배열에 붙박아 두고 토큰 32개를 차례로 흘려보냅니다.',r:'정수끼리 곱하고 더하니 FP의 자리 맞추기가 없습니다. 가중치가 그대로라 회로가 덜 바뀌어 전력도 줄어듭니다.'},
+   {f:0,c:A,t:'프리필: RFLB에 모아 더하기',b:'mac rf ps',w:'mac-rf rf-ps ps-rf',h:'결과에 스케일을 한 번 곱해 FP로 바꾼 뒤 RFLB에 더합니다.',r:'8묶음을 모두 더하고 나서야 PSUM 버퍼에 저장합니다. 처음에 한 번 읽고 끝에 한 번 쓰니 오가는 횟수가 8분의 1입니다.'},
+   {f:1,c:T,t:'디코드: 답 표 만들기',b:'im mac rf',w:'im-mac mac-rf',h:'이제 초안 모델(1B, PQ 2비트) 차례입니다. MAC 배열에 가중치 대신 견본(센트로이드)을 올리고 토큰 하나를 곱합니다.',r:'"입력 × 견본 256개" 결과가 RFLB에 쌓입니다. RFLB는 이 순간 256칸짜리 표 4개가 됩니다.'},
+   {f:1,c:T,t:'디코드: 번호로 찾아 더하기',b:'dram dm im rf ps',w:'dr-dm dm-im im-rf rf-ps ps-rf',h:'가중치 대신 번호(코드)만 읽어 옵니다. 번호는 MAC 배열을 거치지 않고 곧장 RFLB로 갑니다.',r:'SPMR이 표에서 여러 칸을 동시에 찾고 FP24 덧셈기가 더합니다. DRAM에서 읽는 양이 숫자당 2비트뿐이라, 병목이던 메모리 접근이 크게 줄어듭니다.'},
+   {f:1,c:T,t:'디코드: 긴 글이면 중요한 KV만',b:'rf sm sp',w:'rf-sm sm-sp sp-sm',h:'글이 길면 KV 캐시도 커집니다. 128배로 압축한 KV로 RFLB에서 대충 점수를 매기고, Top-k 장치가 상위 10%를 고릅니다.',r:'고른 10%만 원본으로 읽습니다(PQCache). 4~6단계를 되풀이해 초안 토큰 8개를 만듭니다.'},
+   {f:2,c:V,t:'검증: 토큰을 붙박고 곱하기',b:'dram dm im mac',w:'dr-dm dm-im im-mac',h:'목표 모델(8B, MXINT8)이 초안 8개를 한꺼번에 채점합니다. 이번에는 토큰을 붙박고 가중치를 흘려보냅니다.',r:'가중치를 붙박으면 토큰 8개는 금방 끝나 계산기가 놉니다. 반대로 하면 활용률이 1.9~2.4배가 됩니다.'},
+   {f:2,c:V,t:'검증: RFLB에서 가로세로 바꾸기',b:'mac rf sm sp',w:'mac-rf rf-sm sm-sp sp-sm',h:'결과를 RFLB에 가로로 쓰고 세로로 읽어 방향을 바로잡습니다.',r:'바로잡은 결과는 SIMD로 가서 Softmax와 정규화를 거칩니다.'},
+   {f:2,c:V,t:'채점하고 다시 초안으로',b:'sp rv',w:'',h:'목표 모델의 답과 맞는 앞부분만 받아들이고, 처음 틀린 자리는 목표 모델의 답으로 고칩니다.',r:'그 자리에서 4단계(초안 만들기)로 돌아갑니다. 최종 답은 언제나 MXINT8 목표 모델이 정하므로 정확도가 유지됩니다. 비교를 어느 블록이 하는지는 논문에 없어 SIMD와 RISC-V로 표시했습니다.'}
+  ];
+  var MT=['붙박이: 가중치','붙박이: 견본(센트로이드)','붙박이: 입력 토큰'],RT=['역할: 합계 메모장 (32칸 × 32)','역할: 답이 적힌 표 (256칸 × 4)','역할: 가로세로 바꾸는 판 (32칸 × 32)'],cur=0,tm=null,bt=[];
+  S.forEach(function(s,i){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+s.t;b.addEventListener('click',function(){stop();show(i)});li.appendChild(b);$('s-list').appendChild(li);bt.push(b)});
+  function show(i){cur=(i+S.length)%S.length;var s=S[cur],b=s.b.split(' '),w=s.w.split(' ');
+    $('s-fig').style.setProperty('--c',s.c[0]);$('s-fig').style.setProperty('--c-soft',s.c[1]);
+    all('#s-arch [data-b]').forEach(function(e){e.classList.toggle('on',b.indexOf(e.dataset.b)>=0)});
+    all('#s-arch [data-w]').forEach(function(e){e.classList.toggle('on',w.indexOf(e.dataset.w)>=0)});
+    all('#s-mac rect').forEach(function(e){e.setAttribute('fill',['#8fabe8','#7fc0c8','#d58ea3'][s.f])});
+    $('s-mact').textContent=MT[s.f];$('s-rft').textContent=RT[s.f];rfShape(s.f);
+    bt.forEach(function(x,k){if(k===cur)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current')});
+    $('s-now').innerHTML='<h4>'+(cur+1)+' / '+S.length+' · '+s.t+'</h4><p>'+s.h+'</p><p>'+s.r+'</p>'}
+  function stop(){clearInterval(tm);tm=null;$('s-play').textContent='재생';$('s-play').setAttribute('aria-pressed','false')}
+  $('s-prev').addEventListener('click',function(){stop();show(cur-1)});$('s-next').addEventListener('click',function(){stop();show(cur+1)});
+  $('s-play').addEventListener('click',function(){if(tm){stop();return}$('s-play').textContent='멈춤';$('s-play').setAttribute('aria-pressed','true');show(cur===S.length-1?0:cur+1);tm=setInterval(function(){if(cur===S.length-1){stop();return}show(cur+1)},6500)});
+  show(0);
 })();
 </script>
 </body>
