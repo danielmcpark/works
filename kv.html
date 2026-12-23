@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KV Cache 관리 하드웨어: 스타트업 IP와 새 논문</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+  :root{
+    --bg:#fff;--ground:#f5f6f8;--ink:#12151c;--muted:#566070;--line:#dfe2e8;
+    --a:#1f4fd8;--a-soft:#e2eafd;--b:#0a7d5e;--b-soft:#d9f1e8;--warn:#9a4600;--warn-soft:#fdf0e2;--note:#5a3fb5;--note-soft:#efeafb;
+    --draft:#0f7c8a;--draft-soft:#dff1f3;--target:#a03d5c;--target-soft:#f7e6eb;--exp:#b86e00;--exp-soft:#fdf0d5;--man:#4b5a70;--man-soft:#e9edf3;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:17px;line-height:1.75;word-break:keep-all;overflow-wrap:break-word}
+  a{color:var(--a)} :focus-visible{outline:3px solid var(--a);outline-offset:3px}
+
+  .hero{display:grid;grid-template-columns:1fr 1fr}
+  .hero .top{grid-column:1/-1;padding:clamp(48px,8vw,112px) clamp(20px,5vw,80px) clamp(40px,5vw,72px)}
+  .hero h1{margin:0;font-size:clamp(38px,6.2vw,88px);line-height:1.12;letter-spacing:-.035em;font-weight:800}
+  .hero .lead{margin:28px 0 0;max-width:40em;font-size:clamp(17px,1.5vw,21px);line-height:1.65;color:var(--muted)}
+  .pn{display:flex;flex-direction:column;padding:clamp(28px,4vw,60px) clamp(20px,5vw,80px);color:#fff;text-decoration:none}
+  .pn.a{background:var(--a)} .pn.b{background:var(--b)}
+  .pn .who{font-size:16px;font-weight:600}
+  .pn .big{font-size:clamp(56px,9vw,136px);line-height:1;font-weight:800;letter-spacing:-.05em;margin:28px 0 10px;font-variant-numeric:tabular-nums}
+  .pn .what{font-size:16px;margin:0 0 32px}
+  .pn h2{font-size:clamp(23px,2.3vw,34px);line-height:1.35;margin:0 0 14px;letter-spacing:-.02em}
+  .pn .full{font-size:15px;line-height:1.6;margin:0 0 28px;max-width:38em}
+  .pn .go{margin-top:auto;font-weight:700;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+  .pn:hover .go{text-decoration-thickness:4px} .pn:focus-visible{outline-color:#fff;outline-offset:-8px}
+
+  .layout{display:grid;grid-template-columns:256px minmax(0,1fr);max-width:1360px;margin:0 auto}
+  nav{position:sticky;top:0;height:100vh;overflow:auto;padding:56px 12px 40px 28px}
+  nav a{display:block;color:var(--muted);text-decoration:none;font-size:14.5px;line-height:1.45;padding:5px 0}
+  nav a:not(.sub){color:var(--ink);font-weight:700;margin-top:16px} nav a.sub{padding-left:14px}
+  nav a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+  nav a[aria-current]{color:var(--a);font-weight:700}
+  main{padding:0 clamp(20px,4vw,64px) 80px;min-width:0}
+  section{padding:88px 0 0}
+  .meta{font-size:15px;color:var(--muted);margin:56px 0 0;max-width:46em}
+
+  h2,h3,h4{letter-spacing:-.022em;scroll-margin-top:32px;text-wrap:balance}
+  h2{font-size:clamp(30px,3.4vw,46px);line-height:1.25;font-weight:800;margin:0 0 24px}
+  h3{font-size:clamp(25px,2.4vw,33px);line-height:1.35;font-weight:800;margin:96px 0 18px}
+  h3 small{display:block;font-size:17px;font-weight:500;letter-spacing:0;color:var(--muted);margin-top:4px}
+  h4{font-size:21px;line-height:1.45;font-weight:700;margin:56px 0 10px}
+  p{margin:10px 0;max-width:46em} ul,ol{margin:12px 0;padding-left:22px;max-width:46em} li{margin:7px 0}
+  code{background:#eceef2;padding:2px 6px;border-radius:4px;font-size:.88em;font-family:Consolas,"D2Coding",monospace}
+  .small{font-size:14px;color:var(--muted)}
+
+  .open{color:#fff;padding:clamp(28px,4.4vw,60px)} .open.a{background:var(--a)} .open.b{background:var(--b)}
+  .open p{margin:0 0 10px;font-size:16px;font-weight:600} .open h2{margin:0;font-size:clamp(32px,4.4vw,60px);line-height:1.18;letter-spacing:-.035em}
+  .kpis{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:28px;margin-top:64px}
+  .kpi .v{font-size:clamp(28px,2.9vw,42px);font-weight:800;line-height:1.15;letter-spacing:-.035em;white-space:nowrap}
+  .kpi .l{font-size:14.5px;line-height:1.5;margin-top:8px;max-width:15em}
+
+  .waste{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin:36px 0 0}
+  .waste .n{font-size:clamp(44px,5vw,68px);line-height:1;font-weight:800;letter-spacing:-.045em;color:var(--a)}
+  .waste h4{margin:18px 0 6px} .waste p{font-size:15.5px;line-height:1.65;margin:0}
+
+  table{width:100%;border-collapse:collapse;margin:24px 0;font-size:16px;line-height:1.6}
+  th,td{padding:13px 16px 13px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+  th{font-size:14.5px;font-weight:600;color:var(--muted);border-bottom:2px solid var(--ink)}
+  td:last-child,th:last-child{padding-right:0} td:first-child{font-weight:600}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.num+td:not(.num),th.num+th:not(.num){padding-left:32px}
+  .tag{display:inline-block;font-size:14px;font-weight:700;padding:1px 9px;border-radius:4px;color:#fff}
+  .tag.a{background:var(--a)} .tag.b{background:var(--b)}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start} .grid2 table{margin-top:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;margin-top:20px}
+  .card{border-top:3px solid var(--b);padding-top:16px} .card h4{margin:0 0 6px;font-size:19px} .card ul{font-size:15.5px;line-height:1.65;padding-left:18px}
+
+  .callout{border-radius:6px;padding:18px 22px;margin:24px 0;font-size:16px;line-height:1.7;max-width:none}
+  .callout.warn{background:var(--warn-soft)} .callout.note{background:var(--note-soft)} .callout.info{background:var(--ground)}
+  .callout b.lab{margin-right:8px} .callout.warn b.lab{color:var(--warn)} .callout.note b.lab{color:var(--note)}
+
+  .flow{margin:24px 0;border-top:2px solid var(--ink)}
+  .flow .row{display:grid;grid-template-columns:1.1fr 1.5fr auto;gap:28px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+  .flow .arrow{display:none} .flow .prob{color:var(--muted);font-size:16px} .flow .sol b{color:var(--a);font-size:21px}
+  .flow .eff{font-size:21px;font-weight:800;letter-spacing:-.02em;text-align:right;min-width:11em}
+
+  svg text{font-family:inherit}
+  figure{margin:28px 0;padding:clamp(18px,2.6vw,34px);border-radius:8px;background:var(--ground)}
+  figure .scroll{overflow-x:auto} figure svg{display:block;width:100%;height:auto} figure svg.wide{min-width:760px}
+  figcaption{font-size:14.5px;line-height:1.65;color:var(--muted);margin-top:20px;max-width:52em}
+  .exp{color:var(--exp);font-weight:700} .man{color:var(--man);font-weight:700}
+  .steps{margin:24px 0;border-radius:8px;overflow:hidden}
+  .st{display:grid;grid-template-columns:160px minmax(0,1fr) 230px;gap:24px;align-items:center;padding:20px 24px;background:var(--man-soft)}
+  .st+.st{border-top:2px solid #fff} .st.e{background:var(--exp-soft)}
+  .st .t{font-weight:700;font-size:17px;line-height:1.5} .st .w{font-size:14.5px;line-height:1.6;color:#434c5a}
+  .st pre{margin:0;font-family:Consolas,"D2Coding",monospace;font-size:16px;line-height:1.6;overflow-x:auto}
+  .ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+  .ctl button,.ffrow button{font-family:inherit;font-size:15px;font-weight:600;min-height:42px;padding:8px 18px;border:1px solid #aeb5c1;border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+  .ctl button:hover,.ffrow button:hover{border-color:var(--ink)}
+  .ctl button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .bars{display:grid;grid-template-columns:repeat(10,minmax(54px,1fr));gap:10px;min-width:620px}
+  .bars .c{text-align:center;font-size:13px} .bars .box{height:170px;display:flex;align-items:flex-end;border-bottom:2px solid var(--ink)}
+  .bars .bar{width:100%;min-height:2px;transition:height .2s} .bars input{width:100%;margin:8px 0 2px;accent-color:var(--target)}
+  .bars .p{font-weight:700;border-radius:4px;padding:3px 0;margin-top:6px}
+  .fp16{background:#7b2440;color:#fff} .fp8{background:#dd9fb1;color:var(--ink)} .skip{background:#fff;color:var(--muted);box-shadow:inset 0 0 0 1px #c3c8d1}
+  .verdict{margin-top:20px;padding:16px 20px;border-radius:6px;background:var(--target-soft);font-size:16px}
+  :is(#arch,.chip) .blk{fill:#fff;stroke:#9aa2b0;stroke-width:1.2} :is(#arch,.chip) .grp{fill:#eceef3;stroke:none}
+  :is(#arch,.chip) text{font-size:12.5px;fill:var(--ink);text-anchor:middle} :is(#arch,.chip) .gt{font-size:14.5px;font-weight:700}
+  :is(#arch,.chip) .wire{fill:none;stroke:#bcc2cd;stroke-width:1.6}
+  :is(#arch,.chip) .on.blk{fill:var(--c-soft);stroke:var(--c);stroke-width:2.6}
+  :is(#arch,.chip) .on.wire{stroke:var(--c);stroke-width:4;stroke-dasharray:9 6;animation:flow .7s linear infinite}
+  @keyframes flow{to{stroke-dashoffset:-15}}
+  .now{background:var(--c);color:#fff;border-radius:6px;padding:22px 26px;margin-top:20px;min-height:176px}
+  .now h4{margin:0 0 8px;font-size:21px} .now p{margin:6px 0;font-size:16px}
+  .steplist{list-style:none;padding:0;max-width:none;display:grid;grid-template-columns:repeat(3,1fr);gap:0 24px;margin:16px 0 0} .steplist li{margin:0}
+  .steplist button{width:100%;min-height:44px;text-align:left;font-family:inherit;font-size:14.5px;line-height:1.45;padding:9px 0;border:0;border-bottom:1px solid #d3d7df;background:none;color:var(--muted);cursor:pointer}
+  .steplist button:hover{color:var(--ink)} .steplist button[aria-current=step]{color:var(--c);font-weight:700;border-bottom:2px solid var(--c)}
+  .ffrow{display:flex;flex-wrap:wrap;align-items:center;gap:16px;font-size:17px}
+  .ffrow #ffc{margin-left:auto;background:var(--b);border-color:var(--b);color:#fff}
+  .ffbox{border-radius:6px;background:var(--b-soft);padding:12px 26px;text-align:center;font-weight:700;line-height:1.4}
+  .ffq{padding:10px 18px;border-radius:6px;background:#e3e6ec}.ffq.one{background:#f3c76f}
+  .rfwrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start} .rfwrap .now{min-height:230px}
+  .vx{fill:#b86e00;font-weight:700}
+  .key{font-size:clamp(20px,1.8vw,24px);line-height:1.55;font-weight:700;letter-spacing:-.015em;margin:0 0 18px;max-width:36em}
+  .mono td,.mono th{font-variant-numeric:tabular-nums} .mono code{font-size:1em;background:none;padding:0}
+  .num8{table-layout:fixed;min-width:760px;margin:0;font-variant-numeric:tabular-nums} .num8 th:first-child,.num8 td:first-child{width:252px;text-align:left} .num8 th,.num8 td{text-align:right;padding:12px 10px 12px 0;vertical-align:middle} .num8 .small{display:block;font-weight:400}
+  .num8 .c1 td{background:#dbe5fd} .num8 .c2 td{background:#d3eee3} .num8 .sum td{font-weight:700;border-bottom:2px solid var(--ink)} .num8 .c1 td:first-child,.num8 .c2 td:first-child{padding-left:12px}
+  .code{display:grid;grid-template-columns:1fr 1fr 1.7fr;gap:14px;margin-top:22px} .code div{padding:16px 20px;border-radius:6px;font-size:15px;line-height:1.55} .code b{display:block;font-size:24px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+  .code .k1{background:var(--a);color:#fff} .code .k2{background:var(--b);color:#fff} .code .k3{background:var(--ink);color:#fff}
+  @media (max-width:700px){.code{grid-template-columns:minmax(0,1fr)}}
+  .footer{color:var(--muted);font-size:14px;margin:96px 0 0;max-width:none}
+
+  @media (max-width:1000px){
+    .layout{grid-template-columns:minmax(0,1fr)}
+    nav{z-index:5;height:auto;display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;padding:12px 20px;background:#fff;border-bottom:1px solid var(--line)}
+    nav a,nav a:not(.sub){margin:0;white-space:nowrap} nav a.sub{display:none} h2,h3,h4,section{scroll-margin-top:72px}
+    .kpis{grid-template-columns:1fr 1fr;justify-content:stretch;margin-top:40px}
+    .grid2,.grid3,.waste{grid-template-columns:minmax(0,1fr)} .grid2{gap:8px}
+    .st{grid-template-columns:minmax(0,1fr);gap:8px} .rfwrap{grid-template-columns:minmax(0,1fr)} .rfwrap svg{max-width:340px} .ffrow #ffc{margin-left:0}
+  }
+  @media (max-width:700px){
+    body{font-size:16px} .hero{grid-template-columns:minmax(0,1fr)} section{padding-top:64px} h3{margin-top:72px}
+    .open{margin:0 -20px;padding:36px 20px} figure{margin-left:-20px;margin-right:-20px;border-radius:0}
+    section table{display:block;overflow-x:auto} th,td{min-width:6.5em} .steplist{grid-template-columns:minmax(0,1fr)}
+    .flow .row{grid-template-columns:minmax(0,1fr);gap:4px} .flow .eff{text-align:left}
+  }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}:is(#arch,.chip) .on.wire{animation:none}.bars .bar{transition:none}}
+  @media print{nav{display:none}.layout{display:block}figure,table,.callout{break-inside:avoid}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+  .tabs{display:flex;align-items:center;gap:28px;padding:0 clamp(20px,5vw,80px);background:var(--ink);color:#fff;font-size:15px;overflow-x:auto;scrollbar-width:none}
+  .tabs b{white-space:nowrap} .tabs nav{position:static;height:auto;display:flex;gap:4px;padding:0;overflow:visible;background:none;border:0}
+  .tabs nav a,.tabs nav a:not(.sub){display:block;margin:0;padding:14px 14px 11px;color:#c5cbd6;font-size:15px;font-weight:600;white-space:nowrap;text-decoration:none;border-bottom:3px solid transparent}
+  .tabs nav a:hover{color:#fff;text-decoration:none} .tabs nav a[aria-current]{color:#fff;border-bottom-color:#fff} .tabs :focus-visible{outline-color:#fff;outline-offset:-4px}
+</style>
+<style>
+  .map{min-width:860px;table-layout:fixed;font-size:14.5px;margin:0} .map th,.map td{text-align:center;padding:11px 4px;vertical-align:middle} .map th:not(:first-child):not(:last-child){font-size:13px;letter-spacing:-.03em} .map th:first-child,.map td:first-child{width:184px;text-align:left} .map th:last-child,.map td:last-child{width:104px;text-align:left;padding-left:12px;font-weight:700}
+  .map i{display:block;font-style:normal;font-size:13.5px;border-radius:4px;padding:4px 0} .map .f{background:var(--ink);color:#fff;font-weight:700} .map .h{background:#c9cfda} .map .n{color:#6b7482}
+  .map tr.open-row td{background:#d9f1e8} .map tr.open-row td:first-child{padding-left:10px}
+  .calc{min-width:800px;margin:0;font-variant-numeric:tabular-nums} .calc td,.calc th{vertical-align:middle} .calc input{width:130px;accent-color:var(--a);vertical-align:middle} .calc output{display:inline-block;min-width:3.6em}
+  .calc tr.vic td{background:#dbe5fd} .calc td:first-child,.calc th:first-child{padding-left:12px}
+  .ub{display:grid;grid-template-columns:190px minmax(0,1fr) 84px;gap:14px;align-items:center;margin:10px 0;font-size:16px} .ub .tr{height:34px;background:#e3e6ec;border-radius:4px;overflow:hidden} .ub .tr span{display:block;height:100%;background:#8d97a8;transition:width .2s} .ub.win .tr span{background:var(--b)} .ub.win{font-weight:700;color:var(--b)} .ub .v{text-align:right;font-variant-numeric:tabular-nums}
+  .mesh{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:36px;align-items:center} .mesh p{font-size:16px}
+  .src li{font-size:15px} .fact{margin-top:28px}
+  @media (max-width:1000px){.mesh{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:700px){.ub{grid-template-columns:minmax(0,1fr) 64px;gap:4px 10px}.ub .tr{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body>
+<div class="tabs"><b>업무 자료</b><nav aria-label="업무 탭"><a data-t="home" href="index.html">홈</a><a data-t="sd" href="sd.html">Speculative Decoding</a><a data-t="kv" href="kv.html" aria-current="page">KV Cache</a></nav></div>
+<header class="hero" id="overview">
+  <div class="top">
+    <h1>KV Cache 관리 하드웨어,<br>아직 비어 있는 자리</h1>
+    <p class="lead">KV Cache를 다루는 스타트업이 이미 가진 제품과 특허를 정리하고, 그와 겹치지 않는 하드웨어 관리 장치를 제안한 논문을 찾았습니다. 답은 "있다"입니다.</p>
+  </div>
+  <a class="pn a" href="#uni">
+    <span class="who">가장 먼저 볼 논문 · Fudan Univ. · 2026-09</span>
+    <span class="big">UNISON</span><p class="what">28nm 합성 0.169mm², 13.6mW, 64세션</p>
+    <h2>세션 단위로 KV를 남길지, 내보낼지, 옮길지 정하는 스케줄러 IP</h2>
+    <p class="full">조사한 스타트업의 제품 자료와 특허 제목·요지에서 같은 장치를 찾지 못했습니다. KV 데이터를 저장하거나 계산하지 않고 결정만 내리는 독립 블록입니다.</p>
+    <span class="go">작동 방식 보기</span>
+  </a>
+  <a class="pn b" href="#map">
+    <span class="who">스타트업 IP 대조 결과</span>
+    <span class="big">5편</span><p class="what">직접 겹치는 스타트업 IP를 찾지 못한 논문</p>
+    <h2>압축, CXL 메모리 풀, SSD 계층은 이미 붐빕니다</h2>
+    <p class="full">비어 있는 쪽은 세션 스케줄링, 칩 내부 KV 전용 네트워크, 토큰별 처리 방법 선택, 위치 성분 분리, 중요도 정렬기입니다.</p>
+    <span class="go">대조표 보기</span>
+  </a>
+</header><div class="layout">
+<nav aria-label="목차">
+  <a href="#overview">개요</a>
+  <a href="#sum">결론</a>
+  <a href="#bg">KV Cache에서 관리란?</a>
+  <a href="#st">스타트업이 가진 것</a>
+  <a class="sub" href="#map">대조표</a>
+  <a href="#uni">1순위: UNISON</a>
+  <a class="sub" href="#u-score">축출 점수 계산</a>
+  <a class="sub" href="#u-arch">구조와 데이터 흐름</a>
+  <a class="sub" href="#u-res">결과와 약점</a>
+  <a href="#more">나머지 후보 4편</a>
+  <a class="sub" href="#mesh">MeshKV</a>
+  <a class="sub" href="#gos">Gossamer</a>
+  <a class="sub" href="#car">CarrierKV</a>
+  <a class="sub" href="#hik">HiKV</a>
+  <a href="#ovl">겹치는 논문</a>
+  <a href="#chk">확인할 특허</a>
+  <a href="#src">출처</a>
+</nav>
+
+<main>
+<p class="meta">2026-12-23 조사. 논문 수치는 arXiv 원문에서, 제품 수치는 회사 발표와 기사에서 옮겼습니다. 해석은 <b>[해석]</b>, 원문의 오류나 충돌은 <b>[주의]</b>, 이해를 돕기 위해 만든 숫자는 <b>설명용</b>으로 표시했습니다.</p>
+
+<section id="sum">
+  <h2>결론</h2>
+  <p class="key">스타트업 IP와 겹치지 않는 하드웨어 KV 관리 장치는 논문으로 나와 있다. 가장 뚜렷한 것은 세션 스케줄러 UNISON이다.</p>
+  <table>
+    <tr><th>논문</th><th>새로운 관리 장치</th><th>검증 수준</th><th>IP 관점의 주의점</th></tr>
+    <tr><td><a href="#uni">UNISON</a><br><span class="small">Fudan Univ.</span></td><td>멈춰 있는 AI 에이전트 세션 중 누구의 KV를 내보내고 옮길지 정하는 스케줄러</td><td>28nm 합성, FPGA 시연</td><td>Microsoft의 다계층 KV 캐싱 특허와 대조 필요</td></tr>
+    <tr><td><a href="#mesh">MeshKV</a><br><span class="small">UCLA, Columbia Univ.</span></td><td>칩 내부에서 KV 블록을 분산 배치하고 한 번에 여러 곳으로 보내는 전용 네트워크</td><td>FPGA 실측 (Alveo U280)</td><td>d-Matrix가 일반적인 NoC multicast 청구항 보유</td></tr>
+    <tr><td><a href="#gos">Gossamer</a><br><span class="small">Duke Univ., Intel</span></td><td>토큰마다 삭제, 병합, 양자화 중 손실이 가장 작은 처리를 고르는 유닛</td><td>28nm 합성, 시뮬레이션</td><td>저자에 Intel 소속 포함, Intel의 관련 출원도 있음</td></tr>
+    <tr><td><a href="#car">CarrierKV</a><br><span class="small">Brown Univ., Google</span></td><td>Key에서 위치 성분을 떼어 내고 읽을 때 회로로 다시 만드는 엔진</td><td>22nm 구현, 게이트 수준 전력</td><td>저자에 Google 소속 포함. 관리보다 양자화 보조에 가까움</td></tr>
+    <tr><td><a href="#hik">HiKV</a><br><span class="small">KU Leuven</span></td><td>중요한 토큰과 원소를 골라내는 재구성형 정렬기</td><td>16nm 레이아웃</td><td>중요도 기반 축출은 선행 논문과 Intel 출원이 많음</td></tr>
+  </table>
+  <div class="callout warn"><b class="lab">판단의 한계</b>특허는 <b>제목, 요지, 서지 정보</b>까지만 대조했습니다. 청구항 전문은 특허 사이트가 자동 접근을 막아 읽지 못했습니다. "찾지 못했다"는 "특허가 없다"가 아니며, 출원 후 18개월까지는 공개되지 않는 특허도 있습니다. 논문 저자 측이 직접 출원했는지도 확인하지 못했습니다. 침해나 등록 가능성 판단에는 변리사의 조사가 필요합니다.</div>
+</section>
+
+<section id="bg">
+  <h2>KV Cache에서 관리란?</h2>
+  <p>LLM은 지나간 토큰마다 Key와 Value 벡터를 저장해 두고 다음 토큰을 만들 때 다시 읽습니다. 이 저장분이 KV Cache입니다. Llama-3.1-8B를 FP16으로 쓰면 크기는 이렇게 정해집니다.</p>
+  <div class="code"><div class="k1">토큰 1개<b>128KB</b>2 (K, V) × 32층 × 8 head × 128차원 × 2바이트</div><div class="k2">문맥 32K 토큰<b>4GB</b>128KB × 32,768</div><div class="k3">세션 64개<b>256GB</b>4GB × 64. HBM 80GB짜리 GPU 한 장에 들어가지 않습니다.</div></div>
+  <p>그래서 네 가지를 계속 결정해야 합니다. 이 결정을 소프트웨어 대신 회로가 내리면 하드웨어 관리 장치가 됩니다.</p>
+  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 250" role="img" aria-label="KV Cache 관리의 네 가지 결정과 관련 논문">
+    <g><rect x="0" y="0" width="208" height="250" rx="6" fill="#1f4fd8"/><rect x="224" y="0" width="208" height="250" rx="6" fill="#0a7d5e"/><rect x="448" y="0" width="208" height="250" rx="6" fill="#a03d5c"/><rect x="672" y="0" width="208" height="250" rx="6" fill="#4b5a70"/></g>
+    <g fill="#fff" font-size="22" font-weight="800"><text x="20" y="44">무엇을 남길까</text><text x="244" y="44">어디에 둘까</text><text x="468" y="44">얼마로 줄일까</text><text x="692" y="44">어떻게 나를까</text></g>
+    <g fill="#fff" font-size="15"><text x="20" y="84">자리가 모자랄 때</text><text x="20" y="106">내보낼 세션이나 토큰</text><text x="244" y="84">SRAM, HBM, CXL 메모리,</text><text x="244" y="106">SSD 중 저장할 곳</text><text x="468" y="84">비트 수를 줄이거나</text><text x="468" y="106">비슷한 토큰을 합치기</text><text x="692" y="84">여러 연산기로 보내는</text><text x="692" y="106">경로와 순서</text></g>
+    <g stroke="#fff" stroke-opacity=".45"><path d="M20,134 H188"/><path d="M244,134 H412"/><path d="M468,134 H636"/><path d="M692,134 H860"/></g>
+    <g fill="#fff" font-size="15" font-weight="700"><text x="20" y="166">UNISON (세션)</text><text x="20" y="192">HiKV (토큰, 원소)</text><text x="20" y="218">Gossamer (토큰)</text><text x="244" y="166">UNISON</text><text x="244" y="192">TokenStack</text><text x="244" y="218">ASU</text><text x="468" y="166">Gossamer</text><text x="468" y="192">CarrierKV</text><text x="468" y="218">TRACE, LLM-Codec</text><text x="692" y="166">MeshKV</text><text x="692" y="192">SURMA</text></g>
+  </svg></div><figcaption>한 논문이 여러 결정을 맡기도 합니다. UNISON은 "무엇을 남길까"와 "어디에 둘까"를 한 점수로 함께 정합니다.</figcaption></figure>
+</section>
+
+<section id="st">
+  <h2>스타트업이 가진 것</h2>
+  <p class="key">스타트업 IP는 메모리를 넓히는 쪽과 데이터를 줄이는 쪽에 몰려 있다.</p>
+  <table>
+    <tr><th>회사</th><th>KV Cache 관련 제품</th><th>찾은 특허 (일부)</th></tr>
+    <tr><td>Pliops<br><span class="small">이스라엘</span></td><td>XDP LightningAI. 전용 ASIC 카드로 SSD를 HBM 아래의 KV 저장 계층으로 씁니다. 회사 발표로 vLLM 처리량 2.5배</td><td><a href="https://patents.google.com/patent/WO2025219918A1/en">WO2025219918A1</a> 저장 요소의 일부 복제</td></tr>
+    <tr><td>XCENA<br><span class="small">한국</span></td><td>MX1. CXL 3.2 메모리 안에 RISC-V 코어 수천 개를 넣은 칩. 여러 서버의 KV 공유, SSD를 메모리처럼 쓰는 Infinite Memory를 시연했습니다</td><td><a href="https://patents.google.com/patent/US12007893B1/en">US12007893B1</a> 캐시 풀 관리, US20260339550A1 메모리 장치 동작</td></tr>
+    <tr><td>Panmnesia<br><span class="small">한국</span></td><td>CXL 스위치와 컨트롤러 IP. ISPASS 2026 기조강연에서 CXL 메모리 풀에 KV를 두는 구조를 제안했습니다</td><td><a href="https://patents.google.com/patent/US20260319986A1/en">US20260319986A1</a> 분리형 컴퓨팅용 저장 장치</td></tr>
+    <tr><td>Enfabrica<br><span class="small">미국</span></td><td>EMFASYS. 노드당 최대 18TB의 CXL 메모리를 RDMA 이더넷으로 공유합니다. NVIDIA가 9억 달러 이상을 들여 기술과 인력을 확보했다고 보도됐습니다</td><td><a href="https://patents.google.com/patent/WO2025029633A1/en">WO2025029633A1</a> 메모리 계층 안의 페이지 추적과 이동, US11995017B2</td></tr>
+    <tr><td>UnifabriX<br><span class="small">이스라엘</span></td><td>MAX. CXL과 UALink를 쓰는 메모리 풀</td><td><a href="https://patents.google.com/patent/US20260220071A1/en">US20260220071A1</a> UALink와 CXL 사이의 추론 문맥 데이터 스테이징</td></tr>
+    <tr><td>ZeroPoint<br><span class="small">스웨덴</span></td><td>AI-MX, ZeroStream. 메모리 경로에 넣는 무손실 압축 회로를 <b>IP로 판매</b>합니다. 회사 발표로 KV 1.35~2.0배 압축</td><td><a href="https://patents.google.com/patent/US12360895B2/en">US12360895B2</a> 값 유사도 압축, WO2026187280A1</td></tr>
+    <tr><td>HyperAccel<br><span class="small">한국</span></td><td>LLM 추론 칩 LPU. KAIST와 KV 양자화 가속기 Oaken(ISCA 2025)을 함께 발표했습니다</td><td><a href="https://patents.google.com/patent/KR102776934B1/ko">KR102776934B1</a> <b>키-값 캐시 압축 방법 및 시스템</b>, WO2025258828A1</td></tr>
+    <tr><td>d-Matrix<br><span class="small">미국</span></td><td>메모리 내 연산 방식의 추론 칩</td><td>US12271321B2 (8번 청구항에 NoC multicast), US20260056891A1 (KV Cache 언급)</td></tr>
+  </table>
+  <p>이 밖에 MangoBoost는 DPU로 저장장치와 네트워크를 가속하지만 KV Cache 전용 제품은 찾지 못했습니다. Tensormesh와 MemVerge는 소프트웨어 중심이고, Graid와 Majestic Labs는 서버와 시스템 제품입니다.</p>
+
+  <h3 id="map">대조표: 붐비는 곳과 빈 곳</h3>
+  <figure><div class="scroll"><table class="map">
+    <tr><th>관리 기능</th><th>Pliops</th><th>XCENA</th><th>Panmnesia</th><th>Enfabrica</th><th>UnifabriX</th><th>ZeroPoint</th><th>HyperAccel</th><th>d-Matrix</th><th>논문</th></tr>
+    <tr><td>SSD로 KV 확장</td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>ASU</td></tr>
+    <tr><td>CXL·네트워크 메모리 풀</td><td><i class="n">미발견</i></td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>CXL-SpecKV</td></tr>
+    <tr><td>압축·양자화</td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td>TRACE, LLM-Codec</td></tr>
+    <tr><td>메모리 옆 attention 연산</td><td><i class="n">미발견</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td>CXL-PNM</td></tr>
+    <tr class="open-row"><td>세션 단위 축출과 이동</td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>UNISON</td></tr>
+    <tr class="open-row"><td>칩 내부 KV 전용 네트워크</td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td>MeshKV</td></tr>
+    <tr class="open-row"><td>토큰별 처리 방법 선택</td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>Gossamer</td></tr>
+    <tr class="open-row"><td>Key의 위치 성분 분리</td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>CarrierKV</td></tr>
+    <tr class="open-row"><td>토큰·원소 중요도 정렬</td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>HiKV</td></tr>
+  </table></div>
+  <figcaption><b>있음</b>은 제품 자료나 특허 제목·요지에서 직접 확인한 경우, <b>인접</b>은 비슷한 기술이 있어 청구항 대조가 필요한 경우입니다. <b>미발견</b>은 이번 검색에서 찾지 못했다는 뜻입니다. 인접으로 본 이유: Enfabrica는 페이지 이동 특허, XCENA는 KV를 미리 가져오는 기능과 KV 점수 계산용 명령 큐, 심볼 기반 인코딩 출원, d-Matrix는 메모리 내 연산과 NoC multicast 청구항입니다.</figcaption></figure>
+</section>
+
+<section id="uni">
+  <div class="open a"><p>1순위 · Fudan University · arXiv 2609.09643</p><h2>멈춘 세션의 KV를<br>누가 먼저 비킬지 정하는 IP</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="v">0.169mm²</div><div class="l">28nm 합성 면적 (HBM PHY, KV 저장 SRAM 제외)</div></div>
+    <div class="kpi"><div class="v">13.6mW</div><div class="l">150MHz 추정 전력</div></div>
+    <div class="kpi"><div class="v">+0.3~23.1%p</div><div class="l">LRU 대비 hit rate (트레이스 6종)</div></div>
+    <div class="kpi"><div class="v">−34.8%</div><div class="l">LRU 대비 평균 메모리 접근 시간</div></div>
+  </div></div>
+
+  <h3>문제: 에이전트는 자주 멈춘다</h3>
+  <p>AI 에이전트는 검색이나 코드 실행 같은 도구를 부르고 결과를 기다립니다. 기다리는 동안에도 세션의 KV는 메모리를 차지합니다. 논문이 쓴 GAIA 트레이스에서 이 대기 시간의 중앙값은 모델에 따라 3.7~7.2초입니다.</p>
+  <p>흔히 쓰는 <b>LRU</b>(Least Recently Used)는 가장 오래 쓰지 않은 세션을 내보냅니다. 하지만 오래 쉰 세션이 곧 돌아올 수도 있고, 방금 쓴 세션이 이미 끝나 갈 수도 있습니다. UNISON은 과거가 아니라 <b>앞으로 언제 다시 쓰일지</b>를 추정합니다.</p>
+
+  <h3 id="u-score">축출 점수를 직접 계산해 보기<small>SPEAR: 점수가 가장 큰 세션을 내보낸다</small></h3>
+  <p>신호는 두 개뿐입니다. 레지스터에 저장된 <b>평균 대기 시간 g</b>와, 지금 차례(turn)에서 세션이 끝날 확률 <b>h</b>입니다. h는 과거 세션 통계로 만든 작은 ROM에서 읽습니다.</p>
+  <div class="code"><div class="k1">평균 대기 시간 갱신<b>g = (3×새 값 + 7×이전 값) / 10</b>이전 4초, 이번 14초면 (42 + 28) / 10 = 7초</div><div class="k2">남을 확률<b>σ = 1 − h</b>h = 15%면 σ = 0.85</div><div class="k3">축출 점수<b>g / σ + (1 − σ) × 500초</b>6 / 0.85 + 0.15 × 500 = 7.1 + 75 = 약 82초</div></div>
+  <p>500초는 논문이 고른 벌점 상수(P<sub>Z</sub> = 5×10⁸μs)입니다. 끝날 확률 1%가 대기 시간 5초만큼의 무게를 갖는 셈입니다. 슬라이더를 움직이면 내보낼 세션이 바뀝니다.</p>
+  <figure>
+    <div class="scroll"><table class="calc" id="calc"><thead><tr><th>세션</th><th>마지막 사용</th><th>평균 대기 g</th><th>끝날 확률 h</th><th class="num">g / σ</th><th class="num">벌점</th><th class="num">점수</th></tr></thead><tbody></tbody></table></div>
+    <div class="verdict" id="calc-v" style="background:#dbe5fd" aria-live="polite"></div>
+    <figcaption>세션 값은 설명용입니다. 계산은 논문의 정수 회로 규격을 따릅니다. 확률은 12비트(0~4095), 시간은 μs 단위 32비트로 바꿔 계산한 뒤 초로 표시했습니다.</figcaption>
+  </figure>
+
+  <h4>옮기기도 같은 점수로 정한다: TIDE</h4>
+  <p>세션이 멈춘 동안은 메모리 통로에 여유가 있습니다. TIDE는 이 시간을 이동 예산으로 바꿉니다. <b>HBM에서 점수가 가장 낮은 세션을 SRAM으로 올리고, SRAM에서 점수가 가장 높은 세션을 HBM으로 내립니다.</b></p>
+  <table>
+    <tr><th>예상 대기</th><th>이동 예산 (대기 × DMA 속도)</th><th>1만 토큰 세션 두 개를 맞바꾸면</th></tr>
+    <tr><td>4초</td><td>4 × 488,281 = 약 195만 토큰</td><td>필요량 2만 토큰. <b>옮긴다</b></td></tr>
+    <tr><td>0.02초</td><td>0.02 × 488,281 = 약 9,766 토큰</td><td>2만 토큰보다 적다. <b>옮기지 않는다</b></td></tr>
+  </table>
+  <p class="small">설명용: DMA 64GB/s, 토큰당 128KB로 두면 초당 488,281토큰입니다.</p>
+
+  <h3 id="u-arch">구조와 데이터 흐름</h3>
+  <p>UNISON은 KV 값을 저장하지도, attention을 계산하지도 않습니다. 이벤트를 받아 <b>내보낼 세션 번호와 이동 명령</b>만 출력합니다. 그래서 다른 가속기나 메모리 컨트롤러 옆에 붙일 수 있습니다.</p>
+  <figure id="u-fig" style="--c:#1f4fd8;--c-soft:#dbe5fd">
+    <div class="ctl"><button type="button" id="u-prev">이전</button><button type="button" id="u-play" aria-pressed="false">재생</button><button type="button" id="u-next">다음</button></div>
+    <div class="scroll"><svg class="wide chip" id="u-svg" viewBox="0 0 880 370" role="img" aria-label="UNISON 블록도. 런타임 이벤트가 FIFO를 거쳐 세션 레지스터에 기록되고 SPEAR와 TIDE가 같은 레지스터를 읽어 DMA에 명령을 보낸다">
+      <rect class="grp" x="172" y="10" width="450" height="350" rx="8"/><text class="gt" x="397" y="36">UNISON IP</text>
+      <path class="wire" data-w="rt-ff" d="M140,185 H195"/><path class="wire" data-w="ff-rg" d="M305,185 H320 V115 H335"/><path class="wire" data-w="rg-sp" d="M465,100 H495"/><path class="wire" data-w="rom-sp" d="M465,300 H480 V135 H495"/><path class="wire" data-w="sp-td" d="M565,155 V230"/><path class="wire" data-w="rg-td" d="M400,155 V205 H525 V230"/><path class="wire" data-w="sp-dm" d="M605,100 H700 V130"/><path class="wire" data-w="td-dm" d="M605,280 H700 V245"/><path class="wire" data-w="dm-sr" d="M755,165 H770 V110 H785"/><path class="wire" data-w="dm-hb" d="M755,210 H770 V280 H785"/>
+      <g><rect class="blk" data-b="rt" x="5" y="145" width="135" height="80" rx="5"/><text class="gt" x="72" y="180">런타임</text><text x="72" y="202">세션 이벤트 발생</text></g>
+      <g><rect class="blk" data-b="ff" x="195" y="150" width="110" height="70" rx="5"/><text class="gt" x="250" y="181">이벤트 FIFO</text><text x="250" y="202">순서대로 받기</text></g>
+      <g><rect class="blk" data-b="rg" x="335" y="65" width="130" height="90" rx="5"/><text class="gt" x="400" y="98">세션 레지스터</text><text x="400" y="119">64세션 × 126비트</text><text x="400" y="138">g, turn, 완료 여부</text></g>
+      <g><rect class="blk" data-b="rom" x="335" y="265" width="130" height="70" rx="5"/><text class="gt" x="400" y="296">Hazard ROM</text><text x="400" y="317">turn 0~50의 h</text></g>
+      <g><rect class="blk" data-b="sp" x="495" y="65" width="110" height="90" rx="5"/><text class="gt" x="550" y="98">SPEAR</text><text x="550" y="119">점수 계산</text><text x="550" y="138">최댓값 찾기</text></g>
+      <g><rect class="blk" data-b="td" x="495" y="230" width="110" height="100" rx="5"/><text class="gt" x="550" y="266">TIDE</text><text x="550" y="288">이동 예산 계산</text><text x="550" y="307">맞바꿀 쌍 선택</text></g>
+      <g><rect class="blk" data-b="dm" x="645" y="130" width="110" height="115" rx="5"/><text class="gt" x="700" y="172">메모리</text><text class="gt" x="700" y="192">컨트롤러</text><text x="700" y="216">DMA</text></g>
+      <g><rect class="blk" data-b="sr" x="785" y="70" width="90" height="80" rx="5"/><text class="gt" x="830" y="106">SRAM</text><text x="830" y="127">빠르고 작음</text></g>
+      <g><rect class="blk" data-b="hb" x="785" y="240" width="90" height="80" rx="5"/><text class="gt" x="830" y="276">HBM</text><text x="830" y="297">느리고 큼</text></g>
+    </svg></div>
+    <div class="now" id="u-now" aria-live="polite"></div><ol class="steplist" id="u-list"></ol>
+    <figcaption>논문 IV장의 설명을 바탕으로 다시 그린 개념도입니다.</figcaption>
+  </figure>
+  <p>핵심은 SPEAR와 TIDE가 <b>같은 레지스터 하나</b>를 읽는다는 점입니다. 축출 회로와 이동 회로가 각자 사본을 두고 요청 8개마다 맞추면, 오래된 값으로 판단해 hit rate가 최대 5.4%p 떨어졌습니다.</p>
+
+  <h3 id="u-res">결과와 약점</h3>
+  <table class="mono">
+    <tr><th>트레이스 / 모델</th><th class="num">LRU</th><th class="num">UNISON</th><th class="num">이론적 상한 (Bélády)</th></tr>
+    <tr><td>SWE / Qwen3-Coder-30B</td><td class="num">20.7%</td><td class="num"><b>43.8%</b></td><td class="num">43.9%</td></tr>
+    <tr><td>SWE / Devstral-24B</td><td class="num">15.2%</td><td class="num"><b>30.5%</b></td><td class="num">39.9%</td></tr>
+    <tr><td>GAIA / Qwen3-Coder-30B</td><td class="num">72.8%</td><td class="num"><b>82.3%</b></td><td class="num">81.6%</td></tr>
+    <tr><td>GAIA / Devstral-24B</td><td class="num">83.3%</td><td class="num"><b>83.6%</b></td><td class="num">83.6%</td></tr>
+  </table>
+  <p class="small">hit rate. 논문 Table II의 6종 중 4종입니다. [주의] GAIA / Qwen3에서는 UNISON이 상한인 Bélády보다 높게 적혀 있습니다. 논문에서 이유를 확인하지 못했습니다.</p>
+  <div class="callout warn"><b class="lab">실제 서버에서는 이득이 작아질 수 있습니다</b>점수 계산을 vLLM에 소프트웨어로 넣은 실험에서 1.5B 모델은 평균 TTFT가 35% 줄었지만, 30B 모델은 hit rate +1.6%p, TTFT −1%에 그쳤습니다. 한 조건에서는 hit rate가 6.6%p 떨어졌습니다. 저자들은 하드웨어 이벤트로 대기 시작 시점을 정확히 재면 이 문제가 없어진다고 주장하지만, 하드웨어를 실제 서버에 연결한 결과는 없습니다.</div>
+  <div class="callout note"><b class="lab">[주의] 원문에서 어긋나는 두 곳</b>① 결정 1회 에너지를 27.2pJ로 적었지만 13.6mW × 2.00μs는 <b>27.2nJ</b>입니다. ② 본문 VI-G는 "이벤트마다 동기화해도 최대 5.4%p 하락"이라고 쓰지만, Table I에서 5.4%p는 <b>요청 8개마다</b> 동기화한 경우입니다. 요청과 대기마다 동기화하면 차이가 거의 0입니다. [해석] 회로를 둘로 나누고 매번 동기화하는 우회 설계가 가능하다는 뜻이므로, 통합 레지스터만으로 권리를 세우기는 약할 수 있습니다.</div>
+</section>
+
+<section id="more">
+  <h2>나머지 후보 4편</h2>
+  <p>UNISON이 세션을 관리한다면, 아래 논문들은 칩 안의 블록, 토큰, 벡터 원소를 다룹니다.</p>
+
+  <h3 id="mesh">MeshKV<small>칩 내부 KV 전용 네트워크 · UCLA, Columbia Univ. · arXiv 2609.19207</small></h3>
+  <p class="key">KV를 한곳에 모으지 않고 타일에 흩어 놓은 뒤, 같은 데이터는 한 번만 보낸다.</p>
+  <p>연산 타일이 64개인 칩에서 KV를 한 통로로 읽으면 그 통로가 막힙니다. MeshKV는 토큰 64개 단위의 1MB 블록을 간단한 식으로 배치합니다. ℓ은 레이어 번호, s는 토큰 구간 번호입니다.</p>
+  <figure><div class="mesh"><svg id="m-svg" viewBox="0 0 440 440" role="img" aria-label="8×8 타일에서 KV 블록 위치"></svg>
+    <div><div class="ctl" id="m-ctl"><button type="button" data-l="-1" aria-pressed="false">중앙 집중</button><button type="button" data-l="0" aria-pressed="true">레이어 0</button><button type="button" data-l="1" aria-pressed="false">레이어 1</button><button type="button" data-l="2" aria-pressed="false">레이어 2</button><button type="button" data-l="8" aria-pressed="false">레이어 0~7</button></div>
+    <p><b>x = ℓ mod 8, y = (9ℓ + s) mod 8</b></p><p id="m-t" aria-live="polite"></p></div></div>
+    <figcaption>칸 안의 숫자는 토큰 구간 s입니다. 배치식과 크기(8×8, a = 9)는 논문의 예를 따랐습니다. 중앙 집중 그림은 개념도입니다.</figcaption></figure>
+  <table>
+    <tr><th>장치</th><th>하는 일</th><th>예</th></tr>
+    <tr><td>TaKV</td><td>위 식으로 블록의 위치를 정합니다</td><td>레이어 1, 구간 3 → x = 1, y = 12 mod 8 = 4</td></tr>
+    <tr><td>Mare</td><td>12사이클 안에 들어온 같은 요청을 합쳐 multicast합니다</td><td>타일 4개가 같은 1MB를 요청하면 홈 타일이 4MB 대신 1MB만 내보냅니다</td></tr>
+    <tr><td>Pad</td><td>가져오기, 곱하기, 누적을 겹쳐 실행합니다</td><td>구간 1을 곱하는 동안 구간 2를 미리 가져옵니다</td></tr>
+  </table>
+  <p><b>FPGA 실측:</b> 중앙 집중 방식보다 네트워크 트래픽 58% 감소, 처리량 1.9배(동시 요청 8개). 요청 1개일 때는 1.35배입니다. 토큰당 에너지 17% 감소는 추정치입니다.</p>
+  <div class="callout info"><b class="lab">IP 관점</b>[해석] multicast 자체는 오래된 기술이고 d-Matrix 특허의 청구항에도 나옵니다. 새로움은 KV 블록 배치식, 요청 합치기, 중복 제거를 묶은 조합에 있습니다.</div>
+
+  <h3 id="gos">Gossamer<small>토큰별 처리 방법을 고르는 유닛 · Duke Univ., Intel · arXiv 2611.29497</small></h3>
+  <p class="key">지울지, 합칠지, 줄일지를 토큰마다 손실 점수로 비교해 고른다.</p>
+  <p>KV 용량을 고정해 두고 넘칠 때마다 우선순위가 가장 낮은 토큰 하나를 처리합니다. 회로는 세 처리의 손실을 동시에 계산하고 0에 가장 가까운 것을 고릅니다.</p>
+  <div class="code"><div class="k1">삭제 (evict)<b>−중요도</b>최근 attention 평균이 클수록 손실이 큽니다</div><div class="k2">병합 (merge)<b>유사도 − 1</b>가장 비슷한 토큰과의 코사인 유사도</div><div class="k3">양자화 (quantize)<b>복원 유사도 − 1 − 밀려날 토큰의 중요도</b>마지막 항은 양자화 캐시가 가득 찼을 때만 붙습니다</div></div>
+  <figure><div class="ctl" id="g-ctl"></div><div id="g-bars"></div><div class="verdict" id="g-v" style="background:var(--b-soft)" aria-live="polite"></div>
+  <figcaption>토큰 값은 설명용이고, 논문의 세 가중치 w를 모두 1로 두었습니다. 막대가 짧을수록 손실이 작습니다.</figcaption></figure>
+  <p><b>유사도를 공짜에 가깝게 얻는 방법:</b> attention을 계산할 때 행렬에 두 줄을 더 얹습니다. 첫 줄은 원래의 Query, 둘째 줄은 새 Key, 셋째 줄은 모든 Key의 합입니다. 곱셈 한 번으로 attention, 유사도, 중복도가 함께 나옵니다.</p>
+  <p><b>결과:</b> 압축하지 않은 KV보다 16.7배, Oaken보다 5.5배, R-KV보다 1.8배 높은 처리량을 시뮬레이션으로 보고했습니다. 추가 회로는 28nm에서 1.46mm², 기준 시스템 면적의 0.68%입니다.</p>
+  <div class="callout warn"><b class="lab">IP 관점</b>저자 중 한 명이 Intel 소속입니다. Intel에는 KV 토큰 축출(US20250036876A1), 동적 양자화와 메모리 관리(US20250061316A1), 유사 KV 묶기(US20250094712A1) 출원도 있습니다. 스타트업과는 겹치지 않아도 <b>Intel과 겹칠 위험이 큽니다.</b></div>
+
+  <h3 id="car">CarrierKV<small>위치 성분을 분리하는 엔진 · Brown Univ., Google Research · arXiv 2611.26857</small></h3>
+  <p class="key">모든 Key에 공통으로 들어 있는 큰 성분을 빼고 저장하면 4비트로도 정확하다.</p>
+  <p>4비트 포맷(NVFP4)은 숫자 16개가 배율 하나를 함께 씁니다. 하나만 유난히 크면 나머지 작은 값이 뭉개집니다. 논문은 이 큰 값의 정체가 head마다 공통인 벡터 하나이고, 위치 인코딩 RoPE가 그것을 위치마다 회전시킨다는 점을 찾아냈습니다. 원소 4개로 줄인 예입니다.</p>
+  <figure><div class="scroll"><table class="num8">
+    <tr><th>4비트로 표현 가능한 크기: 0, 0.5, 1, 1.5, 2, 3, 4, 6</th><th>k₁</th><th>k₂</th><th>k₃</th><th>k₄</th></tr>
+    <tr><td>원래 Key</td><td>8.2</td><td>0.3</td><td>−0.4</td><td>0.5</td></tr>
+    <tr class="c1"><td>그대로 양자화<span class="small">배율 8.2 / 6 = 1.367</span></td><td>8.20</td><td>0.00</td><td>−0.68</td><td>0.68</td></tr>
+    <tr><td>공통 성분 c</td><td>8.0</td><td>0</td><td>0</td><td>0</td></tr>
+    <tr><td>Key − c</td><td>0.2</td><td>0.3</td><td>−0.4</td><td>0.5</td></tr>
+    <tr class="c2"><td>빼고 양자화한 뒤 c를 더함<span class="small">배율 0.5 / 6 = 0.083</span></td><td>8.17</td><td>0.33</td><td>−0.33</td><td>0.50</td></tr>
+  </table></div><figcaption>설명용입니다. k₂는 0.3이 0으로 사라졌다가 0.33으로 살아납니다. 실제 회로는 원소 16개 단위로 묶고 Hadamard 변환도 함께 적용합니다.</figcaption></figure>
+  <p>c는 head마다 하나만 저장합니다. 대신 Key를 읽을 때 위치에 맞게 회전한 c의 몫을 attention 점수에 더해 줘야 합니다. 필요한 cos, sin 값을 위치마다 표로 두면 수십 MB가 들기 때문에, 논문은 <b>각도를 누적하는 회로</b>로 매번 만듭니다. Key 하나를 지날 때마다 각도를 더하고, 상위 비트로 256칸짜리 cos 표를 찾습니다.</p>
+  <table class="mono">
+    <tr><th>단계</th><th>위치 10, 회전 속도 1rad인 경우</th></tr>
+    <tr><td>누적 각도</td><td>10 / 2π = 1.5915바퀴. 정수 부분은 넘쳐서 사라지고 0.5915바퀴가 남습니다</td></tr>
+    <tr><td>사분면 (상위 2비트)</td><td>0.5915 × 4 = 2.366 → 사분면 2</td></tr>
+    <tr><td>표 주소 (다음 8비트)</td><td>0.366 × 256 = 93.7 → 93번 칸</td></tr>
+    <tr><td>결과</td><td>cos(10) = −0.839에 해당하는 값</td></tr>
+  </table>
+  <p><b>결과:</b> Qwen3-4B의 32K RULER 평균이 NVFP4 79.4에서 91.1로 올랐습니다(BF16은 92.6). 기준 가속기보다 면적은 2.9% 늘고 디코딩 지연은 같습니다. 다만 Llama-3.2-3B는 70.6으로 BF16의 72.7에 못 미치고, Gemma-3-4B는 개선 폭이 1.1점입니다.</p>
+
+  <h3 id="hik">HiKV<small>중요도 정렬기 · KU Leuven · arXiv 2607.22389</small></h3>
+  <p class="key">비교기 묶음 하나를 네 가지 모드로 바꿔 쓰며 중요한 토큰과 원소를 고른다.</p>
+  <p>중요한 토큰만 남기려면 점수를 계속 정렬해야 합니다. HiKV는 완전히 정렬하지 않고 <b>작은 묶음과 큰 묶음으로만 나눕니다.</b> 논문의 4개짜리 예입니다.</p>
+  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 236" role="img" aria-label="두 묶음을 정렬, 비교, 최솟값과 최댓값 선택 순서로 처리하는 예">
+    <defs><marker id="hA" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#566070"/></marker></defs>
+    <g font-size="15" font-weight="700" text-anchor="middle" fill="#12151c"><text x="92" y="20">입력</text><text x="324" y="20">1. 각각 정렬</text><text x="556" y="20">2. 자리마다 비교</text><text x="788" y="20">3. 양 끝만 확정</text></g>
+    <g stroke="#566070" stroke-width="2"><path d="M184,72 H228" marker-end="url(#hA)"/><path d="M184,172 H228" marker-end="url(#hA)"/><path d="M416,72 H460" marker-end="url(#hA)"/><path d="M416,172 H460" marker-end="url(#hA)"/><path d="M648,72 H692" marker-end="url(#hA)"/><path d="M648,172 H692" marker-end="url(#hA)"/></g>
+    <g fill="#fff" stroke="#9aa2b0"><rect x="4" y="44" width="176" height="56" rx="5"/><rect x="4" y="144" width="176" height="56" rx="5"/><rect x="236" y="44" width="176" height="56" rx="5"/><rect x="236" y="144" width="176" height="56" rx="5"/></g>
+    <g fill="#d3eee3"><rect x="468" y="44" width="176" height="56" rx="5"/><rect x="700" y="44" width="176" height="56" rx="5"/></g><g fill="#dbe5fd"><rect x="468" y="144" width="176" height="56" rx="5"/><rect x="700" y="144" width="176" height="56" rx="5"/></g>
+    <g font-size="20" font-weight="700" text-anchor="middle" fill="#12151c"><text x="92" y="79">5  3  8  7</text><text x="92" y="179">10  2  5  8</text><text x="324" y="79">3  5  7  8</text><text x="324" y="179">10  8  5  2</text><text x="556" y="79">3  5  5  2</text><text x="556" y="179">10  8  7  8</text><text x="788" y="79">2  5  3  5</text><text x="788" y="179">7  8  8  10</text></g>
+    <g font-size="13.5" text-anchor="middle" fill="#566070"><text x="324" y="120">오름차순</text><text x="324" y="220">내림차순</text><text x="556" y="120">작은 쪽</text><text x="556" y="220">큰 쪽</text><text x="788" y="120">먼저 버릴 묶음</text><text x="788" y="220">남길 묶음</text></g>
+  </svg></div><figcaption>2단계는 같은 자리끼리 한 번만 비교합니다(3과 10, 5와 8, 7과 5, 8과 2). 묶음 안의 순서는 필요 없으므로 비교기를 아낍니다. 실제 회로는 16개씩 처리합니다.</figcaption></figure>
+  <p><b>결과:</b> 정확도 손실 1% 이내에서 기존 중요도 기반 방식보다 외부 메모리 접근을 1.82~4.87배 줄였습니다. 16nm 레이아웃 기준 전체 2.059mm²이고, 정렬기는 그중 1.51%입니다.</p>
+  <div class="callout info"><b class="lab">IP 관점</b>[해석] 정렬 회로의 재구성 방식은 새롭지만 "중요한 토큰만 남긴다"는 개념은 선행 논문이 많습니다. 후보 가운데 권리 범위가 가장 좁아질 수 있습니다.</div>
+</section>
+
+<section id="ovl">
+  <h2>새롭지만 겹치는 논문</h2>
+  <p>하드웨어 관리 장치를 제안했지만 스타트업이나 메모리 대기업의 영역과 가까운 논문입니다.</p>
+  <table>
+    <tr><th>논문</th><th>관리 장치와 결과</th><th>겹치는 곳</th></tr>
+    <tr><td><a href="https://arxiv.org/abs/2509.03377">TRACE</a><br><span class="small">RPI</span></td><td>KV를 채널별로 모으고 같은 자리의 비트끼리 저장해 압축률을 높이는 CXL 컨트롤러. KV 약 45% 감소, 7nm 합성에서 일반 압축 컨트롤러보다 면적 +7.2%</td><td>ZeroPoint의 메모리 압축 IP. 차이는 KV 전용 배치와 필요한 비트만 읽는 기능</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2612.30101">LLM-Codec</a></td><td>KV 양자화 전용 IP. 디코딩 최대 3.23배 (초록만 확인)</td><td>HyperAccel의 KV 압축 특허</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2612.14543">ASU</a><br><span class="small">FAST '27</span></td><td>KV 전용 SSD 컨트롤러. 해시 회로로 주소표를 없애고 복제본 중 한가한 쪽을 읽습니다. 64TB 시제품</td><td>Pliops</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2511.00321">CXL-PNM</a><br><span class="small">Hanyang Univ., Samsung</span></td><td>CXL 메모리 안에서 필요한 토큰 페이지를 고르고 attention까지 계산. 최대 21.9배</td><td>삼성이 공저했고, XCENA MX1로 비슷한 구조를 Hot Chips 2026에서 발표</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2605.05639">TokenStack</a><br><span class="small">Peking Univ. 등</span></td><td>HBM base die에서 KV 주소 변환, 이동, 양자화를 처리. 처리량 1.62배, 추가 회로는 base die의 1.3%</td><td>스타트업에서는 못 찾았지만 HBM 제조사의 핵심 영역</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2611.21274">SURMA</a><br><span class="small">Tsinghua Univ., Tencent</span></td><td>GPU 안에서 576바이트 단위의 작은 KV를 원격으로 옮기는 엔진. FPGA 시제품</td><td>GPU 제조사만 넣을 수 있는 위치. RDMA 특허가 많음</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2512.12284">V-Rex</a><br><span class="small">KAIST</span></td><td>실시간 영상 LLM용 KV 검색 엔진과 KV 관리 유닛. 1.9~19.7배</td><td>스타트업 IP는 못 찾음. 영상 전용이라 용도가 좁음</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2510.16040">Kelle</a><br><span class="small">NYU</span></td><td>eDRAM에 KV를 두고 중요도에 따라 refresh 주기를 조절. 3.9배</td><td>스타트업 IP는 못 찾음. eDRAM 공정이 필요</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2503.18599">Oaken</a><br><span class="small">KAIST, HyperAccel</span></td><td>온라인과 오프라인을 섞은 KV 양자화 엔진</td><td>HyperAccel이 공저했고 KV 압축 특허 보유</td></tr>
+  </table>
+</section>
+
+<section id="chk">
+  <h2>다음에 확인할 특허</h2>
+  <p>청구항을 이 순서로 대조하면 UNISON의 자리가 실제로 비어 있는지 빠르게 판단할 수 있습니다.</p>
+  <table>
+    <tr><th>특허</th><th>권리자</th><th>대조할 내용</th></tr>
+    <tr><td>US 12,783,414</td><td>Microsoft</td><td>생성형 AI용 다계층 KV 캐싱 관리. 세션 단위 축출과 도구 대기 시간을 다루는가</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US12346252">US12346252B1</a></td><td>확인 못 함</td><td>NIC가 KV를 감시하고 원격 저장소로 내보내는 방식. 이벤트 기반 축출과 겹치는가</td></tr>
+    <tr><td>US 12,682,211</td><td>확인 못 함</td><td>LLM 추론용 KV Cache 최적화</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/WO2025029633A1/en">WO2025029633A1</a></td><td>Enfabrica</td><td>페이지 추적과 이동. TIDE의 계층 이동과 겹치는가</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US12007893B1/en">US12007893B1</a></td><td>XCENA (옛 MetisX)</td><td>캐시 풀 관리가 KV 세션에도 적용되는가</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US20250036876A1/en">US20250036876A1</a></td><td>Intel</td><td>KV 토큰 축출. Gossamer, HiKV와 겹치는가</td></tr>
+  </table>
+  <h4>논문을 실제 IP로 쓰려면</h4>
+  <ul>
+    <li>논문에 공개된 내용은 제3자가 그대로 특허로 등록하기 어렵습니다. 저자 측이 출원하지 않았다면 구현은 자유로울 수 있지만, 출원했다면 라이선스가 필요합니다.</li>
+    <li>한국과 미국은 발명자 본인의 공개 후 1년 안에 출원할 길을 열어 둡니다. UNISON의 공개일은 2026-09-09이므로 <b>저자 측은 2027년 9월 초까지 출원할 수 있습니다.</b></li>
+    <li>[해석] 직접 권리를 만들려면 개량이 필요합니다. 논문이 비워 둔 곳은 여러 세션이 앞부분을 공유하는 경우(prefix 공유), CXL과 SSD까지 넓힌 3단계 이상의 계층, 서버 여러 대 사이의 조정입니다.</li>
+  </ul>
+</section>
+
+<section id="src">
+  <h2>출처</h2>
+  <div class="grid2">
+    <div><h4>논문</h4><ul class="src">
+      <li><a href="https://arxiv.org/abs/2609.09643">UNISON, arXiv 2609.09643</a></li><li><a href="https://arxiv.org/abs/2609.19207">MeshKV, arXiv 2609.19207</a></li><li><a href="https://arxiv.org/abs/2611.29497">Gossamer, arXiv 2611.29497</a></li><li><a href="https://arxiv.org/abs/2611.26857">CarrierKV, arXiv 2611.26857</a></li><li><a href="https://arxiv.org/abs/2607.22389">HiKV, arXiv 2607.22389</a></li>
+    </ul><p class="small">이 밖의 논문은 위 표에서 바로 열 수 있습니다.</p></div>
+    <div><h4>회사와 제품</h4><ul class="src">
+      <li><a href="https://www.storagereview.com/review/pliops-xdp-lightningai-supercharges-kv-cache-to-optimize-llm-inference-with-nvidia-dynamo">Pliops XDP LightningAI, StorageReview</a></li>
+      <li><a href="https://www.storagereview.com/news/xcena-mx1-cxl-computational-memory-kv-cache-sk-hynix-ocp-2026">XCENA MX1 KV 공유 시연, StorageReview</a></li>
+      <li><a href="https://www.servethehome.com/xcena-mx1-cxl-computational-memory-device-at-hot-chips-2026/">XCENA와 삼성의 Hot Chips 2026 발표, ServeTheHome</a></li>
+      <li><a href="https://panmnesia.com/news/en/2026-04-28-panmnesia-ispass-eng/">Panmnesia ISPASS 2026 기조강연</a></li>
+      <li><a href="https://www.servethehome.com/why-enfabrica-has-the-coolest-technology/">Enfabrica EMFASYS, ServeTheHome</a></li>
+      <li><a href="https://www.opencompute.org/documents/8952-global26-poster/">UnifabriX OCP 2026 포스터</a></li>
+      <li><a href="https://www.design-reuse.com/news/202530843">ZeroPoint AI-MX, Design &amp; Reuse</a></li>
+      <li><a href="https://patentsgazette.uspto.gov/week14/OG/html/1533-2/US12271321-20250408.html">d-Matrix US12271321B2, USPTO</a></li>
+      <li><a href="https://www.blocksandfiles.com/ai-ml/2026/03/30/nvidia-and-its-partners-kv-cache-extenders/5209284">NVIDIA와 협력사의 KV Cache 확장 정리, Blocks &amp; Files</a></li>
+    </ul></div>
+  </div>
+  <p class="footer">제품 성능은 회사 발표이며 독립적으로 검증된 값이 아닙니다. 논문마다 기준선이 달라 배수를 서로 비교할 수 없습니다.</p>
+</section>
+</main></div>
+<script>
+(function(){
+  function $(i){return document.getElementById(i)} function all(s){return [].slice.call(document.querySelectorAll(s))}
+  // UNISON 점수
+  var D=[['A',9,4,2],['B',3,40,1],['C',2,6,15],['D',5,12,3]],L=4095,P=5e8,tb=$('calc').tBodies[0];
+  D.forEach(function(d,i){var r=tb.insertRow();r.innerHTML='<td>'+d[0]+'</td><td>'+d[1]+'초 전</td><td><input type="range" min="1" max="120" value="'+d[2]+'" aria-label="세션 '+d[0]+' 평균 대기"> <output></output></td><td><input type="range" min="0" max="40" value="'+d[3]+'" aria-label="세션 '+d[0]+' 끝날 확률"> <output></output></td><td class="num"></td><td class="num"></td><td class="num"></td>';
+    [].forEach.call(r.querySelectorAll('input'),function(e){e.addEventListener('input',calc)})});
+  function calc(){var best=-1,bi=0;D.forEach(function(d,i){var r=tb.rows[i],n=r.querySelectorAll('input'),o=r.querySelectorAll('output'),g=+n[0].value,h=+n[1].value,hq=Math.floor(h/100*L+.5),s=Math.max(41,L-hq),a=Math.floor(g*1e6*L/s),b=Math.floor((L-s)*P/L);
+      o[0].textContent=g+'초';o[1].textContent=h+'%';r.cells[4].textContent=(a/1e6).toFixed(1);r.cells[5].textContent=(b/1e6).toFixed(1);r.cells[6].innerHTML='<b>'+((a+b)/1e6).toFixed(1)+'</b>';if(a+b>best){best=a+b;bi=i}});
+    [].forEach.call(tb.rows,function(r,i){r.classList.toggle('vic',i===bi)});
+    $('calc-v').innerHTML='<b>UNISON은 세션 '+D[bi][0]+'를 내보냅니다.</b> LRU는 가장 오래 쓰지 않은 세션 A를 내보냅니다.'+(bi===0?' 이 조건에서는 두 방식의 선택이 같습니다.':' 세션 A의 평균 대기는 '+tb.rows[0].querySelector('input').value+'초입니다.')}
+  calc();
+  // UNISON 흐름
+  var S=[{t:'세션이 멈춤',b:'rt ff rg',w:'rt-ff ff-rg',h:'세션이 도구를 부르면 대기 시작 이벤트가 FIFO에 들어옵니다.',r:'해당 세션 칸에 상태를 기록합니다. 이벤트는 런타임 소프트웨어가 씁니다. 논문은 메모리 컨트롤러의 이벤트 신호를 직접 연결하는 배치도 제안합니다.'},
+   {t:'세션이 돌아옴',b:'rt ff rg',w:'rt-ff ff-rg',h:'대기가 끝나면 평균 대기 시간 g를 갱신합니다.',r:'이전 g가 4초, 이번 대기가 14초면 새 g는 7초입니다.'},
+   {t:'메모리가 넘침: 점수 계산',b:'rg rom sp',w:'rg-sp rom-sp',h:'세션 64개를 한 사이클에 하나씩 5단 파이프라인에 넣습니다.',r:'한 번 훑는 데 64 + 5 = 69사이클, 150MHz에서 0.46μs입니다. 이동 결정까지 합친 평균 결정 시간은 2.00μs입니다.'},
+   {t:'내보낼 세션 출력',b:'sp dm',w:'sp-dm',h:'점수가 가장 큰 세션의 번호를 메모리 컨트롤러에 넘깁니다.',r:'실제 KV 주소를 찾고 지우는 일은 IP 바깥의 컨트롤러가 합니다.'},
+   {t:'쉬는 동안 옮기기',b:'rg sp td dm sr hb',w:'rg-td sp-td td-dm dm-sr dm-hb',h:'TIDE가 같은 점수로 올릴 세션과 내릴 세션을 고릅니다.',r:'예상 대기 시간 안에 옮길 수 있을 때만 DMA 명령을 냅니다. 곧 돌아올 세션이 SRAM에서 기다리게 됩니다.'}],cur=0,tm=null,bt=[];
+  S.forEach(function(s,i){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+s.t;b.addEventListener('click',function(){stop();show(i)});li.appendChild(b);$('u-list').appendChild(li);bt.push(b)});
+  function show(i){cur=(i+S.length)%S.length;var s=S[cur],b=s.b.split(' '),w=s.w.split(' ');all('#u-svg [data-b]').forEach(function(e){e.classList.toggle('on',b.indexOf(e.dataset.b)>=0)});all('#u-svg [data-w]').forEach(function(e){e.classList.toggle('on',w.indexOf(e.dataset.w)>=0)});
+    bt.forEach(function(x,k){if(k===cur)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current')});$('u-now').innerHTML='<h4>'+(cur+1)+' / '+S.length+' · '+s.t+'</h4><p>'+s.h+'</p><p>'+s.r+'</p>'}
+  function stop(){clearInterval(tm);tm=null;$('u-play').textContent='재생';$('u-play').setAttribute('aria-pressed','false')}
+  $('u-prev').addEventListener('click',function(){stop();show(cur-1)});$('u-next').addEventListener('click',function(){stop();show(cur+1)});
+  $('u-play').addEventListener('click',function(){if(tm){stop();return}$('u-play').textContent='멈춤';$('u-play').setAttribute('aria-pressed','true');show(cur===S.length-1?0:cur+1);tm=setInterval(function(){if(cur===S.length-1){stop();return}show(cur+1)},6000)});
+  show(0);
+  // MeshKV
+  var C=['#1f4fd8','#0a7d5e','#a03d5c','#b04f00','#5a3fb5','#0f7c8a','#4b5a70','#7b2440'];
+  function mesh(l){var m={},h='',x,y,s,k;if(l<0)m['3,3']=['K·V','#12151c'];else for(k=(l===8?0:l);k<=(l===8?7:l);k++)for(s=0;s<8;s++)m[(k%8)+','+((9*k+s)%8)]=[s,C[k]];
+    for(y=0;y<8;y++)for(x=0;x<8;x++){k=m[x+','+y];h+='<rect x="'+(x*54+6)+'" y="'+(y*54+6)+'" width="48" height="48" rx="4" fill="'+(k?k[1]:'#fff')+'" stroke="'+(k?k[1]:'#c3c8d1')+'"/>';if(k)h+='<text x="'+(x*54+30)+'" y="'+(y*54+36)+'" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">'+k[0]+'</text>'}
+    $('m-svg').innerHTML=h;$('m-t').textContent=l<0?'모든 타일이 한 통로로 KV를 읽습니다. 요청이 한곳에 몰려 문맥 32K에서는 네트워크 용량의 19%만 KV 전송에 쓰였습니다.':l===8?'레이어 8개 × 구간 8개 = 블록 64개가 타일 64개에 하나씩 놓입니다. 특정 타일에 요청이 몰리지 않습니다.':'레이어 '+l+'의 구간 0~7은 '+l+'번 열(왼쪽부터 0번)에 놓입니다. 구간 0의 위치는 y = '+(9*l)+' mod 8 = '+((9*l)%8)+'입니다. 레이어가 바뀌면 열과 시작 행이 함께 바뀝니다.';
+    all('#m-ctl button').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.l===l))})}
+  all('#m-ctl button').forEach(function(b){b.addEventListener('click',function(){mesh(+b.dataset.l)})});mesh(0);
+  // Gossamer
+  var G=[['양자화 캐시에 여유',.30,.92,.97,0],['양자화 캐시가 가득',.30,.92,.97,.12],['가득 + 비슷한 토큰 없음',.30,.60,.97,.12],['가득 + 중요도 낮음',.05,.60,.97,.12]];
+  G.forEach(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g[0];b.addEventListener('click',function(){gos(i)});$('g-ctl').appendChild(b)});
+  function gos(i){var g=G[i],q=1-g[3]+g[4],v=[['삭제',g[1],'중요도 '+g[1].toFixed(2)],['병합',1-g[2],g[2].toFixed(2)+' − 1'],['양자화',q,g[3].toFixed(2)+' − 1'+(g[4]?' − '+g[4].toFixed(2):'')]],m=0;v.forEach(function(x,k){if(x[1]<v[m][1])m=k});
+    $('g-bars').innerHTML=v.map(function(x,k){return '<div class="ub'+(k===m?' win':'')+'"><span>'+x[0]+' ('+x[2]+')</span><div class="tr"><span style="width:'+(x[1]*200)+'%"></span></div><span class="v">−'+x[1].toFixed(2)+'</span></div>'}).join('');
+    $('g-v').innerHTML='<b>선택: '+v[m][0]+'.</b> 손실 '+v[m][1].toFixed(2)+', 셋 중 가장 작습니다.';all('#g-ctl button').forEach(function(b,k){b.setAttribute('aria-pressed',String(k===i))})}
+  gos(0);
+  // 목차
+  var N=all('.layout>nav a'),T=N.map(function(a){return $(a.getAttribute('href').slice(1))}),q=false;
+  function up(){q=false;var k=0;T.forEach(function(e,i){if(e&&e.getBoundingClientRect().top<innerHeight*.3)k=i});N.forEach(function(a,i){if(i===k)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current')})}
+  addEventListener('scroll',function(){if(!q){q=true;requestAnimationFrame(up)}},{passive:true});up();
+})();
+</script>
+</body>
+</html>
