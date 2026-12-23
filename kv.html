@@ -156,6 +156,8 @@
   .calc tr.vic td{background:#dbe5fd} .calc td:first-child,.calc th:first-child{padding-left:12px}
   .ub{display:grid;grid-template-columns:190px minmax(0,1fr) 84px;gap:14px;align-items:center;margin:10px 0;font-size:16px} .ub .tr{height:34px;background:#e3e6ec;border-radius:4px;overflow:hidden} .ub .tr span{display:block;height:100%;background:#8d97a8;transition:width .2s} .ub.win .tr span{background:var(--b)} .ub.win{font-weight:700;color:var(--b)} .ub .v{text-align:right;font-variant-numeric:tabular-nums}
   .mesh{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:36px;align-items:center} .mesh p{font-size:16px}
+  h2 .vs{display:block;font-size:17px;line-height:1.6;font-weight:500;letter-spacing:0;color:var(--muted);margin-top:8px}
+  #u-reg th:last-child,#u-reg td:last-child{padding-right:14px}
   .src li{font-size:15px} .fact{margin-top:28px}
   @media (max-width:1000px){.mesh{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:700px){.ub{grid-template-columns:minmax(0,1fr) 64px;gap:4px 10px}.ub .tr{grid-column:1/-1;grid-row:2}}
@@ -166,20 +168,20 @@
 <header class="hero" id="overview">
   <div class="top">
     <h1>KV Cache 관리 하드웨어,<br>아직 비어 있는 자리</h1>
-    <p class="lead">KV Cache를 다루는 스타트업이 이미 가진 제품과 특허를 정리하고, 그와 겹치지 않는 하드웨어 관리 장치를 제안한 논문을 찾았습니다. 답은 "있다"입니다.</p>
+    <p class="lead">KV Cache를 다루는 스타트업이 이미 가진 제품과 특허를 정리하고, 그와 겹치지 않는 하드웨어 관리 장치를 제안한 논문을 찾았습니다. 본문에는 학회나 저널 게재가 확정된 논문만 두고, 프리프린트는 부록에 실었습니다.</p>
   </div>
-  <a class="pn a" href="#uni">
-    <span class="who">가장 먼저 볼 논문 · Fudan Univ. · 2026-09</span>
-    <span class="big">UNISON</span><p class="what">28nm 합성 0.169mm², 13.6mW, 64세션</p>
-    <h2>세션 단위로 KV를 남길지, 내보낼지, 옮길지 정하는 스케줄러 IP</h2>
-    <p class="full">조사한 스타트업의 제품 자료와 특허 제목·요지에서 같은 장치를 찾지 못했습니다. KV 데이터를 저장하거나 계산하지 않고 결정만 내리는 독립 블록입니다.</p>
+  <a class="pn a" href="#gos">
+    <span class="who">가장 먼저 볼 논문 · Duke Univ., Intel · MICRO 2026</span>
+    <span class="big">Gossamer</span><p class="what">28nm 합성 1.46mm², 기준 시스템 면적의 0.68%</p>
+    <h2>토큰마다 지울지, 합칠지, 줄일지 고르는 KV 관리 회로</h2>
+    <p class="full">조사한 스타트업의 제품 자료와 특허 제목·요지에서 같은 장치를 찾지 못했습니다. 다만 Intel 소속 저자가 있어 Intel 특허와의 대조가 먼저입니다.</p>
     <span class="go">작동 방식 보기</span>
   </a>
   <a class="pn b" href="#map">
     <span class="who">스타트업 IP 대조 결과</span>
-    <span class="big">5편</span><p class="what">직접 겹치는 스타트업 IP를 찾지 못한 논문</p>
+    <span class="big">3편</span><p class="what">게재가 확정됐고 직접 겹치는 스타트업 IP를 찾지 못한 논문</p>
     <h2>압축, CXL 메모리 풀, SSD 계층은 이미 붐빕니다</h2>
-    <p class="full">비어 있는 쪽은 세션 스케줄링, 칩 내부 KV 전용 네트워크, 토큰별 처리 방법 선택, 위치 성분 분리, 중요도 정렬기입니다.</p>
+    <p class="full">비어 있는 쪽은 토큰별 처리 방법 선택, 칩 내부 KV 전용 네트워크, 중요도 정렬기입니다. 프리프린트까지 넓히면 세션 스케줄러 UNISON과 위치 성분 분리 CarrierKV가 더 있습니다.</p>
     <span class="go">대조표 보기</span>
   </a>
 </header><div class="layout">
@@ -189,33 +191,41 @@
   <a href="#bg">KV Cache에서 관리란?</a>
   <a href="#st">스타트업이 가진 것</a>
   <a class="sub" href="#map">대조표</a>
-  <a href="#uni">1순위: UNISON</a>
-  <a class="sub" href="#u-score">축출 점수 계산</a>
-  <a class="sub" href="#u-arch">구조와 데이터 흐름</a>
-  <a class="sub" href="#u-res">결과와 약점</a>
-  <a href="#more">나머지 후보 4편</a>
-  <a class="sub" href="#mesh">MeshKV</a>
-  <a class="sub" href="#gos">Gossamer</a>
-  <a class="sub" href="#car">CarrierKV</a>
-  <a class="sub" href="#hik">HiKV</a>
+  <a href="#gos">Gossamer · MICRO'26</a>
+  <a class="sub" href="#g-pick">세 가지 처리 비교</a>
+  <a class="sub" href="#g-three">곱셈 한 번으로 점수까지</a>
+  <a class="sub" href="#g-arch">구조와 데이터 흐름</a>
+  <a href="#mesh">MeshKV · ICCD'26</a>
+  <a href="#hik">HiKV · TCAS-I</a>
   <a href="#ovl">겹치는 논문</a>
   <a href="#chk">확인할 특허</a>
+  <a href="#uni">부록 A · UNISON</a>
+  <a class="sub" href="#u-why">왜 KV를 남겨 두나</a>
+  <a class="sub" href="#u-who">누구를 내보낼까</a>
+  <a class="sub" href="#u-score">점수 계산</a>
+  <a class="sub" href="#u-arch">한 단계씩 따라가기</a>
+  <a class="sub" href="#u-res">결과와 약점</a>
+  <a href="#car">부록 B · CarrierKV</a>
   <a href="#src">출처</a>
 </nav>
 
 <main>
-<p class="meta">2026-12-23 조사. 논문 수치는 arXiv 원문에서, 제품 수치는 회사 발표와 기사에서 옮겼습니다. 해석은 <b>[해석]</b>, 원문의 오류나 충돌은 <b>[주의]</b>, 이해를 돕기 위해 만든 숫자는 <b>설명용</b>으로 표시했습니다.</p>
+<p class="meta">2026-12-23 조사. 논문 수치는 arXiv 원문에서, 제품 수치는 회사 발표와 기사에서 옮겼습니다. 게재 여부는 arXiv에 저자가 적은 게재 정보와 DOI를 따랐습니다. 해석은 <b>[해석]</b>, 원문의 오류나 충돌은 <b>[주의]</b>, 이해를 돕기 위해 만든 숫자는 <b>설명용</b>으로 표시했습니다.</p>
 
 <section id="sum">
   <h2>결론</h2>
-  <p class="key">스타트업 IP와 겹치지 않는 하드웨어 KV 관리 장치는 논문으로 나와 있다. 가장 뚜렷한 것은 세션 스케줄러 UNISON이다.</p>
+  <p class="key">스타트업 IP와 겹치지 않는 하드웨어 KV 관리 장치는 게재가 확정된 논문으로도 나와 있다. 관리 회로에 가장 가까운 것은 Gossamer다.</p>
   <table>
-    <tr><th>논문</th><th>새로운 관리 장치</th><th>검증 수준</th><th>IP 관점의 주의점</th></tr>
-    <tr><td><a href="#uni">UNISON</a><br><span class="small">Fudan Univ.</span></td><td>멈춰 있는 AI 에이전트 세션 중 누구의 KV를 내보내고 옮길지 정하는 스케줄러</td><td>28nm 합성, FPGA 시연</td><td>Microsoft의 다계층 KV 캐싱 특허와 대조 필요</td></tr>
-    <tr><td><a href="#mesh">MeshKV</a><br><span class="small">UCLA, Columbia Univ.</span></td><td>칩 내부에서 KV 블록을 분산 배치하고 한 번에 여러 곳으로 보내는 전용 네트워크</td><td>FPGA 실측 (Alveo U280)</td><td>d-Matrix가 일반적인 NoC multicast 청구항 보유</td></tr>
-    <tr><td><a href="#gos">Gossamer</a><br><span class="small">Duke Univ., Intel</span></td><td>토큰마다 삭제, 병합, 양자화 중 손실이 가장 작은 처리를 고르는 유닛</td><td>28nm 합성, 시뮬레이션</td><td>저자에 Intel 소속 포함, Intel의 관련 출원도 있음</td></tr>
-    <tr><td><a href="#car">CarrierKV</a><br><span class="small">Brown Univ., Google</span></td><td>Key에서 위치 성분을 떼어 내고 읽을 때 회로로 다시 만드는 엔진</td><td>22nm 구현, 게이트 수준 전력</td><td>저자에 Google 소속 포함. 관리보다 양자화 보조에 가까움</td></tr>
-    <tr><td><a href="#hik">HiKV</a><br><span class="small">KU Leuven</span></td><td>중요한 토큰과 원소를 골라내는 재구성형 정렬기</td><td>16nm 레이아웃</td><td>중요도 기반 축출은 선행 논문과 Intel 출원이 많음</td></tr>
+    <tr><th>논문</th><th>게재</th><th>새로운 관리 장치</th><th>검증 수준</th><th>IP 관점의 주의점</th></tr>
+    <tr><td><a href="#gos">Gossamer</a><br><span class="small">Duke Univ., Intel</span></td><td>MICRO 2026</td><td>토큰마다 삭제, 병합, 양자화 중 손실이 가장 작은 처리를 고르는 유닛</td><td>28nm 합성, 시뮬레이션</td><td>저자에 Intel 소속 포함, Intel의 관련 출원도 있음</td></tr>
+    <tr><td><a href="#mesh">MeshKV</a><br><span class="small">UCLA, Columbia Univ.</span></td><td>ICCD 2026</td><td>칩 내부에서 KV 블록을 분산 배치하고 한 번에 여러 곳으로 보내는 전용 네트워크</td><td>FPGA 실측 (Alveo U280)</td><td>d-Matrix가 일반적인 NoC multicast 청구항 보유</td></tr>
+    <tr><td><a href="#hik">HiKV</a><br><span class="small">KU Leuven</span></td><td>IEEE TCAS-I</td><td>중요한 토큰과 원소를 골라내는 재구성형 정렬기</td><td>16nm 레이아웃</td><td>중요도 기반 축출은 선행 논문과 Intel 출원이 많음</td></tr>
+  </table>
+  <h4>부록에 둔 프리프린트</h4>
+  <table>
+    <tr><th>논문</th><th>새로운 관리 장치</th><th>부록에 둔 이유</th></tr>
+    <tr><td><a href="#uni">UNISON</a><br><span class="small">Fudan Univ.</span></td><td>멈춰 있는 AI 에이전트 세션 중 누구의 KV를 내보내고 옮길지 정하는 스케줄러</td><td>게재 정보가 없습니다. 스타트업 IP와의 거리는 가장 멀어 보여 지켜볼 가치가 있습니다</td></tr>
+    <tr><td><a href="#car">CarrierKV</a><br><span class="small">Brown Univ., Google</span></td><td>Key에서 위치 성분을 떼어 내고 읽을 때 회로로 다시 만드는 엔진</td><td>게재 정보가 없고, 관리보다 양자화 보조에 가깝습니다</td></tr>
   </table>
   <div class="callout warn"><b class="lab">판단의 한계</b>특허는 <b>제목, 요지, 서지 정보</b>까지만 대조했습니다. 청구항 전문은 특허 사이트가 자동 접근을 막아 읽지 못했습니다. "찾지 못했다"는 "특허가 없다"가 아니며, 출원 후 18개월까지는 공개되지 않는 특허도 있습니다. 논문 저자 측이 직접 출원했는지도 확인하지 못했습니다. 침해나 등록 가능성 판단에는 변리사의 조사가 필요합니다.</div>
 </section>
@@ -230,8 +240,8 @@
     <g fill="#fff" font-size="22" font-weight="800"><text x="20" y="44">무엇을 남길까</text><text x="244" y="44">어디에 둘까</text><text x="468" y="44">얼마로 줄일까</text><text x="692" y="44">어떻게 나를까</text></g>
     <g fill="#fff" font-size="15"><text x="20" y="84">자리가 모자랄 때</text><text x="20" y="106">내보낼 세션이나 토큰</text><text x="244" y="84">SRAM, HBM, CXL 메모리,</text><text x="244" y="106">SSD 중 저장할 곳</text><text x="468" y="84">비트 수를 줄이거나</text><text x="468" y="106">비슷한 토큰을 합치기</text><text x="692" y="84">여러 연산기로 보내는</text><text x="692" y="106">경로와 순서</text></g>
     <g stroke="#fff" stroke-opacity=".45"><path d="M20,134 H188"/><path d="M244,134 H412"/><path d="M468,134 H636"/><path d="M692,134 H860"/></g>
-    <g fill="#fff" font-size="15" font-weight="700"><text x="20" y="166">UNISON (세션)</text><text x="20" y="192">HiKV (토큰, 원소)</text><text x="20" y="218">Gossamer (토큰)</text><text x="244" y="166">UNISON</text><text x="244" y="192">TokenStack</text><text x="244" y="218">ASU</text><text x="468" y="166">Gossamer</text><text x="468" y="192">CarrierKV</text><text x="468" y="218">TRACE, LLM-Codec</text><text x="692" y="166">MeshKV</text><text x="692" y="192">SURMA</text></g>
-  </svg></div><figcaption>한 논문이 여러 결정을 맡기도 합니다. UNISON은 "무엇을 남길까"와 "어디에 둘까"를 한 점수로 함께 정합니다.</figcaption></figure>
+    <g fill="#fff" font-size="15" font-weight="700"><text x="20" y="166">Gossamer (토큰)</text><text x="20" y="192">HiKV (토큰, 원소)</text><text x="20" y="218">UNISON (세션)</text><text x="244" y="166">ASU</text><text x="244" y="192">TokenStack</text><text x="244" y="218">UNISON</text><text x="468" y="166">Gossamer</text><text x="468" y="192">CarrierKV</text><text x="468" y="218">TRACE, LLM-Codec</text><text x="692" y="166">MeshKV</text><text x="692" y="192">SURMA</text></g>
+  </svg></div><figcaption>한 논문이 여러 결정을 맡기도 합니다. Gossamer는 "무엇을 남길까"와 "얼마로 줄일까"를 한 번에 비교합니다. <b>토큰</b> 단위 관리는 한 대화 안에서 덜 중요한 토큰을 줄이는 일이고, <b>세션</b> 단위 관리는 여러 대화 중 어느 대화의 KV를 통째로 남길지 정하는 일입니다.</figcaption></figure>
 </section>
 
 <section id="st">
@@ -253,91 +263,75 @@
   <h3 id="map">대조표: 붐비는 곳과 빈 곳</h3>
   <figure><div class="scroll"><table class="map">
     <tr><th>관리 기능</th><th>Pliops</th><th>XCENA</th><th>Panmnesia</th><th>Enfabrica</th><th>UnifabriX</th><th>ZeroPoint</th><th>HyperAccel</th><th>d-Matrix</th><th>논문</th></tr>
-    <tr><td>SSD로 KV 확장</td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>ASU</td></tr>
+    <tr><td>SSD로 KV 확장</td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>ASU, MemLLM</td></tr>
     <tr><td>CXL·네트워크 메모리 풀</td><td><i class="n">미발견</i></td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>CXL-SpecKV</td></tr>
     <tr><td>압축·양자화</td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="f">있음</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td>TRACE, LLM-Codec</td></tr>
     <tr><td>메모리 옆 attention 연산</td><td><i class="n">미발견</i></td><td><i class="f">있음</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td>CXL-PNM</td></tr>
-    <tr class="open-row"><td>세션 단위 축출과 이동</td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>UNISON</td></tr>
+    <tr class="open-row"><td>세션 단위 축출과 이동</td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>UNISON<span class="small" style="display:block;font-weight:400">프리프린트</span></td></tr>
     <tr class="open-row"><td>칩 내부 KV 전용 네트워크</td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td>MeshKV</td></tr>
     <tr class="open-row"><td>토큰별 처리 방법 선택</td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>Gossamer</td></tr>
-    <tr class="open-row"><td>Key의 위치 성분 분리</td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>CarrierKV</td></tr>
+    <tr class="open-row"><td>Key의 위치 성분 분리</td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>CarrierKV<span class="small" style="display:block;font-weight:400">프리프린트</span></td></tr>
     <tr class="open-row"><td>토큰·원소 중요도 정렬</td><td><i class="n">미발견</i></td><td><i class="h">인접</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td><i class="n">미발견</i></td><td>HiKV</td></tr>
   </table></div>
   <figcaption><b>있음</b>은 제품 자료나 특허 제목·요지에서 직접 확인한 경우, <b>인접</b>은 비슷한 기술이 있어 청구항 대조가 필요한 경우입니다. <b>미발견</b>은 이번 검색에서 찾지 못했다는 뜻입니다. 인접으로 본 이유: Enfabrica는 페이지 이동 특허, XCENA는 KV를 미리 가져오는 기능과 KV 점수 계산용 명령 큐, 심볼 기반 인코딩 출원, d-Matrix는 메모리 내 연산과 NoC multicast 청구항입니다.</figcaption></figure>
 </section>
 
-<section id="uni">
-  <div class="open a"><p>1순위 · Fudan University · arXiv 2609.09643</p><h2>멈춘 세션의 KV를<br>누가 먼저 비킬지 정하는 IP</h2>
+<section id="gos">
+  <div class="open a"><p>1순위 · Duke University, Intel · MICRO 2026</p><h2>KV가 넘칠 때마다<br>손실이 가장 작은 처리를 고르는 회로</h2>
   <div class="kpis">
-    <div class="kpi"><div class="v">0.169mm²</div><div class="l">28nm 합성 면적 (HBM PHY, KV 저장 SRAM 제외)</div></div>
-    <div class="kpi"><div class="v">13.6mW</div><div class="l">150MHz 추정 전력</div></div>
-    <div class="kpi"><div class="v">+0.3~23.1%p</div><div class="l">LRU 대비 hit rate (트레이스 6종)</div></div>
-    <div class="kpi"><div class="v">−34.8%</div><div class="l">LRU 대비 평균 메모리 접근 시간</div></div>
+    <div class="kpi"><div class="v">16.7×</div><div class="l">압축하지 않은 KV 대비 최대 처리량</div></div>
+    <div class="kpi"><div class="v">5.5×</div><div class="l">Oaken 대비 최대 처리량</div></div>
+    <div class="kpi"><div class="v">1.46mm²</div><div class="l">28nm 추가 회로 면적 (811mW)</div></div>
+    <div class="kpi"><div class="v">0.68%</div><div class="l">기준 시스템 대비 추가 면적</div></div>
   </div></div>
 
-  <h3>문제: 에이전트는 자주 멈춘다</h3>
-  <p>AI 에이전트는 검색이나 코드 실행 같은 도구를 부르고 결과를 기다립니다. 기다리는 동안에도 세션의 KV는 메모리를 차지합니다. 논문이 쓴 GAIA 트레이스에서 이 대기 시간의 중앙값은 모델에 따라 3.7~7.2초입니다.</p>
-  <p>흔히 쓰는 <b>LRU</b>(Least Recently Used)는 가장 오래 쓰지 않은 세션을 내보냅니다. 하지만 오래 쉰 세션이 곧 돌아올 수도 있고, 방금 쓴 세션이 이미 끝나 갈 수도 있습니다. UNISON은 과거가 아니라 <b>앞으로 언제 다시 쓰일지</b>를 추정합니다.</p>
+  <h3>문제: 추론 모델은 KV가 끝없이 자란다</h3>
+  <p>추론 모델은 답을 내기 전에 수천에서 수만 토큰을 생각하는 데 씁니다. 토큰마다 KV가 쌓이므로 메모리와 읽는 시간이 함께 늘어납니다. Gossamer는 <b>KV 개수의 상한을 정해 두고</b>, 새 토큰이 들어와 넘칠 때마다 우선순위가 가장 낮은 토큰 하나를 정리합니다.</p>
+  <p>기존 방식은 정리 방법이 하나로 정해져 있습니다. 지우기만 하면 정보를 잃고, 양자화만 하면 개수가 줄지 않습니다. Gossamer는 토큰마다 방법을 바꿉니다.</p>
 
-  <h3 id="u-score">축출 점수를 직접 계산해 보기<small>SPEAR: 점수가 가장 큰 세션을 내보낸다</small></h3>
-  <p>신호는 두 개뿐입니다. 레지스터에 저장된 <b>평균 대기 시간 g</b>와, 지금 차례(turn)에서 세션이 끝날 확률 <b>h</b>입니다. h는 과거 세션 통계로 만든 작은 ROM에서 읽습니다.</p>
-  <div class="code"><div class="k1">평균 대기 시간 갱신<b>g = (3×새 값 + 7×이전 값) / 10</b>이전 4초, 이번 14초면 (42 + 28) / 10 = 7초</div><div class="k2">남을 확률<b>σ = 1 − h</b>h = 15%면 σ = 0.85</div><div class="k3">축출 점수<b>g / σ + (1 − σ) × 500초</b>6 / 0.85 + 0.15 × 500 = 7.1 + 75 = 약 82초</div></div>
-  <p>500초는 논문이 고른 벌점 상수(P<sub>Z</sub> = 5×10⁸μs)입니다. 끝날 확률 1%가 대기 시간 5초만큼의 무게를 갖는 셈입니다. 슬라이더를 움직이면 내보낼 세션이 바뀝니다.</p>
-  <figure>
-    <div class="scroll"><table class="calc" id="calc"><thead><tr><th>세션</th><th>마지막 사용</th><th>평균 대기 g</th><th>끝날 확률 h</th><th class="num">g / σ</th><th class="num">벌점</th><th class="num">점수</th></tr></thead><tbody></tbody></table></div>
-    <div class="verdict" id="calc-v" style="background:#dbe5fd" aria-live="polite"></div>
-    <figcaption>세션 값은 설명용입니다. 계산은 논문의 정수 회로 규격을 따릅니다. 확률은 12비트(0~4095), 시간은 μs 단위 32비트로 바꿔 계산한 뒤 초로 표시했습니다.</figcaption>
-  </figure>
+  <h3 id="g-pick">세 가지 처리의 손실을 비교한다<small>DAU: Dynamic Action-Utility</small></h3>
+  <p class="key">지울지, 합칠지, 줄일지를 토큰마다 손실 점수로 비교해 고른다.</p>
+  <div class="code"><div class="k1">삭제 (evict)<b>−중요도</b>최근 attention 평균이 클수록 손실이 큽니다</div><div class="k2">병합 (merge)<b>유사도 − 1</b>가장 비슷한 토큰과의 코사인 유사도</div><div class="k3">양자화 (quantize)<b>복원 유사도 − 1 − 밀려날 토큰의 중요도</b>마지막 항은 양자화 캐시가 가득 찼을 때만 붙습니다</div></div>
+  <figure><div class="ctl" id="g-ctl"></div><div id="g-bars"></div><div class="verdict" id="g-v" style="background:var(--b-soft)" aria-live="polite"></div>
+  <figcaption>토큰 값은 설명용이고, 논문의 세 가중치 w를 모두 1로 두었습니다. 막대가 짧을수록 손실이 작습니다.</figcaption></figure>
 
-  <h4>옮기기도 같은 점수로 정한다: TIDE</h4>
-  <p>세션이 멈춘 동안은 메모리 통로에 여유가 있습니다. TIDE는 이 시간을 이동 예산으로 바꿉니다. <b>HBM에서 점수가 가장 낮은 세션을 SRAM으로 올리고, SRAM에서 점수가 가장 높은 세션을 HBM으로 내립니다.</b></p>
-  <table>
-    <tr><th>예상 대기</th><th>이동 예산 (대기 × DMA 속도)</th><th>1만 토큰 세션 두 개를 맞바꾸면</th></tr>
-    <tr><td>4초</td><td>4 × 488,281 = 약 195만 토큰</td><td>필요량 2만 토큰. <b>옮긴다</b></td></tr>
-    <tr><td>0.02초</td><td>0.02 × 488,281 = 약 9,766 토큰</td><td>2만 토큰보다 적다. <b>옮기지 않는다</b></td></tr>
-  </table>
-  <p class="small">설명용: DMA 64GB/s, 토큰당 128KB로 두면 초당 488,281토큰입니다.</p>
+  <h3 id="g-three">점수는 어디서 나오나: 곱셈 한 번에 세 줄</h3>
+  <p>토큰끼리의 유사도를 모두 구하려면 토큰 수의 제곱만큼 계산해야 합니다. Gossamer는 attention을 계산할 때 <b>행렬에 두 줄을 더 얹어</b> 이 비용을 없앱니다. Key는 미리 길이 1로 맞춰 둡니다. 2차원 Key 네 개로 줄인 예입니다.</p>
+  <figure><div class="scroll"><table class="num8">
+    <tr><th>곱하는 줄</th><th>k₁ (1, 0)</th><th>k₂ (0.8, 0.6)</th><th>k₃ (0, 1)</th><th>k₄ (0.6, 0.8) 새 토큰</th></tr>
+    <tr class="c1"><td>① Query (2, 1)<span class="small">attention 점수</span></td><td>2.00</td><td>2.20</td><td>1.00</td><td>2.00</td></tr>
+    <tr><td>② 새 Key (0.6, 0.8)<span class="small">새 토큰과의 유사도</span></td><td>0.60</td><td>0.96</td><td>0.80</td><td>1.00</td></tr>
+    <tr class="c2"><td>③ 모든 Key의 합 (2.4, 2.4)<span class="small">1을 빼면 중복도</span></td><td>2.40</td><td>3.36</td><td>2.40</td><td>3.36</td></tr>
+    <tr class="sum"><td>중복도 (③ − 1)</td><td>1.40</td><td>2.36</td><td>1.40</td><td>2.36</td></tr>
+  </table></div><figcaption>설명용입니다. ②에서 k₂와 새 토큰의 유사도가 0.96이므로 합칠 짝이 됩니다. ③에서 자기 자신과의 유사도 1을 빼면 나머지 토큰과의 유사도 합이 나옵니다. k₂를 확인하면 0.80 + 0.60 + 0.96 = 2.36입니다.</figcaption></figure>
+  <p>①로 구한 최근 attention 평균이 <b>중요도</b>, ③이 <b>중복도</b>입니다. 중요하지 않고 남과 많이 겹치는 토큰이 정리 대상이 됩니다.</p>
 
-  <h3 id="u-arch">구조와 데이터 흐름</h3>
-  <p>UNISON은 KV 값을 저장하지도, attention을 계산하지도 않습니다. 이벤트를 받아 <b>내보낼 세션 번호와 이동 명령</b>만 출력합니다. 그래서 다른 가속기나 메모리 컨트롤러 옆에 붙일 수 있습니다.</p>
-  <figure id="u-fig" style="--c:#1f4fd8;--c-soft:#dbe5fd">
-    <div class="ctl"><button type="button" id="u-prev">이전</button><button type="button" id="u-play" aria-pressed="false">재생</button><button type="button" id="u-next">다음</button></div>
-    <div class="scroll"><svg class="wide chip" id="u-svg" viewBox="0 0 880 370" role="img" aria-label="UNISON 블록도. 런타임 이벤트가 FIFO를 거쳐 세션 레지스터에 기록되고 SPEAR와 TIDE가 같은 레지스터를 읽어 DMA에 명령을 보낸다">
-      <rect class="grp" x="172" y="10" width="450" height="350" rx="8"/><text class="gt" x="397" y="36">UNISON IP</text>
-      <path class="wire" data-w="rt-ff" d="M140,185 H195"/><path class="wire" data-w="ff-rg" d="M305,185 H320 V115 H335"/><path class="wire" data-w="rg-sp" d="M465,100 H495"/><path class="wire" data-w="rom-sp" d="M465,300 H480 V135 H495"/><path class="wire" data-w="sp-td" d="M565,155 V230"/><path class="wire" data-w="rg-td" d="M400,155 V205 H525 V230"/><path class="wire" data-w="sp-dm" d="M605,100 H700 V130"/><path class="wire" data-w="td-dm" d="M605,280 H700 V245"/><path class="wire" data-w="dm-sr" d="M755,165 H770 V110 H785"/><path class="wire" data-w="dm-hb" d="M755,210 H770 V280 H785"/>
-      <g><rect class="blk" data-b="rt" x="5" y="145" width="135" height="80" rx="5"/><text class="gt" x="72" y="180">런타임</text><text x="72" y="202">세션 이벤트 발생</text></g>
-      <g><rect class="blk" data-b="ff" x="195" y="150" width="110" height="70" rx="5"/><text class="gt" x="250" y="181">이벤트 FIFO</text><text x="250" y="202">순서대로 받기</text></g>
-      <g><rect class="blk" data-b="rg" x="335" y="65" width="130" height="90" rx="5"/><text class="gt" x="400" y="98">세션 레지스터</text><text x="400" y="119">64세션 × 126비트</text><text x="400" y="138">g, turn, 완료 여부</text></g>
-      <g><rect class="blk" data-b="rom" x="335" y="265" width="130" height="70" rx="5"/><text class="gt" x="400" y="296">Hazard ROM</text><text x="400" y="317">turn 0~50의 h</text></g>
-      <g><rect class="blk" data-b="sp" x="495" y="65" width="110" height="90" rx="5"/><text class="gt" x="550" y="98">SPEAR</text><text x="550" y="119">점수 계산</text><text x="550" y="138">최댓값 찾기</text></g>
-      <g><rect class="blk" data-b="td" x="495" y="230" width="110" height="100" rx="5"/><text class="gt" x="550" y="266">TIDE</text><text x="550" y="288">이동 예산 계산</text><text x="550" y="307">맞바꿀 쌍 선택</text></g>
-      <g><rect class="blk" data-b="dm" x="645" y="130" width="110" height="115" rx="5"/><text class="gt" x="700" y="172">메모리</text><text class="gt" x="700" y="192">컨트롤러</text><text x="700" y="216">DMA</text></g>
-      <g><rect class="blk" data-b="sr" x="785" y="70" width="90" height="80" rx="5"/><text class="gt" x="830" y="106">SRAM</text><text x="830" y="127">빠르고 작음</text></g>
-      <g><rect class="blk" data-b="hb" x="785" y="240" width="90" height="80" rx="5"/><text class="gt" x="830" y="276">HBM</text><text x="830" y="297">느리고 큼</text></g>
+  <h3 id="g-arch">구조와 데이터 흐름</h3>
+  <p>단계를 고르면 그때 쓰이는 회로와 데이터 경로가 켜집니다.</p>
+  <figure id="g-fig" style="--c:#1f4fd8;--c-soft:#dbe5fd">
+    <div class="ctl"><button type="button" id="g-prev">이전</button><button type="button" id="g-play" aria-pressed="false">재생</button><button type="button" id="g-next">다음</button></div>
+    <div class="scroll"><svg class="wide chip" id="g-svg" viewBox="0 0 880 356" role="img" aria-label="Gossamer 블록도. 새 Key를 정규화해 세 줄 입력을 만들고 MAC 배열에서 곱한 뒤 점수 유닛과 DAU가 처리 방법을 고른다">
+      <path class="wire" data-w="nk-nm" d="M130,95 H165"/><path class="wire" data-w="nm-ac" d="M225,130 V190"/><path class="wire" data-w="nm-ib" d="M285,95 H320"/><path class="wire" data-w="ac-ib" d="M285,225 H320"/><path class="wire" data-w="ib-ma" d="M430,105 H465"/><path class="wire" data-w="mc-ma" d="M525,190 V150"/><path class="wire" data-w="qc-ma" d="M465,290 H447 V130 H465"/><path class="wire" data-w="ma-sc" d="M585,105 H620"/><path class="wire" data-w="sc-ou" d="M735,105 H770"/><path class="wire" data-w="sc-da" d="M677,150 V215"/><path class="wire" data-w="da-mc" d="M620,235 H602 V215 H585"/><path class="wire" data-w="da-qc" d="M620,285 H585"/><path class="wire" data-w="da-ac" d="M677,305 V338 H225 V260"/>
+      <g><rect class="blk" data-b="nk" x="10" y="60" width="120" height="70" rx="5"/><text class="gt" x="70" y="91">새 토큰</text><text x="70" y="112">Query와 Key</text></g>
+      <g><rect class="blk" data-b="nm" x="165" y="60" width="120" height="70" rx="5"/><text class="gt" x="225" y="91">정규화</text><text x="225" y="112">길이와 방향 분리</text></g>
+      <g><rect class="blk" data-b="ac" x="165" y="190" width="120" height="70" rx="5"/><text class="gt" x="225" y="221">누적 레지스터</text><text x="225" y="242">모든 Key의 합</text></g>
+      <g><rect class="blk" data-b="ib" x="320" y="60" width="110" height="200" rx="5"/><text class="gt" x="375" y="92">세 줄 입력</text><text x="375" y="136">① Query</text><text x="375" y="172">② 새 Key</text><text x="375" y="208">③ Key의 합</text></g>
+      <g><rect class="blk" data-b="ma" x="465" y="60" width="120" height="90" rx="5"/><text class="gt" x="525" y="100">MAC 배열</text><text x="525" y="121">세 줄 × 모든 Key</text></g>
+      <g><rect class="blk" data-b="mc" x="465" y="190" width="120" height="50" rx="5"/><text class="gt" x="525" y="211">메인 캐시</text><text x="525" y="230">원본 정밀도 FP16</text></g>
+      <g><rect class="blk" data-b="qc" x="465" y="265" width="120" height="50" rx="5"/><text class="gt" x="525" y="286">양자화 캐시</text><text x="525" y="305">줄인 토큰</text></g>
+      <g><rect class="blk" data-b="sc" x="620" y="60" width="115" height="90" rx="5"/><text class="gt" x="677" y="92">점수 유닛</text><text x="677" y="113">중요도, 중복도</text><text x="677" y="132">비슷한 토큰 3개</text></g>
+      <g><rect class="blk" data-b="da" x="620" y="215" width="115" height="90" rx="5"/><text class="gt" x="677" y="248">DAU</text><text x="677" y="269">세 처리 비교</text><text x="677" y="288">하나 선택</text></g>
+      <g><rect class="blk" data-b="ou" x="770" y="60" width="100" height="90" rx="5"/><text class="gt" x="820" y="100">Attention</text><text x="820" y="121">다음 연산으로</text></g>
     </svg></div>
-    <div class="now" id="u-now" aria-live="polite"></div><ol class="steplist" id="u-list"></ol>
-    <figcaption>논문 IV장의 설명을 바탕으로 다시 그린 개념도입니다.</figcaption>
+    <div class="now" id="g-now" aria-live="polite"></div><ol class="steplist" id="g-list"></ol>
+    <figcaption>논문 IV장과 Fig. 7의 설명을 바탕으로 다시 그린 개념도입니다.</figcaption>
   </figure>
-  <p>핵심은 SPEAR와 TIDE가 <b>같은 레지스터 하나</b>를 읽는다는 점입니다. 축출 회로와 이동 회로가 각자 사본을 두고 요청 8개마다 맞추면, 오래된 값으로 판단해 hit rate가 최대 5.4%p 떨어졌습니다.</p>
-
-  <h3 id="u-res">결과와 약점</h3>
-  <table class="mono">
-    <tr><th>트레이스 / 모델</th><th class="num">LRU</th><th class="num">UNISON</th><th class="num">이론적 상한 (Bélády)</th></tr>
-    <tr><td>SWE / Qwen3-Coder-30B</td><td class="num">20.7%</td><td class="num"><b>43.8%</b></td><td class="num">43.9%</td></tr>
-    <tr><td>SWE / Devstral-24B</td><td class="num">15.2%</td><td class="num"><b>30.5%</b></td><td class="num">39.9%</td></tr>
-    <tr><td>GAIA / Qwen3-Coder-30B</td><td class="num">72.8%</td><td class="num"><b>82.3%</b></td><td class="num">81.6%</td></tr>
-    <tr><td>GAIA / Devstral-24B</td><td class="num">83.3%</td><td class="num"><b>83.6%</b></td><td class="num">83.6%</td></tr>
-  </table>
-  <p class="small">hit rate. 논문 Table II의 6종 중 4종입니다. [주의] GAIA / Qwen3에서는 UNISON이 상한인 Bélády보다 높게 적혀 있습니다. 논문에서 이유를 확인하지 못했습니다.</p>
-  <div class="callout warn"><b class="lab">실제 서버에서는 이득이 작아질 수 있습니다</b>점수 계산을 vLLM에 소프트웨어로 넣은 실험에서 1.5B 모델은 평균 TTFT가 35% 줄었지만, 30B 모델은 hit rate +1.6%p, TTFT −1%에 그쳤습니다. 한 조건에서는 hit rate가 6.6%p 떨어졌습니다. 저자들은 하드웨어 이벤트로 대기 시작 시점을 정확히 재면 이 문제가 없어진다고 주장하지만, 하드웨어를 실제 서버에 연결한 결과는 없습니다.</div>
-  <div class="callout note"><b class="lab">[주의] 원문에서 어긋나는 두 곳</b>① 결정 1회 에너지를 27.2pJ로 적었지만 13.6mW × 2.00μs는 <b>27.2nJ</b>입니다. ② 본문 VI-G는 "이벤트마다 동기화해도 최대 5.4%p 하락"이라고 쓰지만, Table I에서 5.4%p는 <b>요청 8개마다</b> 동기화한 경우입니다. 요청과 대기마다 동기화하면 차이가 거의 0입니다. [해석] 회로를 둘로 나누고 매번 동기화하는 우회 설계가 가능하다는 뜻이므로, 통합 레지스터만으로 권리를 세우기는 약할 수 있습니다.</div>
+  <p><b>결과의 성격:</b> 추론 모델 3종(8B, 14B, 32B)으로 비교했습니다. 처리량은 시뮬레이션이고 면적과 전력은 합성 결과이며, 제작한 칩의 측정값은 아닙니다. 같은 KV 압축 방식인 R-KV보다는 최대 1.8배입니다.</p>
+  <div class="callout warn"><b class="lab">IP 관점</b>저자 중 한 명이 Intel 소속입니다. Intel에는 KV 토큰 축출(US20250036876A1), 동적 양자화와 메모리 관리(US20250061316A1), 유사 KV 묶기(US20250094712A1) 출원도 있습니다. 스타트업과는 겹치지 않아도 <b>Intel과 겹칠 위험이 큽니다.</b> [해석] 세 처리를 하나의 손실 점수로 비교하는 판단부와 세 줄 곱셈이 구별점이므로, 청구항 대조도 이 둘에 집중하는 편이 좋습니다.</div>
 </section>
 
-<section id="more">
-  <h2>나머지 후보 4편</h2>
-  <p>UNISON이 세션을 관리한다면, 아래 논문들은 칩 안의 블록, 토큰, 벡터 원소를 다룹니다.</p>
-
-  <h3 id="mesh">MeshKV<small>칩 내부 KV 전용 네트워크 · UCLA, Columbia Univ. · arXiv 2609.19207</small></h3>
+<section id="mesh">
+<h2>MeshKV<small class="vs">ICCD 2026 &middot; 칩 내부 KV 전용 네트워크 · UCLA, Columbia Univ. · arXiv 2609.19207</small></h2>
   <p class="key">KV를 한곳에 모으지 않고 타일에 흩어 놓은 뒤, 같은 데이터는 한 번만 보낸다.</p>
   <p>연산 타일이 64개인 칩에서 KV를 한 통로로 읽으면 그 통로가 막힙니다. MeshKV는 토큰 64개 단위의 1MB 블록을 간단한 식으로 배치합니다. ℓ은 레이어 번호, s는 토큰 구간 번호입니다.</p>
   <figure><div class="mesh"><svg id="m-svg" viewBox="0 0 440 440" role="img" aria-label="8×8 타일에서 KV 블록 위치"></svg>
@@ -353,17 +347,190 @@
   <p><b>FPGA 실측:</b> 중앙 집중 방식보다 네트워크 트래픽 58% 감소, 처리량 1.9배(동시 요청 8개). 요청 1개일 때는 1.35배입니다. 토큰당 에너지 17% 감소는 추정치입니다.</p>
   <div class="callout info"><b class="lab">IP 관점</b>[해석] multicast 자체는 오래된 기술이고 d-Matrix 특허의 청구항에도 나옵니다. 새로움은 KV 블록 배치식, 요청 합치기, 중복 제거를 묶은 조합에 있습니다.</div>
 
-  <h3 id="gos">Gossamer<small>토큰별 처리 방법을 고르는 유닛 · Duke Univ., Intel · arXiv 2611.29497</small></h3>
-  <p class="key">지울지, 합칠지, 줄일지를 토큰마다 손실 점수로 비교해 고른다.</p>
-  <p>KV 용량을 고정해 두고 넘칠 때마다 우선순위가 가장 낮은 토큰 하나를 처리합니다. 회로는 세 처리의 손실을 동시에 계산하고 0에 가장 가까운 것을 고릅니다.</p>
-  <div class="code"><div class="k1">삭제 (evict)<b>−중요도</b>최근 attention 평균이 클수록 손실이 큽니다</div><div class="k2">병합 (merge)<b>유사도 − 1</b>가장 비슷한 토큰과의 코사인 유사도</div><div class="k3">양자화 (quantize)<b>복원 유사도 − 1 − 밀려날 토큰의 중요도</b>마지막 항은 양자화 캐시가 가득 찼을 때만 붙습니다</div></div>
-  <figure><div class="ctl" id="g-ctl"></div><div id="g-bars"></div><div class="verdict" id="g-v" style="background:var(--b-soft)" aria-live="polite"></div>
-  <figcaption>토큰 값은 설명용이고, 논문의 세 가중치 w를 모두 1로 두었습니다. 막대가 짧을수록 손실이 작습니다.</figcaption></figure>
-  <p><b>유사도를 공짜에 가깝게 얻는 방법:</b> attention을 계산할 때 행렬에 두 줄을 더 얹습니다. 첫 줄은 원래의 Query, 둘째 줄은 새 Key, 셋째 줄은 모든 Key의 합입니다. 곱셈 한 번으로 attention, 유사도, 중복도가 함께 나옵니다.</p>
-  <p><b>결과:</b> 압축하지 않은 KV보다 16.7배, Oaken보다 5.5배, R-KV보다 1.8배 높은 처리량을 시뮬레이션으로 보고했습니다. 추가 회로는 28nm에서 1.46mm², 기준 시스템 면적의 0.68%입니다.</p>
-  <div class="callout warn"><b class="lab">IP 관점</b>저자 중 한 명이 Intel 소속입니다. Intel에는 KV 토큰 축출(US20250036876A1), 동적 양자화와 메모리 관리(US20250061316A1), 유사 KV 묶기(US20250094712A1) 출원도 있습니다. 스타트업과는 겹치지 않아도 <b>Intel과 겹칠 위험이 큽니다.</b></div>
+  </section>
 
-  <h3 id="car">CarrierKV<small>위치 성분을 분리하는 엔진 · Brown Univ., Google Research · arXiv 2611.26857</small></h3>
+<section id="hik">
+<h2>HiKV<small class="vs">IEEE TCAS-I &middot; 중요도 정렬기 · KU Leuven · arXiv 2607.22389</small></h2>
+  <p class="key">비교기 묶음 하나를 네 가지 모드로 바꿔 쓰며 중요한 토큰과 원소를 고른다.</p>
+  <p>중요한 토큰만 남기려면 점수를 계속 정렬해야 합니다. HiKV는 완전히 정렬하지 않고 <b>작은 묶음과 큰 묶음으로만 나눕니다.</b> 논문의 4개짜리 예입니다.</p>
+  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 236" role="img" aria-label="두 묶음을 정렬, 비교, 최솟값과 최댓값 선택 순서로 처리하는 예">
+    <defs><marker id="hA" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#566070"/></marker></defs>
+    <g font-size="15" font-weight="700" text-anchor="middle" fill="#12151c"><text x="92" y="20">입력</text><text x="324" y="20">1. 각각 정렬</text><text x="556" y="20">2. 자리마다 비교</text><text x="788" y="20">3. 양 끝만 확정</text></g>
+    <g stroke="#566070" stroke-width="2"><path d="M184,72 H228" marker-end="url(#hA)"/><path d="M184,172 H228" marker-end="url(#hA)"/><path d="M416,72 H460" marker-end="url(#hA)"/><path d="M416,172 H460" marker-end="url(#hA)"/><path d="M648,72 H692" marker-end="url(#hA)"/><path d="M648,172 H692" marker-end="url(#hA)"/></g>
+    <g fill="#fff" stroke="#9aa2b0"><rect x="4" y="44" width="176" height="56" rx="5"/><rect x="4" y="144" width="176" height="56" rx="5"/><rect x="236" y="44" width="176" height="56" rx="5"/><rect x="236" y="144" width="176" height="56" rx="5"/></g>
+    <g fill="#d3eee3"><rect x="468" y="44" width="176" height="56" rx="5"/><rect x="700" y="44" width="176" height="56" rx="5"/></g><g fill="#dbe5fd"><rect x="468" y="144" width="176" height="56" rx="5"/><rect x="700" y="144" width="176" height="56" rx="5"/></g>
+    <g font-size="20" font-weight="700" text-anchor="middle" fill="#12151c"><text x="92" y="79">5  3  8  7</text><text x="92" y="179">10  2  5  8</text><text x="324" y="79">3  5  7  8</text><text x="324" y="179">10  8  5  2</text><text x="556" y="79">3  5  5  2</text><text x="556" y="179">10  8  7  8</text><text x="788" y="79">2  5  3  5</text><text x="788" y="179">7  8  8  10</text></g>
+    <g font-size="13.5" text-anchor="middle" fill="#566070"><text x="324" y="120">오름차순</text><text x="324" y="220">내림차순</text><text x="556" y="120">작은 쪽</text><text x="556" y="220">큰 쪽</text><text x="788" y="120">먼저 버릴 묶음</text><text x="788" y="220">남길 묶음</text></g>
+  </svg></div><figcaption>2단계는 같은 자리끼리 한 번만 비교합니다(3과 10, 5와 8, 7과 5, 8과 2). 묶음 안의 순서는 필요 없으므로 비교기를 아낍니다. 실제 회로는 16개씩 처리합니다.</figcaption></figure>
+  <p><b>결과:</b> 정확도 손실 1% 이내에서 기존 중요도 기반 방식보다 외부 메모리 접근을 1.82~4.87배 줄였습니다. 16nm 레이아웃 기준 전체 2.059mm²이고, 정렬기는 그중 1.51%입니다.</p>
+  <div class="callout info"><b class="lab">IP 관점</b>[해석] 정렬 회로의 재구성 방식은 새롭지만 "중요한 토큰만 남긴다"는 개념은 선행 논문이 많습니다. 본문 후보 가운데 권리 범위가 가장 좁아질 수 있습니다.</div>
+</section>
+
+<section id="ovl">
+  <h2>새롭지만 겹치는 논문</h2>
+  <p>하드웨어 관리 장치를 제안했지만 스타트업이나 대기업의 영역과 가까운 논문입니다. 게재가 확정된 논문부터 적었습니다.</p>
+  <table>
+    <tr><th>논문</th><th>게재</th><th>관리 장치와 결과</th><th>겹치는 곳</th></tr>
+    <tr><td><a href="https://arxiv.org/abs/2512.12284">V-Rex</a><br><span class="small">KAIST</span></td><td>HPCA 2026</td><td>실시간 영상 LLM용 KV 검색 엔진과 KV 관리 유닛. 1.9~19.7배</td><td>저자 Joo-Young Kim이 HyperAccel 창업자입니다. 회사 IP로 확보됐을 가능성을 확인해야 합니다</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2503.18599">Oaken</a><br><span class="small">KAIST, HyperAccel</span></td><td>ISCA 2025</td><td>온라인과 오프라인을 섞은 KV 양자화 엔진</td><td>HyperAccel이 공저했고 KV 압축 특허 보유</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2612.14543">ASU</a></td><td>FAST '27</td><td>KV 전용 SSD 컨트롤러. 해시 회로로 주소표를 없애고 복제본 중 한가한 쪽을 읽습니다. 64TB 시제품</td><td>Pliops</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2610.22579">MemLLM</a></td><td>MICRO 2026</td><td>미리 계산한 KV를 SSD에 두고 그 안에서 attention까지 처리. 평균 4.06배 (초록만 확인)</td><td>SSD 기반 KV는 Pliops, 메모리 옆 연산은 XCENA</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2512.11920">CXL-SpecKV</a></td><td>FPGA '26</td><td>CXL로 연결한 FPGA 메모리에 KV를 두고 미리 예측해 가져오기</td><td>CXL 메모리 풀 스타트업 전반</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2510.16040">Kelle</a><br><span class="small">NYU</span></td><td>MICRO 2025</td><td>eDRAM에 KV를 두고 중요도에 따라 refresh 주기를 조절. 3.9배</td><td>스타트업 IP는 못 찾음. eDRAM 공정이 필요해 용도가 좁음</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2509.03377">TRACE</a><br><span class="small">RPI</span></td><td>표기 없음</td><td>KV를 채널별로 모으고 같은 자리의 비트끼리 저장해 압축률을 높이는 CXL 컨트롤러. KV 약 45% 감소</td><td>ZeroPoint의 메모리 압축 IP</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2612.30101">LLM-Codec</a></td><td>표기 없음</td><td>KV 양자화 전용 IP. 디코딩 최대 3.23배 (초록만 확인)</td><td>HyperAccel의 KV 압축 특허</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2511.00321">CXL-PNM</a><br><span class="small">Hanyang Univ., Samsung</span></td><td>표기 없음</td><td>CXL 메모리 안에서 필요한 토큰 페이지를 고르고 attention까지 계산. 최대 21.9배</td><td>삼성 공저. XCENA MX1로 비슷한 구조를 Hot Chips 2026에서 발표</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2605.05639">TokenStack</a><br><span class="small">Peking Univ. 등</span></td><td>표기 없음</td><td>HBM base die에서 KV 주소 변환, 이동, 양자화를 처리. 처리량 1.62배</td><td>HBM 제조사의 핵심 영역</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2611.21274">SURMA</a><br><span class="small">Tsinghua Univ., Tencent</span></td><td>표기 없음</td><td>GPU 안에서 576바이트 단위의 작은 KV를 원격으로 옮기는 엔진. FPGA 시제품</td><td>GPU 제조사만 넣을 수 있는 위치</td></tr>
+  </table>
+  <p class="small">"표기 없음"은 arXiv에서 게재 정보를 찾지 못했다는 뜻입니다.</p>
+  <div class="callout info"><b class="lab">본문이 공개되면 볼 논문</b><a href="https://conf.researchr.org/track/hpca-2027/hpca-2027-main-conference/">HPCA 2027 채택 목록</a>에 관련 제목이 있습니다. <b>LOCA</b>(Unlocking Hardware-Efficient KV-Cache Compression with Co-Designed Lorenzo Prediction)와 <b>Beyond Paged Allocation</b>(Rethinking KV Cache Management for Emerging LLM Use Cases)입니다. arXiv에서 본문을 찾지 못해 내용은 확인하지 못했습니다. 학회는 2027년 3월에 열립니다.</div>
+</section>
+
+<section id="chk">
+  <h2>다음에 확인할 특허</h2>
+  <p>청구항을 이 순서로 대조하면 본문 후보 3편의 자리가 실제로 비어 있는지 판단할 수 있습니다.</p>
+  <table>
+    <tr><th>특허</th><th>권리자</th><th>대조할 내용</th></tr>
+    <tr><td><a href="https://patents.google.com/patent/US20250036876A1/en">US20250036876A1</a></td><td>Intel</td><td>KV 토큰 축출. Gossamer의 삭제 판단, HiKV의 중요도 정렬과 겹치는가</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US20250061316A1/en">US20250061316A1</a></td><td>Intel</td><td>KV의 동적 양자화와 메모리 관리. Gossamer의 양자화 선택과 겹치는가</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US20250094712A1/en">US20250094712A1</a></td><td>Intel</td><td>비슷한 KV 묶기. Gossamer의 병합과 겹치는가</td></tr>
+    <tr><td>US12271321B2</td><td>d-Matrix</td><td>NoC multicast. MeshKV의 요청 합치기와 배치식까지 덮는가</td></tr>
+    <tr><td>US 12,682,211</td><td>확인 못 함</td><td>LLM 추론용 KV Cache 최적화</td></tr>
+    <tr><td>US 12,783,414</td><td>Microsoft</td><td>생성형 AI용 다계층 KV 캐싱 관리. 부록의 UNISON과 겹치는가</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/WO2025029633A1/en">WO2025029633A1</a></td><td>Enfabrica</td><td>페이지 추적과 이동. UNISON의 계층 이동과 겹치는가</td></tr>
+    <tr><td><a href="https://patents.google.com/patent/US12346252">US12346252B1</a></td><td>확인 못 함</td><td>NIC가 KV를 감시하고 원격 저장소로 내보내는 방식</td></tr>
+  </table>
+  <h4>논문을 실제 IP로 쓰려면</h4>
+  <ul>
+    <li>논문에 공개된 내용은 제3자가 그대로 특허로 등록하기 어렵습니다. 저자 측이 출원하지 않았다면 구현은 자유로울 수 있지만, 출원했다면 라이선스가 필요합니다.</li>
+    <li>한국과 미국은 발명자 본인의 공개 후 1년 안에 출원할 길을 열어 둡니다. arXiv 공개일로 세면 HiKV는 2027년 7월, MeshKV는 9월, Gossamer는 11월 무렵까지입니다. 그보다 먼저 공개했다면 더 빨라집니다.</li>
+    <li>[해석] 직접 권리를 만들려면 논문에 없는 개량이 필요합니다.</li>
+  </ul>
+</section>
+
+<section id="uni">
+  <div class="open" style="background:var(--man)"><p>부록 A · 프리프린트 · Fudan University · arXiv 2609.09643</p><h2>UNISON: 멈춘 세션의 KV를<br>누가 먼저 비킬지 정하는 회로</h2>
+  <div class="kpis">
+    <div class="kpi"><div class="v">0.169mm²</div><div class="l">28nm 합성 면적 (HBM PHY, KV 저장 SRAM 제외)</div></div>
+    <div class="kpi"><div class="v">13.6mW</div><div class="l">150MHz 추정 전력</div></div>
+    <div class="kpi"><div class="v">+0.3~23.1%p</div><div class="l">LRU 대비 hit rate (트레이스 6종)</div></div>
+    <div class="kpi"><div class="v">−34.8%</div><div class="l">LRU 대비 평균 메모리 접근 시간</div></div>
+  </div></div>
+  <div class="callout info"><b class="lab">부록인 이유</b>arXiv에 게재 학회나 저널 표기가 없는 프리프린트입니다. 심사를 거친 결과로 인용하지 않는 편이 안전합니다.</div>
+  <p class="key">한 줄 요약: 여러 에이전트가 메모리를 나눠 쓸 때, 곧 돌아올 에이전트의 KV는 남기고 끝나 가는 에이전트의 KV를 비운다.</p>
+
+  <h3 id="u-why">배경 1. 왜 KV를 남겨 두나</h3>
+  <p>AI 에이전트는 한 번에 답하지 않습니다. LLM이 "이 파일을 열어 봐야겠다"고 정하면 도구를 부르고, 결과가 오면 이어서 다시 LLM을 실행합니다. 이 묶음 전체가 <b>세션</b>이고, LLM을 한 번 실행하는 것이 <b>turn</b>입니다.</p>
+  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 300" role="img" aria-label="한 세션의 시간표. LLM 실행과 도구 대기가 번갈아 나오고 KV는 대기 중에도 메모리에 남아 점점 커진다">
+    <g font-size="15" font-weight="700" fill="#12151c"><text x="0" y="46">하는 일</text><text x="0" y="190">차지한 KV</text></g>
+    <g fill="#1f4fd8"><rect x="110" y="16" width="120" height="50" rx="5"/><rect x="400" y="16" width="90" height="50" rx="5"/><rect x="770" y="16" width="110" height="50" rx="5"/></g>
+    <g fill="#fff" stroke="#8d97a8" stroke-dasharray="6 4"><rect x="234" y="16" width="162" height="50" rx="5"/><rect x="494" y="16" width="272" height="50" rx="5"/></g>
+    <g text-anchor="middle" font-size="14.5" font-weight="700"><g fill="#fff"><text x="170" y="46">LLM turn 1</text><text x="445" y="46">turn 2</text><text x="825" y="46">turn 3</text></g><g fill="#4b5a70"><text x="315" y="46">파일 검색 대기 4초</text><text x="630" y="46">테스트 실행 대기 14초</text></g></g>
+    <g fill="#0a7d5e"><rect x="110" y="160" width="120" height="80"/><rect x="400" y="150" width="90" height="90"/><rect x="770" y="140" width="110" height="100"/></g>
+    <g fill="#a9d9c8"><rect x="230" y="160" width="170" height="80"/><rect x="490" y="150" width="280" height="90"/></g>
+    <g text-anchor="middle" font-size="15" font-weight="700"><g fill="#fff"><text x="170" y="206">8,000</text><text x="445" y="206">9,000</text><text x="825" y="206">10,000</text></g><g fill="#0b4a39"><text x="315" y="206">쓰지 않지만 차지</text><text x="630" y="206">쓰지 않지만 차지</text></g></g>
+    <path d="M110,240 H880" stroke="#12151c" stroke-width="2"/><text x="110" y="268" font-size="14" fill="#566070">시간이 흐르는 방향 →</text><text x="880" y="268" font-size="14" fill="#566070" text-anchor="end">숫자는 토큰 수</text>
+  </svg></div><figcaption>설명용입니다. 도구를 기다리는 동안 이 세션의 KV는 한 번도 읽히지 않지만 메모리를 계속 차지합니다. 논문이 쓴 GAIA 트레이스에서 대기 시간의 중앙값은 모델에 따라 3.7~7.2초입니다.</figcaption></figure>
+  <p>그러면 쉬는 동안 지우면 되지 않을까요? 지우면 돌아왔을 때 <b>앞의 문맥 전체를 다시 계산</b>해야 합니다. turn 3에서 비교하면 이렇습니다.</p>
+  <table>
+    <tr><th>돌아왔을 때 KV가</th><th>다시 계산할 토큰</th><th>첫 토큰까지 (초당 1만 토큰 처리 가정)</th></tr>
+    <tr><td>남아 있음 (hit)</td><td>새로 들어온 1,000개</td><td>0.1초</td></tr>
+    <tr><td>지워졌음 (miss)</td><td>문맥 전체 10,000개</td><td><b>1.0초</b></td></tr>
+  </table>
+  <p>세션이 길수록 차이는 커집니다. 그래서 KV는 가능하면 남겨 두는 편이 이득입니다.</p>
+
+  <h3 id="u-who">배경 2. 자리가 모자라면 누구를 내보낼까</h3>
+  <p>문제는 세션이 여럿일 때입니다. 논문의 기본 설정처럼 KV를 둘 자리가 <b>SRAM 1만 토큰, HBM 5만 토큰</b>이라고 하겠습니다. 네 세션이 55,000토큰을 쓰는 중에 20,000토큰짜리 새 세션 E가 들어오면 <b>15,000토큰이 모자랍니다.</b></p>
+  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 372" role="img" aria-label="새 세션 E가 들어올 때 LRU는 A와 D를, UNISON은 C를 내보내는 비교">
+    <g font-size="15" font-weight="700" fill="#12151c"><text x="0" y="44">지금</text><text x="0" y="174">LRU</text><text x="0" y="304">UNISON</text></g>
+    <g font-size="13" fill="#566070"><text x="0" y="66">5.5만 / 6만</text><text x="0" y="196">오래된 순서</text><text x="0" y="326">앞날 추정</text></g>
+    <g stroke="#fff" stroke-width="2">
+      <rect x="130" y="14" width="125" height="70" fill="#1f4fd8"/><rect x="255" y="14" width="250" height="70" fill="#0a7d5e"/><rect x="505" y="14" width="187" height="70" fill="#a03d5c"/><rect x="692" y="14" width="125" height="70" fill="#4b5a70"/>
+      <rect x="130" y="144" width="125" height="70" fill="#dfe3ea"/><rect x="255" y="144" width="250" height="70" fill="#0a7d5e"/><rect x="505" y="144" width="187" height="70" fill="#a03d5c"/><rect x="692" y="144" width="125" height="70" fill="#dfe3ea"/>
+      <rect x="130" y="274" width="125" height="70" fill="#1f4fd8"/><rect x="255" y="274" width="250" height="70" fill="#0a7d5e"/><rect x="505" y="274" width="187" height="70" fill="#dfe3ea"/><rect x="692" y="274" width="125" height="70" fill="#4b5a70"/>
+    </g>
+    <g text-anchor="middle" font-size="15" font-weight="700" fill="#fff"><text x="192" y="44">A 1만</text><text x="380" y="44">B 2만</text><text x="598" y="44">C 1.5만</text><text x="754" y="44">D 1만</text><text x="380" y="184">B</text><text x="598" y="184">C</text><text x="192" y="314">A</text><text x="380" y="314">B</text><text x="754" y="314">D</text></g>
+    <g text-anchor="middle" font-size="13" fill="#fff"><text x="192" y="66">4초 뒤 복귀</text><text x="380" y="66">40초 뒤 복귀</text><text x="598" y="66">곧 끝남 (60%)</text><text x="754" y="66">12초 뒤 복귀</text></g>
+    <g text-anchor="middle" font-size="15" font-weight="700" fill="#a02c2c"><text x="192" y="184">A 삭제</text><text x="754" y="184">D 삭제</text><text x="598" y="314">C 삭제</text></g>
+    <g font-size="14.5" fill="#12151c"><text x="130" y="110">가장 오래 쓰지 않은 세션은 A(9초 전), 다음은 D(5초 전)</text><text x="130" y="240">A와 D는 4초, 12초 뒤에 돌아온다 → <tspan font-weight="700">2만 토큰을 다시 계산</tspan></text><text x="130" y="368">C는 60% 확률로 끝난다 → <tspan font-weight="700">돌아와도 1.5만 토큰만 다시 계산</tspan></text></g>
+  </svg></div><figcaption>설명용입니다. 복귀 시간은 세션마다 측정해 온 평균 대기 시간입니다. 막대 길이는 토큰 수에 비례합니다.</figcaption></figure>
+  <p><b>LRU</b>(Least Recently Used)는 가장 오래 쓰지 않은 세션부터 내보냅니다. 사람이 쓰는 채팅이라면 오래 조용한 세션은 안 돌아올 수도 있습니다. 하지만 도구를 기다리는 에이전트는 <b>결과가 오는 대로 돌아옵니다.</b> 오래 조용했다는 것은 오히려 곧 돌아온다는 뜻일 수 있어 이 기준이 거꾸로 작동합니다.</p>
+  <p>UNISON이 하려는 일은 두 가지입니다.</p>
+  <table>
+    <tr><th>결정</th><th>질문</th><th>담당 회로</th></tr>
+    <tr><td>축출</td><td>자리가 모자랄 때 어느 세션의 KV를 버릴까</td><td>SPEAR</td></tr>
+    <tr><td>계층 이동</td><td>남긴 세션 중 누구를 빠른 SRAM에, 누구를 느린 HBM에 둘까</td><td>TIDE</td></tr>
+  </table>
+
+  <h3 id="u-score">축출 점수를 직접 계산해 보기<small>SPEAR: 점수가 가장 큰 세션을 내보낸다</small></h3>
+  <p>필요한 신호는 두 개입니다. <b>평균 대기 시간 g</b>가 길면 한참 뒤에 돌아오고, <b>끝날 확률 h</b>가 높으면 아예 안 돌아옵니다. 둘 다 클수록 내보내도 손해가 작습니다. h는 "turn 40까지 온 세션의 60%가 거기서 끝났다" 같은 과거 통계를 turn 번호별로 적어 둔 표(ROM)에서 읽습니다.</p>
+  <div class="code"><div class="k1">평균 대기 시간 갱신<b>g = (3×새 값 + 7×이전 값) / 10</b>이전 4초, 이번 14초면 (42 + 28) / 10 = 7초</div><div class="k2">남을 확률<b>σ = 1 − h</b>h = 60%면 σ = 0.4</div><div class="k3">축출 점수<b>g / σ + (1 − σ) × 500초</b>세션 C: 6 / 0.4 + 0.6 × 500 = 15 + 300 = 315초</div></div>
+  <p>500초는 논문이 고른 벌점 상수(P<sub>Z</sub> = 5×10⁸μs)입니다. 끝날 확률 1%가 대기 시간 5초만큼의 무게를 갖습니다. 슬라이더를 움직이면 내보낼 세션이 바뀝니다.</p>
+  <figure>
+    <div class="scroll"><table class="calc" id="calc"><thead><tr><th>세션</th><th>마지막 사용</th><th>평균 대기 g</th><th>끝날 확률 h</th><th class="num">g / σ</th><th class="num">벌점</th><th class="num">점수</th></tr></thead><tbody></tbody></table></div>
+    <div class="verdict" id="calc-v" style="background:#dbe5fd" aria-live="polite"></div>
+    <figcaption>세션 값은 설명용입니다. 계산은 논문의 정수 회로 규격을 따릅니다. 확률은 12비트(0~4095), 시간은 μs 단위 32비트로 바꿔 계산한 뒤 초로 표시했습니다.</figcaption>
+  </figure>
+
+  <h4>옮기기도 같은 점수로 정한다: TIDE</h4>
+  <p>세션이 대기에 들어가면 메모리 통로에 여유가 생깁니다. TIDE는 그 시간에 <b>HBM에서 점수가 가장 낮은(곧 돌아올) 세션을 SRAM으로 올리고, SRAM에서 점수가 가장 높은 세션을 HBM으로 내립니다.</b> 대기 시간 안에 끝낼 수 있을 때만 옮깁니다.</p>
+  <table>
+    <tr><th>예상 대기</th><th>이동 예산 (대기 × DMA 속도)</th><th>1만 토큰 세션 두 개를 맞바꾸면</th></tr>
+    <tr><td>4초</td><td>4 × 488,281 = 약 195만 토큰</td><td>필요량 2만 토큰. <b>옮긴다</b></td></tr>
+    <tr><td>0.02초</td><td>0.02 × 488,281 = 약 9,766 토큰</td><td>2만 토큰보다 적다. <b>옮기지 않는다</b></td></tr>
+  </table>
+  <p class="small">설명용: DMA 64GB/s, 토큰당 128KB로 두면 초당 488,281토큰입니다.</p>
+
+  <h3 id="u-arch">한 단계씩 따라가기: 회로와 메모리가 함께 바뀐다</h3>
+  <p>UNISON은 <b>KV를 저장하거나 계산하지 않고 결정만 합니다.</b> 실제로 KV를 지우고 옮기는 일은 옆에 있는 메모리 컨트롤러와 DMA가 합니다.</p>
+  <table>
+    <tr><th>받는 것 (이벤트)</th><th>기억하는 것 (세션마다 126비트)</th><th>내보내는 것 (명령)</th></tr>
+    <tr><td style="font-weight:400">요청 도착, 대기 시작, 대기 끝, 세션 완료</td><td>평균 대기 g, turn 번호, 완료 여부 등</td><td>내보낼 세션 번호, 옮길 세션 쌍과 방향</td></tr>
+  </table>
+  <p>위의 다섯 세션으로 전체 과정을 따라갑니다. 위 그림은 켜진 회로, 아래 막대는 그 순간의 메모리, 표는 세션 레지스터입니다.</p>
+  <figure id="u-fig" style="--c:#1f4fd8;--c-soft:#dbe5fd">
+    <div class="ctl"><button type="button" id="u-prev">이전</button><button type="button" id="u-play" aria-pressed="false">재생</button><button type="button" id="u-next">다음</button></div>
+    <div class="now" id="u-now" aria-live="polite" style="margin:0 0 22px"></div>
+    <div class="scroll"><svg class="wide chip" id="u-svg" viewBox="0 0 880 370" role="img" aria-label="UNISON 블록도. 런타임 이벤트가 FIFO를 거쳐 세션 레지스터에 기록되고 SPEAR와 TIDE가 같은 레지스터를 읽어 DMA에 명령을 보낸다">
+      <rect class="grp" x="172" y="10" width="450" height="350" rx="8"/><text class="gt" x="397" y="36">UNISON (결정만 하는 회로)</text>
+      <path class="wire" data-w="rt-ff" d="M140,185 H195"/><path class="wire" data-w="ff-rg" d="M305,185 H320 V115 H335"/><path class="wire" data-w="rg-sp" d="M465,100 H495"/><path class="wire" data-w="rom-sp" d="M465,300 H480 V135 H495"/><path class="wire" data-w="sp-td" d="M565,155 V230"/><path class="wire" data-w="rg-td" d="M400,155 V205 H525 V230"/><path class="wire" data-w="sp-dm" d="M605,100 H700 V130"/><path class="wire" data-w="td-dm" d="M605,280 H700 V245"/><path class="wire" data-w="dm-sr" d="M755,165 H770 V110 H785"/><path class="wire" data-w="dm-hb" d="M755,210 H770 V280 H785"/>
+      <g><rect class="blk" data-b="rt" x="5" y="145" width="135" height="80" rx="5"/><text class="gt" x="72" y="180">런타임</text><text x="72" y="202">vLLM 같은 서버 SW</text></g>
+      <g><rect class="blk" data-b="ff" x="195" y="150" width="110" height="70" rx="5"/><text class="gt" x="250" y="181">이벤트 FIFO</text><text x="250" y="202">순서대로 받기</text></g>
+      <g><rect class="blk" data-b="rg" x="335" y="65" width="130" height="90" rx="5"/><text class="gt" x="400" y="98">세션 레지스터</text><text x="400" y="119">최대 64세션</text><text x="400" y="138">g, turn, 완료 여부</text></g>
+      <g><rect class="blk" data-b="rom" x="335" y="265" width="130" height="70" rx="5"/><text class="gt" x="400" y="296">Hazard ROM</text><text x="400" y="317">turn → 끝날 확률 h</text></g>
+      <g><rect class="blk" data-b="sp" x="495" y="65" width="110" height="90" rx="5"/><text class="gt" x="550" y="98">SPEAR</text><text x="550" y="119">점수 계산</text><text x="550" y="138">최댓값 찾기</text></g>
+      <g><rect class="blk" data-b="td" x="495" y="230" width="110" height="100" rx="5"/><text class="gt" x="550" y="266">TIDE</text><text x="550" y="288">이동 예산 계산</text><text x="550" y="307">맞바꿀 쌍 선택</text></g>
+      <g><rect class="blk" data-b="dm" x="645" y="130" width="110" height="115" rx="5"/><text class="gt" x="700" y="172">메모리</text><text class="gt" x="700" y="192">컨트롤러</text><text x="700" y="216">DMA</text></g>
+      <g><rect class="blk" data-b="sr" x="785" y="70" width="90" height="80" rx="5"/><text class="gt" x="830" y="106">SRAM</text><text x="830" y="127">빠르고 작음</text></g>
+      <g><rect class="blk" data-b="hb" x="785" y="240" width="90" height="80" rx="5"/><text class="gt" x="830" y="276">HBM</text><text x="830" y="297">느리고 큼</text></g>
+    </svg></div>
+    <div class="scroll" style="margin-top:24px"><svg class="wide" id="u-pool" viewBox="0 0 880 112" role="img" aria-label="SRAM과 HBM에 놓인 세션"></svg></div>
+    <div class="scroll"><table class="calc" id="u-reg" style="margin-top:20px"></table></div>
+    <ol class="steplist" id="u-list"></ol>
+    <figcaption>회로도는 논문 IV장의 설명을 바탕으로 다시 그린 개념도이고, 세션 다섯 개의 값은 설명용입니다.</figcaption>
+  </figure>
+  <h4>왜 회로로 만드나</h4>
+  <p>계산은 간단해서 소프트웨어로도 할 수 있습니다. 저자들이 드는 이유는 <b>시각의 정확도</b>입니다. 소프트웨어는 KV 블록을 마지막으로 쓴 시각을 밀리초 단위로 어림합니다. 대기가 짧으면 언제 쉬기 시작했는지를 잘못 알아 판단이 뒤집힙니다. 회로는 대기 시작과 끝을 이벤트로 받아 바로 기록합니다.</p>
+  <p>SPEAR와 TIDE가 <b>같은 레지스터 하나</b>를 읽는 것도 특징입니다. 회로를 둘로 나눠 각자 사본을 두고 요청 8개마다 맞추면 hit rate가 최대 5.4%p 떨어졌습니다.</p>
+
+  <h3 id="u-res">결과와 약점</h3>
+  <table class="mono">
+    <tr><th>트레이스 / 모델</th><th class="num">LRU</th><th class="num">UNISON</th><th class="num">이론적 상한 (Bélády)</th></tr>
+    <tr><td>SWE / Qwen3-Coder-30B</td><td class="num">20.7%</td><td class="num"><b>43.8%</b></td><td class="num">43.9%</td></tr>
+    <tr><td>SWE / Devstral-24B</td><td class="num">15.2%</td><td class="num"><b>30.5%</b></td><td class="num">39.9%</td></tr>
+    <tr><td>GAIA / Qwen3-Coder-30B</td><td class="num">72.8%</td><td class="num"><b>82.3%</b></td><td class="num">81.6%</td></tr>
+    <tr><td>GAIA / Devstral-24B</td><td class="num">83.3%</td><td class="num"><b>83.6%</b></td><td class="num">83.6%</td></tr>
+  </table>
+  <p class="small">hit rate, 즉 돌아왔을 때 KV가 남아 있던 비율입니다. 논문 Table II의 6종 중 4종입니다. SWE는 코드 수정, GAIA는 웹 검색 등 일반 과제입니다. [주의] GAIA / Qwen3에서는 UNISON이 상한인 Bélády보다 높게 적혀 있습니다. 논문에서 이유를 확인하지 못했습니다.</p>
+  <div class="callout warn"><b class="lab">실제 서버에서는 이득이 작아질 수 있습니다</b>점수 계산을 vLLM에 소프트웨어로 넣은 실험에서 1.5B 모델은 평균 TTFT가 35% 줄었지만, 30B 모델은 hit rate +1.6%p, TTFT −1%에 그쳤습니다. 한 조건에서는 hit rate가 6.6%p 떨어졌습니다. 하드웨어를 실제 서버에 연결한 결과는 없습니다.</div>
+  <div class="callout warn"><b class="lab">SRAM 용량 가정</b>[해석] 논문은 SRAM 크기를 토큰 수로 적습니다. Llama-3.1-8B 기준 1만 토큰의 KV는 약 1.3GB라서 온칩 SRAM에 담기 어렵습니다. 실제 제품이라면 HBM과 CXL 메모리처럼 더 큰 두 계층에 적용하는 편이 현실적입니다.</div>
+  <div class="callout note"><b class="lab">[주의] 원문에서 어긋나는 두 곳</b>① 결정 1회 에너지를 27.2pJ로 적었지만 13.6mW × 2.00μs는 <b>27.2nJ</b>입니다. ② 본문 VI-G는 "이벤트마다 동기화해도 최대 5.4%p 하락"이라고 쓰지만, Table I에서 5.4%p는 <b>요청 8개마다</b> 동기화한 경우입니다. 매번 동기화하면 차이가 거의 0이므로, [해석] 통합 레지스터만으로 권리를 세우기는 약할 수 있습니다.</div>
+  <div class="callout info"><b class="lab">IP 관점</b>스타트업의 제품 자료와 특허 제목·요지에서는 같은 장치를 찾지 못했습니다. Microsoft의 다계층 KV 캐싱 특허(US 12,783,414)와 Enfabrica의 페이지 이동 특허(WO2025029633A1)는 청구항 대조가 필요합니다. [해석] 논문이 비워 둔 곳은 여러 세션이 앞부분을 공유하는 경우, 세 단계 이상의 계층, 서버 여러 대 사이의 조정입니다.</div>
+</section>
+
+<section id="car">
+<h2>부록 B · CarrierKV<small class="vs">프리프린트 &middot; 위치 성분을 분리하는 엔진 · Brown Univ., Google Research · arXiv 2611.26857</small></h2>
   <p class="key">모든 Key에 공통으로 들어 있는 큰 성분을 빼고 저장하면 4비트로도 정확하다.</p>
   <p>4비트 포맷(NVFP4)은 숫자 16개가 배율 하나를 함께 씁니다. 하나만 유난히 크면 나머지 작은 값이 뭉개집니다. 논문은 이 큰 값의 정체가 head마다 공통인 벡터 하나이고, 위치 인코딩 RoPE가 그것을 위치마다 회전시킨다는 점을 찾아냈습니다. 원소 4개로 줄인 예입니다.</p>
   <figure><div class="scroll"><table class="num8">
@@ -384,64 +551,13 @@
   </table>
   <p><b>결과:</b> Qwen3-4B의 32K RULER 평균이 NVFP4 79.4에서 91.1로 올랐습니다(BF16은 92.6). 기준 가속기보다 면적은 2.9% 늘고 디코딩 지연은 같습니다. 다만 Llama-3.2-3B는 70.6으로 BF16의 72.7에 못 미치고, Gemma-3-4B는 개선 폭이 1.1점입니다.</p>
 
-  <h3 id="hik">HiKV<small>중요도 정렬기 · KU Leuven · arXiv 2607.22389</small></h3>
-  <p class="key">비교기 묶음 하나를 네 가지 모드로 바꿔 쓰며 중요한 토큰과 원소를 고른다.</p>
-  <p>중요한 토큰만 남기려면 점수를 계속 정렬해야 합니다. HiKV는 완전히 정렬하지 않고 <b>작은 묶음과 큰 묶음으로만 나눕니다.</b> 논문의 4개짜리 예입니다.</p>
-  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 236" role="img" aria-label="두 묶음을 정렬, 비교, 최솟값과 최댓값 선택 순서로 처리하는 예">
-    <defs><marker id="hA" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#566070"/></marker></defs>
-    <g font-size="15" font-weight="700" text-anchor="middle" fill="#12151c"><text x="92" y="20">입력</text><text x="324" y="20">1. 각각 정렬</text><text x="556" y="20">2. 자리마다 비교</text><text x="788" y="20">3. 양 끝만 확정</text></g>
-    <g stroke="#566070" stroke-width="2"><path d="M184,72 H228" marker-end="url(#hA)"/><path d="M184,172 H228" marker-end="url(#hA)"/><path d="M416,72 H460" marker-end="url(#hA)"/><path d="M416,172 H460" marker-end="url(#hA)"/><path d="M648,72 H692" marker-end="url(#hA)"/><path d="M648,172 H692" marker-end="url(#hA)"/></g>
-    <g fill="#fff" stroke="#9aa2b0"><rect x="4" y="44" width="176" height="56" rx="5"/><rect x="4" y="144" width="176" height="56" rx="5"/><rect x="236" y="44" width="176" height="56" rx="5"/><rect x="236" y="144" width="176" height="56" rx="5"/></g>
-    <g fill="#d3eee3"><rect x="468" y="44" width="176" height="56" rx="5"/><rect x="700" y="44" width="176" height="56" rx="5"/></g><g fill="#dbe5fd"><rect x="468" y="144" width="176" height="56" rx="5"/><rect x="700" y="144" width="176" height="56" rx="5"/></g>
-    <g font-size="20" font-weight="700" text-anchor="middle" fill="#12151c"><text x="92" y="79">5  3  8  7</text><text x="92" y="179">10  2  5  8</text><text x="324" y="79">3  5  7  8</text><text x="324" y="179">10  8  5  2</text><text x="556" y="79">3  5  5  2</text><text x="556" y="179">10  8  7  8</text><text x="788" y="79">2  5  3  5</text><text x="788" y="179">7  8  8  10</text></g>
-    <g font-size="13.5" text-anchor="middle" fill="#566070"><text x="324" y="120">오름차순</text><text x="324" y="220">내림차순</text><text x="556" y="120">작은 쪽</text><text x="556" y="220">큰 쪽</text><text x="788" y="120">먼저 버릴 묶음</text><text x="788" y="220">남길 묶음</text></g>
-  </svg></div><figcaption>2단계는 같은 자리끼리 한 번만 비교합니다(3과 10, 5와 8, 7과 5, 8과 2). 묶음 안의 순서는 필요 없으므로 비교기를 아낍니다. 실제 회로는 16개씩 처리합니다.</figcaption></figure>
-  <p><b>결과:</b> 정확도 손실 1% 이내에서 기존 중요도 기반 방식보다 외부 메모리 접근을 1.82~4.87배 줄였습니다. 16nm 레이아웃 기준 전체 2.059mm²이고, 정렬기는 그중 1.51%입니다.</p>
-  <div class="callout info"><b class="lab">IP 관점</b>[해석] 정렬 회로의 재구성 방식은 새롭지만 "중요한 토큰만 남긴다"는 개념은 선행 논문이 많습니다. 후보 가운데 권리 범위가 가장 좁아질 수 있습니다.</div>
-</section>
-
-<section id="ovl">
-  <h2>새롭지만 겹치는 논문</h2>
-  <p>하드웨어 관리 장치를 제안했지만 스타트업이나 메모리 대기업의 영역과 가까운 논문입니다.</p>
-  <table>
-    <tr><th>논문</th><th>관리 장치와 결과</th><th>겹치는 곳</th></tr>
-    <tr><td><a href="https://arxiv.org/abs/2509.03377">TRACE</a><br><span class="small">RPI</span></td><td>KV를 채널별로 모으고 같은 자리의 비트끼리 저장해 압축률을 높이는 CXL 컨트롤러. KV 약 45% 감소, 7nm 합성에서 일반 압축 컨트롤러보다 면적 +7.2%</td><td>ZeroPoint의 메모리 압축 IP. 차이는 KV 전용 배치와 필요한 비트만 읽는 기능</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2612.30101">LLM-Codec</a></td><td>KV 양자화 전용 IP. 디코딩 최대 3.23배 (초록만 확인)</td><td>HyperAccel의 KV 압축 특허</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2612.14543">ASU</a><br><span class="small">FAST '27</span></td><td>KV 전용 SSD 컨트롤러. 해시 회로로 주소표를 없애고 복제본 중 한가한 쪽을 읽습니다. 64TB 시제품</td><td>Pliops</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2511.00321">CXL-PNM</a><br><span class="small">Hanyang Univ., Samsung</span></td><td>CXL 메모리 안에서 필요한 토큰 페이지를 고르고 attention까지 계산. 최대 21.9배</td><td>삼성이 공저했고, XCENA MX1로 비슷한 구조를 Hot Chips 2026에서 발표</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2605.05639">TokenStack</a><br><span class="small">Peking Univ. 등</span></td><td>HBM base die에서 KV 주소 변환, 이동, 양자화를 처리. 처리량 1.62배, 추가 회로는 base die의 1.3%</td><td>스타트업에서는 못 찾았지만 HBM 제조사의 핵심 영역</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2611.21274">SURMA</a><br><span class="small">Tsinghua Univ., Tencent</span></td><td>GPU 안에서 576바이트 단위의 작은 KV를 원격으로 옮기는 엔진. FPGA 시제품</td><td>GPU 제조사만 넣을 수 있는 위치. RDMA 특허가 많음</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2512.12284">V-Rex</a><br><span class="small">KAIST</span></td><td>실시간 영상 LLM용 KV 검색 엔진과 KV 관리 유닛. 1.9~19.7배</td><td>스타트업 IP는 못 찾음. 영상 전용이라 용도가 좁음</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2510.16040">Kelle</a><br><span class="small">NYU</span></td><td>eDRAM에 KV를 두고 중요도에 따라 refresh 주기를 조절. 3.9배</td><td>스타트업 IP는 못 찾음. eDRAM 공정이 필요</td></tr>
-    <tr><td><a href="https://arxiv.org/abs/2503.18599">Oaken</a><br><span class="small">KAIST, HyperAccel</span></td><td>온라인과 오프라인을 섞은 KV 양자화 엔진</td><td>HyperAccel이 공저했고 KV 압축 특허 보유</td></tr>
-  </table>
-</section>
-
-<section id="chk">
-  <h2>다음에 확인할 특허</h2>
-  <p>청구항을 이 순서로 대조하면 UNISON의 자리가 실제로 비어 있는지 빠르게 판단할 수 있습니다.</p>
-  <table>
-    <tr><th>특허</th><th>권리자</th><th>대조할 내용</th></tr>
-    <tr><td>US 12,783,414</td><td>Microsoft</td><td>생성형 AI용 다계층 KV 캐싱 관리. 세션 단위 축출과 도구 대기 시간을 다루는가</td></tr>
-    <tr><td><a href="https://patents.google.com/patent/US12346252">US12346252B1</a></td><td>확인 못 함</td><td>NIC가 KV를 감시하고 원격 저장소로 내보내는 방식. 이벤트 기반 축출과 겹치는가</td></tr>
-    <tr><td>US 12,682,211</td><td>확인 못 함</td><td>LLM 추론용 KV Cache 최적화</td></tr>
-    <tr><td><a href="https://patents.google.com/patent/WO2025029633A1/en">WO2025029633A1</a></td><td>Enfabrica</td><td>페이지 추적과 이동. TIDE의 계층 이동과 겹치는가</td></tr>
-    <tr><td><a href="https://patents.google.com/patent/US12007893B1/en">US12007893B1</a></td><td>XCENA (옛 MetisX)</td><td>캐시 풀 관리가 KV 세션에도 적용되는가</td></tr>
-    <tr><td><a href="https://patents.google.com/patent/US20250036876A1/en">US20250036876A1</a></td><td>Intel</td><td>KV 토큰 축출. Gossamer, HiKV와 겹치는가</td></tr>
-  </table>
-  <h4>논문을 실제 IP로 쓰려면</h4>
-  <ul>
-    <li>논문에 공개된 내용은 제3자가 그대로 특허로 등록하기 어렵습니다. 저자 측이 출원하지 않았다면 구현은 자유로울 수 있지만, 출원했다면 라이선스가 필요합니다.</li>
-    <li>한국과 미국은 발명자 본인의 공개 후 1년 안에 출원할 길을 열어 둡니다. UNISON의 공개일은 2026-09-09이므로 <b>저자 측은 2027년 9월 초까지 출원할 수 있습니다.</b></li>
-    <li>[해석] 직접 권리를 만들려면 개량이 필요합니다. 논문이 비워 둔 곳은 여러 세션이 앞부분을 공유하는 경우(prefix 공유), CXL과 SSD까지 넓힌 3단계 이상의 계층, 서버 여러 대 사이의 조정입니다.</li>
-  </ul>
-</section>
+  </section>
 
 <section id="src">
   <h2>출처</h2>
   <div class="grid2">
     <div><h4>논문</h4><ul class="src">
-      <li><a href="https://arxiv.org/abs/2609.09643">UNISON, arXiv 2609.09643</a></li><li><a href="https://arxiv.org/abs/2609.19207">MeshKV, arXiv 2609.19207</a></li><li><a href="https://arxiv.org/abs/2611.29497">Gossamer, arXiv 2611.29497</a></li><li><a href="https://arxiv.org/abs/2611.26857">CarrierKV, arXiv 2611.26857</a></li><li><a href="https://arxiv.org/abs/2607.22389">HiKV, arXiv 2607.22389</a></li>
+      <li><a href="https://arxiv.org/abs/2611.29497">Gossamer, MICRO 2026</a></li><li><a href="https://arxiv.org/abs/2609.19207">MeshKV, ICCD 2026</a></li><li><a href="https://doi.org/10.1109/TCSI.2026.3716602">HiKV, IEEE TCAS-I</a> (<a href="https://arxiv.org/abs/2607.22389">arXiv</a>)</li><li><a href="https://arxiv.org/abs/2609.09643">UNISON, 프리프린트</a></li><li><a href="https://arxiv.org/abs/2611.26857">CarrierKV, 프리프린트</a></li>
     </ul><p class="small">이 밖의 논문은 위 표에서 바로 열 수 있습니다.</p></div>
     <div><h4>회사와 제품</h4><ul class="src">
       <li><a href="https://www.storagereview.com/review/pliops-xdp-lightningai-supercharges-kv-cache-to-optimize-llm-inference-with-nvidia-dynamo">Pliops XDP LightningAI, StorageReview</a></li>
@@ -451,6 +567,7 @@
       <li><a href="https://www.servethehome.com/why-enfabrica-has-the-coolest-technology/">Enfabrica EMFASYS, ServeTheHome</a></li>
       <li><a href="https://www.opencompute.org/documents/8952-global26-poster/">UnifabriX OCP 2026 포스터</a></li>
       <li><a href="https://www.design-reuse.com/news/202530843">ZeroPoint AI-MX, Design &amp; Reuse</a></li>
+      <li><a href="https://ilp.kaist.ac.kr/english/sub0302/view/id/108">Joo-Young Kim 교수와 HyperAccel, KAIST</a></li>
       <li><a href="https://patentsgazette.uspto.gov/week14/OG/html/1533-2/US12271321-20250408.html">d-Matrix US12271321B2, USPTO</a></li>
       <li><a href="https://www.blocksandfiles.com/ai-ml/2026/03/30/nvidia-and-its-partners-kv-cache-extenders/5209284">NVIDIA와 협력사의 KV Cache 확장 정리, Blocks &amp; Files</a></li>
     </ul></div>
@@ -462,27 +579,49 @@
 (function(){
   function $(i){return document.getElementById(i)} function all(s){return [].slice.call(document.querySelectorAll(s))}
   // UNISON 점수
-  var D=[['A',9,4,2],['B',3,40,1],['C',2,6,15],['D',5,12,3]],L=4095,P=5e8,tb=$('calc').tBodies[0];
-  D.forEach(function(d,i){var r=tb.insertRow();r.innerHTML='<td>'+d[0]+'</td><td>'+d[1]+'초 전</td><td><input type="range" min="1" max="120" value="'+d[2]+'" aria-label="세션 '+d[0]+' 평균 대기"> <output></output></td><td><input type="range" min="0" max="40" value="'+d[3]+'" aria-label="세션 '+d[0]+' 끝날 확률"> <output></output></td><td class="num"></td><td class="num"></td><td class="num"></td>';
+  var D=[['A',9,4,2],['B',3,40,1],['C',2,6,60],['D',5,12,3]],L=4095,P=5e8,tb=$('calc').tBodies[0];
+  function sc(g,h){var hq=Math.floor(h/100*L+.5),s=Math.max(41,L-hq);return [Math.floor(g*1e6*L/s),Math.floor((L-s)*P/L)]}
+  D.forEach(function(d){var r=tb.insertRow();r.innerHTML='<td>'+d[0]+'</td><td>'+d[1]+'초 전</td><td><input type="range" min="1" max="120" value="'+d[2]+'" aria-label="세션 '+d[0]+' 평균 대기"> <output></output></td><td><input type="range" min="0" max="90" value="'+d[3]+'" aria-label="세션 '+d[0]+' 끝날 확률"> <output></output></td><td class="num"></td><td class="num"></td><td class="num"></td>';
     [].forEach.call(r.querySelectorAll('input'),function(e){e.addEventListener('input',calc)})});
-  function calc(){var best=-1,bi=0;D.forEach(function(d,i){var r=tb.rows[i],n=r.querySelectorAll('input'),o=r.querySelectorAll('output'),g=+n[0].value,h=+n[1].value,hq=Math.floor(h/100*L+.5),s=Math.max(41,L-hq),a=Math.floor(g*1e6*L/s),b=Math.floor((L-s)*P/L);
+  function calc(){var best=-1,bi=0;D.forEach(function(d,i){var r=tb.rows[i],n=r.querySelectorAll('input'),o=r.querySelectorAll('output'),g=+n[0].value,h=+n[1].value,v=sc(g,h),a=v[0],b=v[1];
       o[0].textContent=g+'초';o[1].textContent=h+'%';r.cells[4].textContent=(a/1e6).toFixed(1);r.cells[5].textContent=(b/1e6).toFixed(1);r.cells[6].innerHTML='<b>'+((a+b)/1e6).toFixed(1)+'</b>';if(a+b>best){best=a+b;bi=i}});
     [].forEach.call(tb.rows,function(r,i){r.classList.toggle('vic',i===bi)});
-    $('calc-v').innerHTML='<b>UNISON은 세션 '+D[bi][0]+'를 내보냅니다.</b> LRU는 가장 오래 쓰지 않은 세션 A를 내보냅니다.'+(bi===0?' 이 조건에서는 두 방식의 선택이 같습니다.':' 세션 A의 평균 대기는 '+tb.rows[0].querySelector('input').value+'초입니다.')}
+    $('calc-v').innerHTML='<b>UNISON이 가장 먼저 내보낼 세션은 '+D[bi][0]+'입니다.</b> LRU는 가장 오래 쓰지 않은 A부터 내보냅니다.'+(bi===0?' 이 조건에서는 두 방식의 선택이 같습니다.':'')}
   calc();
+  // 단계별 그림 공통
+  function stepper(k,S,draw){var cur=0,tm=null,bt=[];
+    S.forEach(function(s,i){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+s.t;b.addEventListener('click',function(){stop();show(i)});li.appendChild(b);$(k+'-list').appendChild(li);bt.push(b)});
+    function show(i){cur=(i+S.length)%S.length;var s=S[cur],b=s.b.split(' '),w=s.w.split(' ');all('#'+k+'-svg [data-b]').forEach(function(e){e.classList.toggle('on',b.indexOf(e.dataset.b)>=0)});all('#'+k+'-svg [data-w]').forEach(function(e){e.classList.toggle('on',w.indexOf(e.dataset.w)>=0)});
+      bt.forEach(function(x,j){if(j===cur)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current')});$(k+'-now').innerHTML='<h4>'+(cur+1)+' / '+S.length+' · '+s.t+'</h4><p>'+s.h+'</p><p>'+s.r+'</p>';if(draw)draw(s)}
+    function stop(){clearInterval(tm);tm=null;$(k+'-play').textContent='재생';$(k+'-play').setAttribute('aria-pressed','false')}
+    $(k+'-prev').addEventListener('click',function(){stop();show(cur-1)});$(k+'-next').addEventListener('click',function(){stop();show(cur+1)});
+    $(k+'-play').addEventListener('click',function(){if(tm){stop();return}$(k+'-play').textContent='멈춤';$(k+'-play').setAttribute('aria-pressed','true');show(cur===S.length-1?0:cur+1);tm=setInterval(function(){if(cur===S.length-1){stop();return}show(cur+1)},7000)});
+    show(0)}
+  // Gossamer 흐름
+  stepper('g',[
+   {t:'새 Key를 다듬기',b:'nk nm ac mc',w:'nk-nm nm-ac',h:'새 토큰의 Key를 길이와 방향으로 나눕니다.',r:'방향만 메인 캐시에 저장하고 길이는 따로 적어 둡니다. 동시에 누적 레지스터에 새 Key를 더해 모든 Key의 합을 최신으로 유지합니다.'},
+   {t:'세 줄을 한 번에 곱하기',b:'nm ac ib mc qc ma',w:'nm-ib ac-ib ib-ma mc-ma qc-ma',h:'Query, 새 Key, Key의 합을 세 줄로 묶어 저장된 모든 Key와 곱합니다.',r:'양자화해 둔 토큰은 읽으면서 원래 정밀도로 되돌립니다. Key를 읽는 횟수는 attention만 계산할 때와 같습니다.'},
+   {t:'점수 매기기',b:'ma sc ou',w:'ma-sc sc-ou',h:'첫 줄은 그대로 attention 결과가 되어 다음 연산으로 갑니다.',r:'점수 유닛은 세 줄에서 중요도와 중복도를 얻고, 토큰마다 가장 비슷한 토큰을 몇 개(논문 예: 3개)만 기억합니다.'},
+   {t:'처리 방법 고르기',b:'sc da',w:'sc-da',h:'우선순위가 가장 낮은 토큰 하나를 DAU로 보냅니다.',r:'DAU는 삭제, 병합, 양자화의 손실을 동시에 계산하고 가장 작은 쪽을 고릅니다. 병합에 필요한 유사도는 앞 단계에서 이미 구해 두었습니다.'},
+   {t:'캐시와 합계 고치기',b:'da mc qc ac',w:'da-mc da-qc da-ac',h:'고른 처리를 실행합니다. 병합이면 비슷한 토큰의 Value를 고치고, 양자화면 양자화 캐시로 옮깁니다.',r:'누적 레지스터에서 정리한 Key를 뺍니다. 그래야 다음 토큰의 중복도 계산이 맞습니다.'}]);
   // UNISON 흐름
-  var S=[{t:'세션이 멈춤',b:'rt ff rg',w:'rt-ff ff-rg',h:'세션이 도구를 부르면 대기 시작 이벤트가 FIFO에 들어옵니다.',r:'해당 세션 칸에 상태를 기록합니다. 이벤트는 런타임 소프트웨어가 씁니다. 논문은 메모리 컨트롤러의 이벤트 신호를 직접 연결하는 배치도 제안합니다.'},
-   {t:'세션이 돌아옴',b:'rt ff rg',w:'rt-ff ff-rg',h:'대기가 끝나면 평균 대기 시간 g를 갱신합니다.',r:'이전 g가 4초, 이번 대기가 14초면 새 g는 7초입니다.'},
-   {t:'메모리가 넘침: 점수 계산',b:'rg rom sp',w:'rg-sp rom-sp',h:'세션 64개를 한 사이클에 하나씩 5단 파이프라인에 넣습니다.',r:'한 번 훑는 데 64 + 5 = 69사이클, 150MHz에서 0.46μs입니다. 이동 결정까지 합친 평균 결정 시간은 2.00μs입니다.'},
-   {t:'내보낼 세션 출력',b:'sp dm',w:'sp-dm',h:'점수가 가장 큰 세션의 번호를 메모리 컨트롤러에 넘깁니다.',r:'실제 KV 주소를 찾고 지우는 일은 IP 바깥의 컨트롤러가 합니다.'},
-   {t:'쉬는 동안 옮기기',b:'rg sp td dm sr hb',w:'rg-td sp-td td-dm dm-sr dm-hb',h:'TIDE가 같은 점수로 올릴 세션과 내릴 세션을 고릅니다.',r:'예상 대기 시간 안에 옮길 수 있을 때만 DMA 명령을 냅니다. 곧 돌아올 세션이 SRAM에서 기다리게 됩니다.'}],cur=0,tm=null,bt=[];
-  S.forEach(function(s,i){var li=document.createElement('li'),b=document.createElement('button');b.type='button';b.textContent=(i+1)+'. '+s.t;b.addEventListener('click',function(){stop();show(i)});li.appendChild(b);$('u-list').appendChild(li);bt.push(b)});
-  function show(i){cur=(i+S.length)%S.length;var s=S[cur],b=s.b.split(' '),w=s.w.split(' ');all('#u-svg [data-b]').forEach(function(e){e.classList.toggle('on',b.indexOf(e.dataset.b)>=0)});all('#u-svg [data-w]').forEach(function(e){e.classList.toggle('on',w.indexOf(e.dataset.w)>=0)});
-    bt.forEach(function(x,k){if(k===cur)x.setAttribute('aria-current','step');else x.removeAttribute('aria-current')});$('u-now').innerHTML='<h4>'+(cur+1)+' / '+S.length+' · '+s.t+'</h4><p>'+s.h+'</p><p>'+s.r+'</p>'}
-  function stop(){clearInterval(tm);tm=null;$('u-play').textContent='재생';$('u-play').setAttribute('aria-pressed','false')}
-  $('u-prev').addEventListener('click',function(){stop();show(cur-1)});$('u-next').addEventListener('click',function(){stop();show(cur+1)});
-  $('u-play').addEventListener('click',function(){if(tm){stop();return}$('u-play').textContent='멈춤';$('u-play').setAttribute('aria-pressed','true');show(cur===S.length-1?0:cur+1);tm=setInterval(function(){if(cur===S.length-1){stop();return}show(cur+1)},6000)});
-  show(0);
+  var SC={A:'#1f4fd8',B:'#0a7d5e',C:'#a03d5c',D:'#4b5a70',E:'#b04f00'},SZ={A:10,B:20,C:15,D:10,E:20};
+  var R0={A:[4,2,'도구 대기'],B:[40,1,'도구 대기'],C:[6,60,'도구 대기'],D:[12,3,'도구 대기']},RE=Object.assign({},R0,{E:[20,1,'실행 중']}),R1={A:R0.A,B:R0.B,D:R0.D,E:RE.E},R2={A:R0.A,B:R0.B,D:R0.D,E:[20,1,'도구 대기']},R3=Object.assign({},R2,{A:[3.7,2,'실행 중']});
+  stepper('u',[
+   {t:'C가 멈춤',b:'rt ff rg',w:'rt-ff ff-rg',s:'D',m:'ABC',g:R0,f:'C',h:'세션 C가 도구를 부르고 쉬기 시작합니다. 서버 소프트웨어가 "C, 대기 시작" 이벤트를 FIFO에 씁니다.',r:'레지스터의 C 칸이 "도구 대기"로 바뀝니다. KV는 아직 그대로 있습니다. 다섯 번째 자리는 비어 있고 전체 6만 토큰 중 5.5만을 쓰고 있습니다.'},
+   {t:'E가 들어와 넘침',b:'rt ff rg',w:'rt-ff ff-rg',s:'D',m:'ABC',g:RE,f:'E',o:1,h:'2만 토큰이 필요한 새 세션 E가 도착합니다. 남은 자리는 5천 토큰뿐이라 1만 5천 토큰이 모자랍니다.',r:'용량을 넘었으므로 SPEAR가 움직입니다. 지금 실행하려는 E는 내보낼 후보가 아니라고 가정했습니다.'},
+   {t:'SPEAR가 점수 계산',b:'rg rom sp',w:'rg-sp rom-sp',s:'D',m:'ABC',g:RE,f:'C',z:1,o:1,h:'레지스터에서 g를, ROM에서 h를 읽어 세션마다 점수를 계산합니다. C가 315.0으로 가장 큽니다.',r:'한 사이클에 한 세션씩 넣는 5단 파이프라인입니다. 64세션을 모두 훑어도 64 + 5 = 69사이클, 150MHz에서 0.46μs입니다.'},
+   {t:'C를 내보내고 E를 넣음',b:'sp dm hb',w:'sp-dm dm-hb',s:'D',m:'ABE',g:R1,f:'E',z:1,h:'UNISON은 "C를 내보내라"는 번호만 출력합니다. 메모리 컨트롤러가 C의 KV를 지워 1만 5천 토큰을 비웁니다.',r:'남아 있던 5천과 합쳐 2만 토큰이 되므로 E가 들어갑니다. 이제 6만 토큰이 모두 찼습니다.'},
+   {t:'쉬는 틈에 A와 D 교체',b:'rg sp td dm sr hb',w:'rg-td sp-td td-dm dm-sr dm-hb',s:'A',m:'DBE',g:R2,f:'AD',z:1,h:'E도 도구를 부르고 쉽니다. TIDE가 HBM에서 점수가 가장 낮은 A(14.1)와 SRAM에 있는 D(27.4)를 고릅니다.',r:'A가 D보다 먼저 돌아올 것이므로 둘을 맞바꿉니다. 합쳐서 2만 토큰을 옮기는 데 약 0.04초가 걸리고, 예상 대기 20초 안에 충분히 끝납니다.'},
+   {t:'A가 돌아옴: hit',b:'rt ff rg sr',w:'rt-ff ff-rg',s:'A',m:'DBE',g:R3,f:'A',z:1,h:'A의 도구 결과가 3초 만에 왔습니다. A의 KV는 빠른 SRAM에 남아 있으므로 새 토큰만 계산하면 됩니다.',r:'평균 대기 시간도 갱신합니다. (3 × 3 + 7 × 4) / 10 = 3.7초. LRU였다면 A는 2단계에서 지워져 1만 토큰을 다시 계산해야 합니다.'}],
+  function(s){var h='',x=100;function bl(n,x0,on){var w=SZ[n]*13;return '<rect x="'+x0+'" y="34" width="'+(w-3)+'" height="62" rx="4" fill="'+SC[n]+'"'+(on?' stroke="#12151c" stroke-width="4"':'')+'/><text x="'+(x0+w/2-1)+'" y="72" text-anchor="middle" font-size="16" font-weight="700" fill="#fff">'+n+' '+(SZ[n]/10)+'만</text>'}
+    h='<text x="0" y="20" font-size="14" font-weight="700" fill="#12151c">SRAM 1만</text><text x="160" y="20" font-size="14" font-weight="700" fill="#12151c">HBM 5만 토큰</text><rect x="0" y="30" width="133" height="70" rx="5" fill="#fff" stroke="#9aa2b0"/><rect x="156" y="30" width="653" height="70" rx="5" fill="#fff" stroke="#9aa2b0"/>';
+    h+=bl(s.s,2,s.f.indexOf(s.s)>=0);x=158;s.m.split('').forEach(function(n){h+=bl(n,x,s.f.indexOf(n)>=0);x+=SZ[n]*13});
+    if(s.o)h+='<text x="'+(x+3)+'" y="62" font-size="13" fill="#a02c2c" font-weight="700">빈자리 5천</text><text x="'+(x+3)+'" y="82" font-size="13" fill="#a02c2c" font-weight="700">E는 2만 필요</text>';
+    $('u-pool').innerHTML=h;
+    var t='<tr><th>세션</th><th>상태</th><th class="num">평균 대기 g</th><th class="num">끝날 확률 h</th><th class="num">점수</th></tr>';
+    Object.keys(s.g).forEach(function(n){var v=s.g[n],q=sc(v[0],v[1]);t+='<tr'+(s.f.indexOf(n)>=0?' class="vic"':'')+'><td>'+n+'</td><td>'+v[2]+'</td><td class="num">'+v[0]+'초</td><td class="num">'+v[1]+'%</td><td class="num">'+(s.z?((q[0]+q[1])/1e6).toFixed(1):'계산 전')+'</td></tr>'});
+    $('u-reg').innerHTML=t});
   // MeshKV
   var C=['#1f4fd8','#0a7d5e','#a03d5c','#b04f00','#5a3fb5','#0f7c8a','#4b5a70','#7b2440'];
   function mesh(l){var m={},h='',x,y,s,k;if(l<0)m['3,3']=['K·V','#12151c'];else for(k=(l===8?0:l);k<=(l===8?7:l);k++)for(s=0;s<8;s++)m[(k%8)+','+((9*k+s)%8)]=[s,C[k]];
