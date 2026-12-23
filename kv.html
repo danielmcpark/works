@@ -158,6 +158,7 @@
   .mesh{display:grid;grid-template-columns:minmax(0,430px) minmax(0,1fr);gap:36px;align-items:center} .mesh p{font-size:16px}
   h2 .vs{display:block;font-size:17px;line-height:1.6;font-weight:500;letter-spacing:0;color:var(--muted);margin-top:8px}
   #u-reg th:last-child,#u-reg td:last-child{padding-right:14px}
+  .perf td{position:relative} .perf i{display:block;height:8px;border-radius:4px;background:var(--a);margin:0 0 6px} .num8.perf td,.num8.perf th{text-align:left} .perf i.g{background:var(--b)} .perf i.r{background:var(--target)} #g-state td:last-child{width:76%}
   .src li{font-size:15px} .fact{margin-top:28px}
   @media (max-width:1000px){.mesh{grid-template-columns:minmax(0,1fr)}}
   @media (max-width:700px){.ub{grid-template-columns:minmax(0,1fr) 64px;gap:4px 10px}.ub .tr{grid-column:1/-1;grid-row:2}}
@@ -192,9 +193,12 @@
   <a href="#st">스타트업이 가진 것</a>
   <a class="sub" href="#map">대조표</a>
   <a href="#gos">Gossamer · MICRO'26</a>
-  <a class="sub" href="#g-pick">세 가지 처리 비교</a>
-  <a class="sub" href="#g-three">곱셈 한 번으로 점수까지</a>
+  <a class="sub" href="#g-why">왜 어려운가</a>
+  <a class="sub" href="#g-free">노는 곱셈기 활용</a>
+  <a class="sub" href="#g-three">세 줄 곱셈과 우선순위</a>
+  <a class="sub" href="#g-pick">삭제·병합·양자화 선택</a>
   <a class="sub" href="#g-arch">구조와 데이터 흐름</a>
+  <a class="sub" href="#g-res">결과와 한계</a>
   <a href="#mesh">MeshKV · ICCD'26</a>
   <a href="#hik">HiKV · TCAS-I</a>
   <a href="#ovl">겹치는 논문</a>
@@ -279,55 +283,159 @@
 <section id="gos">
   <div class="open a"><p>1순위 · Duke University, Intel · MICRO 2026</p><h2>KV가 넘칠 때마다<br>손실이 가장 작은 처리를 고르는 회로</h2>
   <div class="kpis">
-    <div class="kpi"><div class="v">16.7×</div><div class="l">압축하지 않은 KV 대비 최대 처리량</div></div>
-    <div class="kpi"><div class="v">5.5×</div><div class="l">Oaken 대비 최대 처리량</div></div>
-    <div class="kpi"><div class="v">1.46mm²</div><div class="l">28nm 추가 회로 면적 (811mW)</div></div>
-    <div class="kpi"><div class="v">0.68%</div><div class="l">기준 시스템 대비 추가 면적</div></div>
+    <div class="kpi"><div class="v">약 5배</div><div class="l">비압축 대비 처리량. 8B 모델, KV 1,024개, 수학 정확도 약 81% (비압축 82%)</div></div>
+    <div class="kpi"><div class="v">16.7×</div><div class="l">논문이 내세운 최대 처리량. 32B 모델, KV 256개로 정확도가 크게 떨어지는 구간</div></div>
+    <div class="kpi"><div class="v">2% 미만</div><div class="l">전체 실행 시간 중 압축에 쓰는 시간 (R-KV는 최대 23%)</div></div>
+    <div class="kpi"><div class="v">1.46mm²</div><div class="l">28nm 추가 회로 면적. 전체의 0.68%, 811mW</div></div>
   </div></div>
 
-  <h3>문제: 추론 모델은 KV가 끝없이 자란다</h3>
-  <p>추론 모델은 답을 내기 전에 수천에서 수만 토큰을 생각하는 데 씁니다. 토큰마다 KV가 쌓이므로 메모리와 읽는 시간이 함께 늘어납니다. Gossamer는 <b>KV 개수의 상한을 정해 두고</b>, 새 토큰이 들어와 넘칠 때마다 우선순위가 가장 낮은 토큰 하나를 정리합니다.</p>
-  <p>기존 방식은 정리 방법이 하나로 정해져 있습니다. 지우기만 하면 정보를 잃고, 양자화만 하면 개수가 줄지 않습니다. Gossamer는 토큰마다 방법을 바꿉니다.</p>
+  <h3 id="g-why">문제: 자주 정리하면 느리고, 미루면 많이 잃는다</h3>
+  <p>추론 모델은 답을 내기 전에 수천에서 수만 토큰을 생성합니다. 토큰마다 KV가 쌓이므로 <b>KV 개수의 상한(예산)</b>을 정해 두고 넘치면 정리하는 방법이 나왔습니다. 무엇을 정리할지 알려면 토큰끼리 얼마나 비슷한지 모두 비교해야 하는데, 이 비교가 비쌉니다. 저자들의 측정으로는 KV 512개를 한 번 비교하는 데 attention 한 번의 최대 12배가 걸립니다.</p>
+  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 372" role="img" aria-label="세 방식의 실행 순서와 KV 사용량 비교. 128개마다 정리하면 예산 절반이 비고, 매번 정리하면 비교 시간이 길고, Gossamer는 attention과 비교를 함께 실행한다">
+    <g font-size="14" font-weight="700" fill="#566070"><text x="190" y="18">실행 순서 (오른쪽으로 갈수록 늦은 시간)</text><text x="640" y="18">KV 개수 (빨간 선 = 예산 256)</text></g>
+    <g stroke="#dfe2e8"><path d="M0,132 H880"/><path d="M0,250 H880"/></g>
+    <g font-size="17" font-weight="700" fill="#12151c"><text x="0" y="70">128개마다 정리</text><text x="0" y="188">토큰마다 정리</text><text x="0" y="306">Gossamer</text></g>
+    <g font-size="13.5" fill="#566070"><text x="0" y="92">기존 R-KV</text><text x="0" y="210">R-KV를 매번 실행</text><text x="0" y="328">매번, 동시에</text></g>
+    <g fill="#a03d5c"><rect x="190" y="50" width="78" height="40" rx="4"/><rect x="432" y="50" width="78" height="40" rx="4"/><rect x="214" y="168" width="78" height="40" rx="4"/><rect x="320" y="168" width="78" height="40" rx="4"/><rect x="426" y="168" width="78" height="40" rx="4"/></g>
+    <g fill="#1f4fd8"><rect x="272" y="50" width="24" height="40" rx="4"/><rect x="300" y="50" width="24" height="40" rx="4"/><rect x="376" y="50" width="24" height="40" rx="4"/><rect x="404" y="50" width="24" height="40" rx="4"/><rect x="190" y="168" width="20" height="40" rx="4"/><rect x="296" y="168" width="20" height="40" rx="4"/><rect x="402" y="168" width="20" height="40" rx="4"/><rect x="190" y="276" width="24" height="26" rx="4"/><rect x="218" y="276" width="24" height="26" rx="4"/><rect x="246" y="276" width="24" height="26" rx="4"/><rect x="274" y="276" width="24" height="26" rx="4"/><rect x="302" y="276" width="24" height="26" rx="4"/></g>
+    <g fill="#a03d5c"><rect x="190" y="305" width="24" height="26" rx="4"/><rect x="218" y="305" width="24" height="26" rx="4"/><rect x="246" y="305" width="24" height="26" rx="4"/><rect x="274" y="305" width="24" height="26" rx="4"/><rect x="302" y="305" width="24" height="26" rx="4"/></g>
+    <g font-size="14" font-weight="700" fill="#fff" text-anchor="middle"><text x="229" y="75">비교</text><text x="471" y="75">비교</text><text x="253" y="193">비교</text><text x="359" y="193">비교</text><text x="465" y="193">비교</text></g>
+    <text x="350" y="76" font-size="16" text-anchor="middle" fill="#566070">···</text><text x="340" y="309" font-size="16" fill="#566070">···</text>
+    <g font-size="13.5" fill="#12151c"><text x="190" y="114">한 번에 128개를 버려 문맥을 많이 잃습니다</text><text x="190" y="232">비교가 실행 시간의 대부분을 차지합니다</text><text x="190" y="354">attention과 비교를 한 번의 곱셈으로 끝냅니다</text></g>
+    <g fill="#c8d6f8" stroke="#1f4fd8" stroke-width="1.5"><path d="M640,116 V78 L710,40 V78 L780,40 V78 L850,40 V116 Z"/><path d="M640,234 V158 H850 V234 Z"/><path d="M640,352 V276 H850 V352 Z"/></g>
+    <g stroke="#c62828" stroke-width="2.5"><path d="M632,40 H858"/><path d="M632,158 H858"/><path d="M632,276 H858"/></g>
+    <g font-size="13.5" fill="#12151c" text-anchor="middle"><text x="745" y="104">절반이 비었다가 다시 찹니다</text><text x="745" y="202">예산을 끝까지 씁니다</text><text x="745" y="320">예산을 끝까지 씁니다</text></g>
+  </svg></div><figcaption>파란 칸은 토큰 하나를 생성하는 attention, 자주색 칸은 정리 대상을 찾는 유사도 비교입니다. 논문 Fig. 3을 다시 그린 개념도이며 칸의 너비는 실제 시간 비율이 아닙니다.</figcaption></figure>
 
-  <h3 id="g-pick">세 가지 처리의 손실을 비교한다<small>DAU: Dynamic Action-Utility</small></h3>
-  <p class="key">지울지, 합칠지, 줄일지를 토큰마다 손실 점수로 비교해 고른다.</p>
-  <div class="code"><div class="k1">삭제 (evict)<b>−중요도</b>최근 attention 평균이 클수록 손실이 큽니다</div><div class="k2">병합 (merge)<b>유사도 − 1</b>가장 비슷한 토큰과의 코사인 유사도</div><div class="k3">양자화 (quantize)<b>복원 유사도 − 1 − 밀려날 토큰의 중요도</b>마지막 항은 양자화 캐시가 가득 찼을 때만 붙습니다</div></div>
-  <figure><div class="ctl" id="g-ctl"></div><div id="g-bars"></div><div class="verdict" id="g-v" style="background:var(--b-soft)" aria-live="polite"></div>
-  <figcaption>토큰 값은 설명용이고, 논문의 세 가중치 w를 모두 1로 두었습니다. 막대가 짧을수록 손실이 작습니다.</figcaption></figure>
+  <h3 id="g-free">발상: 어차피 노는 곱셈기로 비교까지 한다<small>논문 용어: Free-Lunch Utilization</small></h3>
+  <p class="key">토큰을 하나씩 생성할 때 attention의 속도는 곱셈기가 아니라 메모리가 정한다.</p>
+  <p>Query는 한 줄뿐인데 저장된 Key는 전부 읽어야 합니다. 서버가 요청을 여러 개 묶어도 요청마다 KV가 따로 있어 함께 계산할 수 없습니다. 그래서 곱셈기는 Key가 도착하기를 기다립니다. 이때 Query 옆에 두 줄을 더 얹으면 <b>한 번 읽은 Key를 세 번 쓰게</b> 됩니다.</p>
+  <div class="code"><div class="k1">읽는 Key<b>256KB → 256KB</b>1,024개 × 128차원 × 2바이트. 그대로입니다</div><div class="k2">곱셈 횟수<b>13만 → 39만</b>1,024 × 128 × 줄 수(1 → 3)</div><div class="k3">걸리는 시간<b>거의 같음</b>병목인 메모리 읽기가 늘지 않기 때문입니다. 저자들은 요청 1개부터 1,024개까지 묶어 재도 두 줄을 더한 쪽과 아닌 쪽의 지연이 겹친다고 보고합니다</div></div>
+  <figure><p style="margin:0 0 14px"><b>왼쪽 행렬의 줄 수에 따른 지연 (한 줄일 때 = 1)</b></p>
+    <div class="ub win"><span>1줄 (기존 attention)</span><div class="tr"><span style="width:40%"></span></div><span class="v">1.00</span></div>
+    <div class="ub win"><span>4줄</span><div class="tr"><span style="width:40.4%"></span></div><span class="v">1.01</span></div>
+    <div class="ub"><span>16줄</span><div class="tr"><span style="width:41.6%"></span></div><span class="v">1.04</span></div>
+    <div class="ub"><span>64줄</span><div class="tr"><span style="width:46.8%"></span></div><span class="v">1.17</span></div>
+    <div class="ub"><span>512줄</span><div class="tr"><span style="width:93.2%"></span></div><span class="v">2.33</span></div>
+    <figcaption>논문 Fig. 2(b)의 그래프에서 읽은 근사값입니다(Key 4,096개, 128차원). Gossamer가 쓰는 3줄은 1줄과 4줄 사이입니다.</figcaption></figure>
 
-  <h3 id="g-three">점수는 어디서 나오나: 곱셈 한 번에 세 줄</h3>
-  <p>토큰끼리의 유사도를 모두 구하려면 토큰 수의 제곱만큼 계산해야 합니다. Gossamer는 attention을 계산할 때 <b>행렬에 두 줄을 더 얹어</b> 이 비용을 없앱니다. Key는 미리 길이 1로 맞춰 둡니다. 2차원 Key 네 개로 줄인 예입니다.</p>
+  <h3 id="g-three">세 줄을 곱하면 무엇이 나오나</h3>
+  <p>여기서부터는 <b>토큰 네 개짜리 예 하나</b>로 끝까지 따라갑니다. 원본 정밀도로 둘 수 있는 자리는 3개인데 네 번째 토큰 k₄가 방금 들어와 하나를 정리해야 합니다. Key는 길이 1로 맞춰 저장하고, 원래 길이는 따로 적어 둡니다. 길이가 1이면 내적이 곧 코사인 유사도입니다.</p>
   <figure><div class="scroll"><table class="num8">
     <tr><th>곱하는 줄</th><th>k₁ (1, 0)</th><th>k₂ (0.8, 0.6)</th><th>k₃ (0, 1)</th><th>k₄ (0.6, 0.8) 새 토큰</th></tr>
-    <tr class="c1"><td>① Query (2, 1)<span class="small">attention 점수</span></td><td>2.00</td><td>2.20</td><td>1.00</td><td>2.00</td></tr>
+    <tr class="c1"><td>① Query (2, 1)<span class="small">Key의 원래 길이를 곱하면 attention 점수</span></td><td>2.00</td><td>2.20</td><td>1.00</td><td>2.00</td></tr>
     <tr><td>② 새 Key (0.6, 0.8)<span class="small">새 토큰과의 유사도</span></td><td>0.60</td><td>0.96</td><td>0.80</td><td>1.00</td></tr>
-    <tr class="c2"><td>③ 모든 Key의 합 (2.4, 2.4)<span class="small">1을 빼면 중복도</span></td><td>2.40</td><td>3.36</td><td>2.40</td><td>3.36</td></tr>
-    <tr class="sum"><td>중복도 (③ − 1)</td><td>1.40</td><td>2.36</td><td>1.40</td><td>2.36</td></tr>
-  </table></div><figcaption>설명용입니다. ②에서 k₂와 새 토큰의 유사도가 0.96이므로 합칠 짝이 됩니다. ③에서 자기 자신과의 유사도 1을 빼면 나머지 토큰과의 유사도 합이 나옵니다. k₂를 확인하면 0.80 + 0.60 + 0.96 = 2.36입니다.</figcaption></figure>
-  <p>①로 구한 최근 attention 평균이 <b>중요도</b>, ③이 <b>중복도</b>입니다. 중요하지 않고 남과 많이 겹치는 토큰이 정리 대상이 됩니다.</p>
+    <tr class="c2"><td>③ 모든 Key의 합 (2.4, 2.4)<span class="small">1을 빼면 나머지 토큰과의 유사도 합</span></td><td>2.40</td><td>3.36</td><td>2.40</td><td>3.36</td></tr>
+  </table></div><figcaption>설명용입니다. k₂의 ③을 확인하면 k₁과 0.80, k₃과 0.60, k₄와 0.96, 자기 자신과 1.00이므로 합이 3.36입니다. 토큰끼리 하나씩 비교하지 않고도 합이 나옵니다.</figcaption></figure>
+  <h4>세 줄을 우선순위 하나로 합치기</h4>
+  <div class="code"><div class="k1">중요도<b>최근 8회 평균</b>최근 Query 8개가 이 토큰에 준 attention의 평균</div><div class="k2">중복도<b>softmax(평균 유사도)</b>(③ − 1)을 나머지 토큰 수로 나누고 softmax로 정규화</div><div class="k3">우선순위<b>β × 중요도 − (1 − β) × 중복도</b>실험에서 가장 좋았던 β는 0.1입니다. 중복도에 90%의 비중을 둡니다</div></div>
+  <figure><div class="scroll"><table class="num8">
+    <tr><th>토큰</th><th>k₁</th><th>k₂</th><th>k₃</th><th>k₄</th></tr>
+    <tr class="c1"><td>중요도<span class="small">설명용으로 정한 값</span></td><td>0.35</td><td>0.15</td><td>0.30</td><td>0.20</td></tr>
+    <tr><td>평균 유사도<span class="small">(③ − 1) ÷ 3</span></td><td>0.47</td><td>0.79</td><td>0.47</td><td>0.79</td></tr>
+    <tr class="c2"><td>중복도<span class="small">softmax를 거친 값</span></td><td>0.21</td><td>0.29</td><td>0.21</td><td>0.29</td></tr>
+    <tr class="sum"><td>우선순위 (β = 0.1)</td><td>−0.154</td><td style="background:#f7e6eb">−0.246</td><td>−0.159</td><td>−0.241</td></tr>
+  </table></div><figcaption>k₂: 0.1 × 0.15 − 0.9 × 0.29 = −0.246. 가장 낮으므로 k₂가 정리 대상입니다. k₄와 많이 겹치면서 최근에 덜 쓰였기 때문입니다.</figcaption></figure>
+
+  <h3 id="g-pick">정리 대상을 어떻게 처리할까<small>DAU: Dynamic Action-Utility</small></h3>
+  <p class="key">한 번 정리한 토큰은 되살릴 수 없다. 그래서 세 처리의 손실을 같은 자로 재고 가장 작은 쪽을 고른다.</p>
+  <div class="code"><div class="k1">삭제 (evict)<b>−중요도</b>최근 attention 평균이 클수록 손실이 큽니다</div><div class="k2">병합 (merge)<b>유사도 − 1</b>가장 비슷한 토큰과의 코사인 유사도</div><div class="k3">양자화 (quantize)<b>복원 유사도 − 1 − 밀려날 토큰의 중요도</b>마지막 항은 양자화 캐시가 가득 찼을 때만 붙습니다</div></div>
+  <figure><div class="ctl" id="g-ctl"></div><div id="g-bars"></div><div class="verdict" id="g-v" style="background:var(--b-soft)" aria-live="polite"></div>
+  <figcaption>k₂의 값(중요도 0.15, k₄와의 유사도 0.96)에서 시작합니다. 나머지는 설명용이고 세 가중치 w는 모두 1로 두었습니다. 막대가 짧을수록 손실이 작습니다.</figcaption></figure>
+
+  <h4>병합: Key는 그대로, Value만 섞는다</h4>
+  <p>k₂를 k₄에 합친다면 k₄의 Key는 바꾸지 않습니다. 두 Value를 더한 뒤 <b>k₄의 원래 길이로 되돌립니다.</b> 더하기만 하면 길이가 약 두 배가 되어 그 토큰이 attention 결과를 지나치게 끌어당깁니다.</p>
+  <div class="code"><div class="k1">두 Value<b>(6, 8) 과 (8, 6)</b>k₄와 k₂. 길이는 둘 다 10</div><div class="k2">더하기<b>(14, 14)</b>길이가 19.8로 커짐</div><div class="k3">길이 되돌리기<b>(7.07, 7.07)</b>방향은 둘의 중간, 길이는 다시 10 (설명용)</div></div>
+
+  <h4>양자화: 128차원을 8차원씩 16조각으로 나눠 번호로 바꾼다</h4>
+  <p>조각마다 <b>길이</b>와 <b>방향</b>을 나눕니다. 길이는 FP16으로 저장하고, 방향은 미리 만들어 둔 256개 후보(코드북) 중 가장 가까운 것의 번호로 저장합니다.</p>
+  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 290" role="img" aria-label="조각 하나를 길이와 방향으로 나누고 코드북에서 가장 가까운 방향의 번호를 저장하는 과정과 용량 비교">
+    <defs><marker id="gA" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 z" fill="#1f4fd8"/></marker></defs>
+    <path d="M40,240 H262 M40,240 V52" stroke="#9aa2b0" fill="none"/><path d="M150,240 A110,110 0 0 0 40,130" fill="none" stroke="#9aa2b0" stroke-dasharray="5 5"/>
+    <path d="M40,240 L172,64" stroke="#1f4fd8" stroke-width="3" marker-end="url(#gA)"/>
+    <g fill="#12151c"><circle cx="150" cy="240" r="6"/><circle cx="40" cy="130" r="6"/></g><circle cx="117.8" cy="162.2" r="8" fill="#0a7d5e"/><circle cx="106" cy="152" r="6" fill="#1f4fd8"/>
+    <g font-size="14" fill="#12151c"><text x="146" y="262">c₁ (1, 0)</text><text x="48" y="122">c₃ (0, 1)</text><text x="132" y="172" font-weight="700" fill="#0a7d5e">c₂ (0.71, 0.71)</text><text x="180" y="62" font-weight="700" fill="#1f4fd8">조각 (1.2, 1.6)</text></g>
+    <g font-size="15" fill="#12151c"><text x="340" y="36" font-weight="700" font-size="17">조각 하나 (2차원으로 줄인 예)</text><text x="340" y="66">길이 = √(1.2² + 1.6²) = 2</text><text x="340" y="92">후보와의 내적: c₁ 1.20, <tspan font-weight="700" fill="#0a7d5e">c₂ 1.98</tspan>, c₃ 1.60</text><text x="340" y="118"><tspan font-weight="700">저장: 길이 2, 번호 2</tspan></text><text x="340" y="144">복원: 2 × (0.71, 0.71) = (1.41, 1.41), 원본과의 유사도 0.99</text></g>
+    <g font-size="15" font-weight="700" fill="#12151c"><text x="340" y="190">Key 하나의 용량</text></g>
+    <rect x="340" y="202" width="448" height="30" rx="4" fill="#8d97a8"/><rect x="340" y="240" width="56" height="30" rx="4" fill="#1f4fd8"/><rect x="396" y="240" width="28" height="30" rx="4" fill="#0a7d5e"/>
+    <g font-size="14" font-weight="700"><text x="354" y="222" fill="#fff">원본 FP16: 128차원 × 2 = 256바이트</text><text x="436" y="260" fill="#12151c">길이 16 × 2 + 번호 16 × 1 = 48바이트 (5.3배 압축)</text></g>
+  </svg></div><figcaption>숫자는 설명용이고 용량은 논문의 설정입니다. Value도 같은 방법으로 줄입니다. 번호를 찾으며 구한 내적이 곧 복원 품질이 되므로 점수를 따로 계산하지 않습니다.</figcaption></figure>
+  <p><b>조각을 나누는 순서도 바꿉니다.</b> 함께 움직이는 차원끼리 한 조각에 모으면 같은 256개 후보로도 더 정확합니다. 논문의 예에서 평균 오차가 0.118에서 0.035로 줄었습니다. 순서는 미리 모델 가중치의 열을 재배치해 반영하므로 실행 중에는 비용이 없습니다.</p>
+  <div class="callout warn"><b class="lab">[주의] 양자화 점수식</b>본문의 식은 조각 16개의 내적을 더해 ‖k‖와 16으로 나눕니다. 이대로면 완벽하게 복원해도 최댓값이 0.25입니다(길이가 고른 조각 16개일 때 4 ÷ 16). 병합 점수는 1까지 올라가므로 같은 자로 비교할 수 없습니다. 같은 절에서 복원 품질을 "원본과 복원값의 코사인 유사도"의 예로도 설명하므로 이 페이지는 그 정의를 따랐습니다. 구현하려면 저자에게 확인해야 합니다.</div>
 
   <h3 id="g-arch">구조와 데이터 흐름</h3>
-  <p>단계를 고르면 그때 쓰이는 회로와 데이터 경로가 켜집니다.</p>
+  <p>기존 행렬 곱셈기(systolic array)는 그대로 두고 세 엔진을 붙인 구조입니다. <b>입력 준비</b>(정규화, 세 줄 묶기, 복원), <b>점수·선택</b>, <b>DAU</b>입니다. 같은 네 토큰이 들어올 때 회로와 저장된 값이 어떻게 바뀌는지 따라가 보세요. 양자화 캐시는 한 자리뿐이고 이미 다른 토큰 q(중요도 0.10)가 차지했다고 가정합니다.</p>
   <figure id="g-fig" style="--c:#1f4fd8;--c-soft:#dbe5fd">
     <div class="ctl"><button type="button" id="g-prev">이전</button><button type="button" id="g-play" aria-pressed="false">재생</button><button type="button" id="g-next">다음</button></div>
-    <div class="scroll"><svg class="wide chip" id="g-svg" viewBox="0 0 880 356" role="img" aria-label="Gossamer 블록도. 새 Key를 정규화해 세 줄 입력을 만들고 MAC 배열에서 곱한 뒤 점수 유닛과 DAU가 처리 방법을 고른다">
-      <path class="wire" data-w="nk-nm" d="M130,95 H165"/><path class="wire" data-w="nm-ac" d="M225,130 V190"/><path class="wire" data-w="nm-ib" d="M285,95 H320"/><path class="wire" data-w="ac-ib" d="M285,225 H320"/><path class="wire" data-w="ib-ma" d="M430,105 H465"/><path class="wire" data-w="mc-ma" d="M525,190 V150"/><path class="wire" data-w="qc-ma" d="M465,290 H447 V130 H465"/><path class="wire" data-w="ma-sc" d="M585,105 H620"/><path class="wire" data-w="sc-ou" d="M735,105 H770"/><path class="wire" data-w="sc-da" d="M677,150 V215"/><path class="wire" data-w="da-mc" d="M620,235 H602 V215 H585"/><path class="wire" data-w="da-qc" d="M620,285 H585"/><path class="wire" data-w="da-ac" d="M677,305 V338 H225 V260"/>
-      <g><rect class="blk" data-b="nk" x="10" y="60" width="120" height="70" rx="5"/><text class="gt" x="70" y="91">새 토큰</text><text x="70" y="112">Query와 Key</text></g>
-      <g><rect class="blk" data-b="nm" x="165" y="60" width="120" height="70" rx="5"/><text class="gt" x="225" y="91">정규화</text><text x="225" y="112">길이와 방향 분리</text></g>
-      <g><rect class="blk" data-b="ac" x="165" y="190" width="120" height="70" rx="5"/><text class="gt" x="225" y="221">누적 레지스터</text><text x="225" y="242">모든 Key의 합</text></g>
-      <g><rect class="blk" data-b="ib" x="320" y="60" width="110" height="200" rx="5"/><text class="gt" x="375" y="92">세 줄 입력</text><text x="375" y="136">① Query</text><text x="375" y="172">② 새 Key</text><text x="375" y="208">③ Key의 합</text></g>
-      <g><rect class="blk" data-b="ma" x="465" y="60" width="120" height="90" rx="5"/><text class="gt" x="525" y="100">MAC 배열</text><text x="525" y="121">세 줄 × 모든 Key</text></g>
-      <g><rect class="blk" data-b="mc" x="465" y="190" width="120" height="50" rx="5"/><text class="gt" x="525" y="211">메인 캐시</text><text x="525" y="230">원본 정밀도 FP16</text></g>
-      <g><rect class="blk" data-b="qc" x="465" y="265" width="120" height="50" rx="5"/><text class="gt" x="525" y="286">양자화 캐시</text><text x="525" y="305">줄인 토큰</text></g>
-      <g><rect class="blk" data-b="sc" x="620" y="60" width="115" height="90" rx="5"/><text class="gt" x="677" y="92">점수 유닛</text><text x="677" y="113">중요도, 중복도</text><text x="677" y="132">비슷한 토큰 3개</text></g>
-      <g><rect class="blk" data-b="da" x="620" y="215" width="115" height="90" rx="5"/><text class="gt" x="677" y="248">DAU</text><text x="677" y="269">세 처리 비교</text><text x="677" y="288">하나 선택</text></g>
-      <g><rect class="blk" data-b="ou" x="770" y="60" width="100" height="90" rx="5"/><text class="gt" x="820" y="100">Attention</text><text x="820" y="121">다음 연산으로</text></g>
+    <div class="now" id="g-now" aria-live="polite" style="margin:0 0 22px"></div>
+    <div class="scroll"><svg class="wide chip" id="g-svg" viewBox="0 0 880 400" role="img" aria-label="Gossamer 블록도. 새 Key를 정규화해 세 줄 입력을 만들고 MAC 배열에서 곱한 뒤 점수와 유사도 표를 갱신하고 DAU가 처리를 골라 캐시와 누적 레지스터를 고친다">
+      <path class="wire" data-w="nk-nm" d="M120,90 H150"/><path class="wire" data-w="nm-ac" d="M205,130 V190"/><path class="wire" data-w="nm-ib" d="M260,90 H300"/><path class="wire" data-w="ac-ib" d="M260,225 H300"/><path class="wire" data-w="ib-ma" d="M410,85 H450"/><path class="wire" data-w="mc-ma" d="M510,170 V130"/><path class="wire" data-w="qc-ma" d="M450,260 H430 V115 H450"/><path class="wire" data-w="ma-sc" d="M570,85 H620"/><path class="wire" data-w="sc-ou" d="M740,75 H780"/><path class="wire" data-w="ou-ah" d="M825,130 V170"/><path class="wire" data-w="ah-sc" d="M780,195 H760 V110 H740"/><path class="wire" data-w="sc-st" d="M680,130 V170"/><path class="wire" data-w="st-da" d="M680,220 V245"/><path class="wire" data-w="sc-da" d="M620,115 H604 V265 H620"/><path class="wire" data-w="da-mc" d="M620,290 H588 V195 H570"/><path class="wire" data-w="da-qe" d="M640,315 V345 H570"/><path class="wire" data-w="qe-qc" d="M510,320 V285"/><path class="wire" data-w="da-ac" d="M710,315 V388 H205 V260"/>
+      <g><rect class="blk" data-b="nk" x="10" y="50" width="110" height="80" rx="5"/><text class="gt" x="65" y="86">새 토큰 k₄</text><text x="65" y="108">Query와 Key</text></g>
+      <g><rect class="blk" data-b="nm" x="150" y="50" width="110" height="80" rx="5"/><text class="gt" x="205" y="86">정규화</text><text x="205" y="108">길이와 방향 분리</text></g>
+      <g><rect class="blk" data-b="ac" x="150" y="190" width="110" height="70" rx="5"/><text class="gt" x="205" y="221">누적 레지스터</text><text x="205" y="242">모든 Key의 합</text></g>
+      <g><rect class="blk" data-b="ib" x="300" y="50" width="110" height="210" rx="5"/><text class="gt" x="355" y="86">세 줄 입력</text><text x="355" y="130">① Query</text><text x="355" y="166">② 새 Key</text><text x="355" y="202">③ Key의 합</text></g>
+      <g><rect class="blk" data-b="ma" x="450" y="50" width="120" height="80" rx="5"/><text class="gt" x="510" y="86">MAC 배열</text><text x="510" y="108">세 줄 × 모든 Key</text></g>
+      <g><rect class="blk" data-b="mc" x="450" y="170" width="120" height="50" rx="5"/><text class="gt" x="510" y="191">메인 캐시</text><text x="510" y="210">원본 정밀도 FP16</text></g>
+      <g><rect class="blk" data-b="qc" x="450" y="235" width="120" height="50" rx="5"/><text class="gt" x="510" y="256">양자화 캐시</text><text x="510" y="275">길이 + 번호</text></g>
+      <g><rect class="blk" data-b="qe" x="450" y="320" width="120" height="50" rx="5"/><text class="gt" x="510" y="341">양자화 엔진</text><text x="510" y="360">코드북 검색</text></g>
+      <g><rect class="blk" data-b="sc" x="620" y="50" width="120" height="80" rx="5"/><text class="gt" x="680" y="86">점수·선택</text><text x="680" y="108">최저 토큰 고르기</text></g>
+      <g><rect class="blk" data-b="ou" x="780" y="50" width="90" height="80" rx="5"/><text class="gt" x="825" y="86">Attention</text><text x="825" y="108">다음 연산으로</text></g>
+      <g><rect class="blk" data-b="st" x="620" y="170" width="120" height="50" rx="5"/><text class="gt" x="680" y="191">유사도 표</text><text x="680" y="210">토큰마다 짝 3개</text></g>
+      <g><rect class="blk" data-b="ah" x="780" y="170" width="90" height="50" rx="5"/><text class="gt" x="825" y="191">기록 버퍼</text><text x="825" y="210">attention 8회</text></g>
+      <g><rect class="blk" data-b="da" x="620" y="245" width="120" height="70" rx="5"/><text class="gt" x="680" y="276">DAU</text><text x="680" y="297">세 손실 비교</text></g>
     </svg></div>
-    <div class="now" id="g-now" aria-live="polite"></div><ol class="steplist" id="g-list"></ol>
-    <figcaption>논문 IV장과 Fig. 7의 설명을 바탕으로 다시 그린 개념도입니다.</figcaption>
+    <div class="scroll"><table class="calc" id="g-state" style="margin-top:20px"></table></div>
+    <ol class="steplist" id="g-list"></ol>
+    <figcaption>논문 IV장과 Fig. 6, 7을 바탕으로 다시 그린 개념도입니다. 이 묶음은 attention head마다 따로 유지됩니다. 메모리와 버퍼 사이의 세부 경로는 줄였습니다.</figcaption>
   </figure>
-  <p><b>결과의 성격:</b> 추론 모델 3종(8B, 14B, 32B)으로 비교했습니다. 처리량은 시뮬레이션이고 면적과 전력은 합성 결과이며, 제작한 칩의 측정값은 아닙니다. 같은 KV 압축 방식인 R-KV보다는 최대 1.8배입니다.</p>
-  <div class="callout warn"><b class="lab">IP 관점</b>저자 중 한 명이 Intel 소속입니다. Intel에는 KV 토큰 축출(US20250036876A1), 동적 양자화와 메모리 관리(US20250061316A1), 유사 KV 묶기(US20250094712A1) 출원도 있습니다. 스타트업과는 겹치지 않아도 <b>Intel과 겹칠 위험이 큽니다.</b> [해석] 세 처리를 하나의 손실 점수로 비교하는 판단부와 세 줄 곱셈이 구별점이므로, 청구항 대조도 이 둘에 집중하는 편이 좋습니다.</div>
+
+  <h3 id="g-res">결과: 배수는 정확도와 함께 봐야 한다</h3>
+  <p class="key">KV를 적게 남길수록 빨라지지만 정확도도 떨어진다. 논문의 최대 배수는 정확도를 지키는 구간의 값이 아니다.</p>
+  <figure><div class="scroll"><table class="num8 perf">
+    <tr><th>남기는 KV 개수</th><th>처리량 (비압축 = 1)</th><th>MATH-500 정확도</th><th>AIME 2024 정확도</th></tr>
+    <tr><td>256개</td><td><i style="width:95%"></i>약 9.5배</td><td><i class="g" style="width:59%"></i>약 59%</td><td><i class="r" style="width:3%"></i>약 3%</td></tr>
+    <tr><td>512개</td><td><i style="width:75%"></i>약 7.5배</td><td><i class="g" style="width:75%"></i>약 75%</td><td><i class="r" style="width:20%"></i>약 20%</td></tr>
+    <tr class="c1"><td>1,024개</td><td><i style="width:50%"></i>약 5.0배</td><td><i class="g" style="width:81%"></i>약 81%</td><td><i class="r" style="width:37%"></i>약 37%</td></tr>
+    <tr class="c1"><td>2,048개</td><td><i style="width:29%"></i>약 2.9배</td><td><i class="g" style="width:82%"></i>약 82%</td><td><i class="r" style="width:49%"></i>약 49%</td></tr>
+    <tr class="sum"><td>비압축 (모두 보관)</td><td><i style="width:10%"></i>1배</td><td><i class="g" style="width:82%"></i>약 82%</td><td><i class="r" style="width:50%"></i>약 50%</td></tr>
+  </table></div><figcaption>DeepSeek-R1-Distill-Llama-8B, 75%를 원본 정밀도로 두는 설정, 처리량은 8,192토큰 생성 기준. 논문 Fig. 8과 Fig. 10(c)의 그래프에서 읽은 근사값입니다. 어려운 문제(AIME)는 2,048개를 남겨야 비압축에 가까워집니다. 파란 줄이 저자들이 정확도 면에서 의미 있다고 본 구간입니다.</figcaption></figure>
+  <ul>
+    <li><b>16.7배의 조건:</b> QwQ-32B, KV 256개, 절반만 원본 정밀도로 둔 설정입니다(Fig. 10(c)에서 확인). 같은 모델은 256개에서 MATH-500 정확도가 55.0%로, 비압축의 약 89%와 차이가 큽니다. 다만 정확도 실험의 기본 설정은 원본 정밀도 75%라, 두 수치의 조건이 똑같지는 않습니다.</li>
+    <li><b>작은 모델은 초반에 Oaken과 Ecco보다 느립니다.</b> KV가 예산을 넘기 전에는 정리할 것이 없어, 처음부터 4비트로 줄이는 두 방식이 앞섭니다(8B와 14B, Fig. 10(a)). 32B에서는 처음부터 Gossamer가 앞섭니다. 작은 모델로 짧은 답변을 내는 서비스에는 이득이 작습니다.</li>
+    <li><b>수학 밖에서도 유지됩니다.</b> 코드북은 수학 문제집 GSM8K로만 만들었는데 긴 문서 시험 LongBench v2에서 30.4%로 비압축 30.8%에 가깝습니다.</li>
+  </ul>
+
+  <h4>실제로는 무엇을 골랐나</h4>
+  <figure><svg viewBox="0 0 880 96" role="img" aria-label="처리 비율: 삭제 87.6%, 양자화 10.1%, 병합 2.3%"><rect x="0" y="0" width="771" height="52" fill="#1f4fd8"/><rect x="771" y="0" width="89" height="52" fill="#12151c"/><rect x="860" y="0" width="20" height="52" fill="#0a7d5e"/><g font-size="18" font-weight="700" fill="#fff"><text x="16" y="33">삭제 87.6%</text></g><g font-size="16" font-weight="700" text-anchor="end"><text x="790" y="82" fill="#12151c">양자화 10.1%</text><text x="880" y="82" fill="#0a7d5e">병합 2.3%</text></g></svg>
+  <figcaption>Llama-8B, MATH-500, KV 1,024개 기준.</figcaption></figure>
+  <p>[해석] 실제 동작은 <b>대부분 삭제하고 일부를 양자화하는 회로</b>에 가깝습니다. 저자들은 세 처리가 모두 필요하다고 말하지만 병합을 아예 뺐을 때의 정확도는 싣지 않았습니다. 병합은 회로와 특허 위험을 함께 늘리므로, 뺐을 때의 손실부터 확인할 만합니다.</p>
+
+  <h4>속도는 어디서 오나</h4>
+  <figure><div class="scroll"><svg class="wide" viewBox="0 0 880 150" role="img" aria-label="KV 2048개일 때 실행 시간 구성. R-KV는 가중치 연산 16, attention 61, 압축 23. Gossamer는 합계 56">
+    <g font-size="16" font-weight="700" fill="#12151c"><text x="0" y="33">R-KV</text><text x="0" y="89">Gossamer</text></g>
+    <rect x="110" y="8" width="112" height="40" fill="#4b5a70"/><rect x="222" y="8" width="427" height="40" fill="#1f4fd8"/><rect x="649" y="8" width="161" height="40" fill="#a03d5c"/>
+    <rect x="110" y="64" width="110" height="40" fill="#4b5a70"/><rect x="220" y="64" width="274" height="40" fill="#1f4fd8"/><rect x="494" y="64" width="8" height="40" fill="#a03d5c"/>
+    <g font-size="15" font-weight="700" fill="#fff"><text x="122" y="33">가중치 16</text><text x="236" y="33">attention 61</text><text x="663" y="33">압축 23</text><text x="122" y="89">가중치 16</text><text x="236" y="89">attention 39</text></g><g font-size="15" font-weight="700" fill="#12151c"><text x="822" y="33">100</text><text x="512" y="89">압축 1, 합계 56 (1.79배 빠름)</text></g>
+    <text x="110" y="136" font-size="14" fill="#566070">R-KV의 전체 시간을 100으로 둔 값</text>
+  </svg></div><figcaption>Llama-8B, KV 2,048개. 논문 Fig. 15의 비율로 계산했습니다. 압축 시간이 거의 사라진 몫(22)과, 일부 토큰을 줄여 저장해 읽을 양이 준 몫(22)이 비슷합니다. KV 512개에서는 차이가 1.25배로 작아집니다.</figcaption></figure>
+  <p>비압축과 비교하면 이유가 하나 더 있습니다. KV가 작아져 <b>한 번에 묶는 요청 수</b>가 늘어납니다. Llama-8B에서 KV를 1,024개로 제한하면 메모리에 들어가는 요청이 약 60개에서 약 480개로 늘어납니다(그래프에서 읽은 값).</p>
+
+  <h4>면적과 검증 수준</h4>
+  <table>
+    <tr><th>항목</th><th>내용</th></tr>
+    <tr><td>추가 회로</td><td>1.46mm², 811mW. 면적은 양자화 43%, 버퍼 41%, 선택 회로 16%. <b>선택 회로는 약 0.23mm²로 작습니다</b></td></tr>
+    <tr><td>전체 시스템</td><td>213.74mm², 123.97W. 128 × 128 FP16 곱셈기, 64MB 버퍼, 512GB/s HBM2, 28nm 500MHz</td></tr>
+    <tr><td>검증 방법</td><td>처리량은 SCALEsim-v2 기반 시뮬레이션, 면적과 전력은 합성 결과입니다. 제작한 칩이나 FPGA의 측정값은 없습니다</td></tr>
+  </table>
+
+  <h4>더 확인할 점</h4>
+  <ul>
+    <li><b>삭제 가중치:</b> 중요도는 attention 평균이라 토큰이 많으면 값이 아주 작아집니다. 유사도와 비교하려면 가중치 w가 결과를 좌우하는데, 그 값을 본문에서 찾지 못했습니다.</li>
+    <li><b>유사도 표의 빈칸:</b> 정리한 토큰을 가리키던 칸은 바로 다시 채우지 않고 무효로만 표시합니다. 짝을 못 찾는 경우가 얼마나 생기는지는 나오지 않습니다.</li>
+    <li><b>Oaken 비교 조건:</b> 같은 시뮬레이터로 돌렸다고 적은 비교 대상은 비압축, Ecco, R-KV입니다. Oaken은 그 목록에 없습니다.</li>
+    <li><b>되돌릴 수 없음:</b> 삭제한 토큰은 복구하지 못합니다. 나중에 필요해지는 정보가 많은 작업은 따로 시험해야 합니다.</li>
+  </ul>
+  <div class="callout warn"><b class="lab">IP 관점</b>저자 중 한 명이 Intel 소속입니다. Intel에는 KV 토큰 축출(US20250036876A1), 동적 양자화와 메모리 관리(US20250061316A1), 유사 KV 묶기(US20250094712A1) 출원도 있습니다. 스타트업과는 겹치지 않아도 <b>Intel과 겹칠 위험이 큽니다.</b> [해석] 구별점은 (1) attention 곱셈에 새 Key와 Key의 합을 얹는 세 줄 곱셈, (2) 합을 유지하는 누적 레지스터, (3) 세 손실을 비교하는 DAU입니다. 삭제, 병합, 양자화 각각은 선행 기술이 많으므로 청구항 대조도 이 세 가지에 집중하는 편이 좋습니다.</div>
 </section>
 
 <section id="mesh">
@@ -599,11 +707,13 @@
     show(0)}
   // Gossamer 흐름
   stepper('g',[
-   {t:'새 Key를 다듬기',b:'nk nm ac mc',w:'nk-nm nm-ac',h:'새 토큰의 Key를 길이와 방향으로 나눕니다.',r:'방향만 메인 캐시에 저장하고 길이는 따로 적어 둡니다. 동시에 누적 레지스터에 새 Key를 더해 모든 Key의 합을 최신으로 유지합니다.'},
-   {t:'세 줄을 한 번에 곱하기',b:'nm ac ib mc qc ma',w:'nm-ib ac-ib ib-ma mc-ma qc-ma',h:'Query, 새 Key, Key의 합을 세 줄로 묶어 저장된 모든 Key와 곱합니다.',r:'양자화해 둔 토큰은 읽으면서 원래 정밀도로 되돌립니다. Key를 읽는 횟수는 attention만 계산할 때와 같습니다.'},
-   {t:'점수 매기기',b:'ma sc ou',w:'ma-sc sc-ou',h:'첫 줄은 그대로 attention 결과가 되어 다음 연산으로 갑니다.',r:'점수 유닛은 세 줄에서 중요도와 중복도를 얻고, 토큰마다 가장 비슷한 토큰을 몇 개(논문 예: 3개)만 기억합니다.'},
-   {t:'처리 방법 고르기',b:'sc da',w:'sc-da',h:'우선순위가 가장 낮은 토큰 하나를 DAU로 보냅니다.',r:'DAU는 삭제, 병합, 양자화의 손실을 동시에 계산하고 가장 작은 쪽을 고릅니다. 병합에 필요한 유사도는 앞 단계에서 이미 구해 두었습니다.'},
-   {t:'캐시와 합계 고치기',b:'da mc qc ac',w:'da-mc da-qc da-ac',h:'고른 처리를 실행합니다. 병합이면 비슷한 토큰의 Value를 고치고, 양자화면 양자화 캐시로 옮깁니다.',r:'누적 레지스터에서 정리한 Key를 뺍니다. 그래야 다음 토큰의 중복도 계산이 맞습니다.'}]);
+   {t:'새 Key 다듬기',b:'nk nm ac mc',w:'nk-nm nm-ac',m:['k₁, k₂, k₃, <b>k₄</b> (자리 3개, 하나 넘침)','(1.8, 1.6) → <b>(2.4, 2.4)</b>','k₂의 짝: k₁ 0.80, k₃ 0.60','q (가득)'],c:[0,1],h:'k₄의 Key (3, 4)를 길이 5와 방향 (0.6, 0.8)로 나눕니다. 방향은 메인 캐시에, 길이는 따로 저장합니다.',r:'누적 레지스터에 방향을 더해 네 Key의 합을 맞춥니다. 메인 캐시가 한 자리 넘쳤습니다.'},
+   {t:'세 줄을 한 번에 곱하기',b:'nm ac ib mc qc ma',w:'nm-ib ac-ib ib-ma mc-ma qc-ma',m:['k₁, k₂, k₃, k₄ 모두 읽음','(2.4, 2.4)','k₂의 짝: k₁ 0.80, k₃ 0.60','q를 읽으며 원래 정밀도로 복원'],c:[0,3],h:'Query, 새 Key, Key의 합을 세 줄로 묶어 저장된 모든 Key와 곱합니다. k₂에서는 2.20, 0.96, 3.36이 나옵니다.',r:'Key를 읽는 횟수는 attention만 계산할 때와 같습니다. 양자화해 둔 q도 코드북으로 복원해 함께 계산합니다.'},
+   {t:'점수와 유사도 표 갱신',b:'ma sc ou st ah',w:'ma-sc sc-ou ou-ah ah-sc sc-st',m:['k₁, k₂, k₃, k₄ (우선순위 최저: <b>k₂</b> −0.246)','(2.4, 2.4)','k₂의 짝: <b>k₄ 0.96</b>, k₁ 0.80, k₃ 0.60','q'],c:[0,2],h:'첫 줄은 attention 결과로 나가고 최근 8회 기록에도 남습니다. 둘째 줄은 유사도 표에 k₄를 끼워 넣고, 셋째 줄은 중복도가 됩니다.',r:'비교기가 우선순위가 가장 낮은 k₂를 골라 DAU로 보냅니다. 토큰마다 짝을 3개만 기억하므로 표가 작습니다.'},
+   {t:'세 손실을 동시에 계산',b:'sc st da qe',w:'sc-da st-da da-qe',m:['k₂ 처리 대기','(2.4, 2.4)','k₂의 짝 <b>k₄ 0.96</b>을 읽음','q의 중요도 <b>0.10</b>을 읽음'],c:[2,3],h:'삭제 −0.15, 병합 0.96 − 1 = −0.04, 양자화 0.97 − 1 − 0.10 = −0.13입니다. 병합의 손실이 가장 작습니다.',r:'유사도는 표에서 바로 읽고, 양자화 엔진은 코드북을 찾으면서 복원 유사도 0.97을 함께 구합니다. 캐시 전체를 다시 읽지 않습니다.'},
+   {t:'고른 처리 실행',b:'da mc',w:'da-mc',m:['k₁, k₃, <b>k₄ (Value에 k₂를 섞음)</b>','(2.4, 2.4) 아직 k₂ 포함','k₂의 짝: k₄ 0.96, k₁ 0.80, k₃ 0.60','q 그대로'],c:[0],h:'k₂의 Value를 k₄에 섞고 k₂를 지웁니다. k₄의 Key와 Value 길이는 그대로입니다.',r:'메인 캐시가 다시 3개가 됐습니다. 양자화를 골랐다면 q를 버리고 k₂를 양자화 캐시로 옮겼을 것입니다.'},
+   {t:'합계와 표 정리',b:'da ac st',w:'da-ac st-da',m:['k₁, k₃, k₄','(2.4, 2.4) − (0.8, 0.6) = <b>(1.6, 1.8)</b>','<b>k₂를 가리키던 칸을 무효로 표시</b>','q'],c:[1,2],h:'누적 레지스터에서 k₂를 뺍니다. 결과는 남은 세 Key의 합 (1, 0) + (0, 1) + (0.6, 0.8)과 정확히 같습니다.',r:'어떤 처리를 골라도 이 정리는 똑같이 합니다. 유사도 표의 빈칸은 바로 채우지 않고 나중 단계에서 갱신합니다.'}],
+  function(s){$('g-state').innerHTML='<tr><th>저장된 값</th><th>이 단계의 내용</th></tr>'+['메인 캐시','누적 레지스터','유사도 표','양자화 캐시'].map(function(n,i){return '<tr'+(s.c.indexOf(i)>=0?' class="vic"':'')+'><td>'+n+'</td><td>'+s.m[i]+'</td></tr>'}).join('')});
   // UNISON 흐름
   var SC={A:'#1f4fd8',B:'#0a7d5e',C:'#a03d5c',D:'#4b5a70',E:'#b04f00'},SZ={A:10,B:20,C:15,D:10,E:20};
   var R0={A:[4,2,'도구 대기'],B:[40,1,'도구 대기'],C:[6,60,'도구 대기'],D:[12,3,'도구 대기']},RE=Object.assign({},R0,{E:[20,1,'실행 중']}),R1={A:R0.A,B:R0.B,D:R0.D,E:RE.E},R2={A:R0.A,B:R0.B,D:R0.D,E:[20,1,'도구 대기']},R3=Object.assign({},R2,{A:[3.7,2,'실행 중']});
@@ -630,10 +740,10 @@
     all('#m-ctl button').forEach(function(b){b.setAttribute('aria-pressed',String(+b.dataset.l===l))})}
   all('#m-ctl button').forEach(function(b){b.addEventListener('click',function(){mesh(+b.dataset.l)})});mesh(0);
   // Gossamer
-  var G=[['양자화 캐시에 여유',.30,.92,.97,0],['양자화 캐시가 가득',.30,.92,.97,.12],['가득 + 비슷한 토큰 없음',.30,.60,.97,.12],['가득 + 중요도 낮음',.05,.60,.97,.12]];
+  var G=[['양자화 캐시에 여유',.15,.96,.97,0],['양자화 캐시가 가득',.15,.96,.97,.10],['가득 + 비슷한 토큰 없음',.15,.80,.97,.10],['가득 + 중요도 낮음',.05,.80,.97,.10]];
   G.forEach(function(g,i){var b=document.createElement('button');b.type='button';b.textContent=g[0];b.addEventListener('click',function(){gos(i)});$('g-ctl').appendChild(b)});
   function gos(i){var g=G[i],q=1-g[3]+g[4],v=[['삭제',g[1],'중요도 '+g[1].toFixed(2)],['병합',1-g[2],g[2].toFixed(2)+' − 1'],['양자화',q,g[3].toFixed(2)+' − 1'+(g[4]?' − '+g[4].toFixed(2):'')]],m=0;v.forEach(function(x,k){if(x[1]<v[m][1])m=k});
-    $('g-bars').innerHTML=v.map(function(x,k){return '<div class="ub'+(k===m?' win':'')+'"><span>'+x[0]+' ('+x[2]+')</span><div class="tr"><span style="width:'+(x[1]*200)+'%"></span></div><span class="v">−'+x[1].toFixed(2)+'</span></div>'}).join('');
+    $('g-bars').innerHTML=v.map(function(x,k){return '<div class="ub'+(k===m?' win':'')+'"><span>'+x[0]+' ('+x[2]+')</span><div class="tr"><span style="width:'+(x[1]*400)+'%"></span></div><span class="v">−'+x[1].toFixed(2)+'</span></div>'}).join('');
     $('g-v').innerHTML='<b>선택: '+v[m][0]+'.</b> 손실 '+v[m][1].toFixed(2)+', 셋 중 가장 작습니다.';all('#g-ctl button').forEach(function(b,k){b.setAttribute('aria-pressed',String(k===i))})}
   gos(0);
   // 목차
