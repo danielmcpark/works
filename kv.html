@@ -201,7 +201,10 @@
   <a class="sub" href="#g-res">결과와 한계</a>
   <a href="#mesh">MeshKV · ICCD'26</a>
   <a href="#hik">HiKV · TCAS-I</a>
-  <a href="#ovl">겹치는 논문</a>
+  <a href="#ovl">논문별 겹침 정리</a>
+  <a class="sub" href="#o-main">본문 후보 3편</a>
+  <a class="sub" href="#o-new">새롭지만 겹치는 논문</a>
+  <a class="sub" href="#o-hpca">HPCA 2027 8편</a>
   <a href="#chk">확인할 특허</a>
   <a href="#uni">부록 A · UNISON</a>
   <a class="sub" href="#u-why">왜 KV를 남겨 두나</a>
@@ -218,7 +221,7 @@
 
 <section id="sum">
   <h2>결론</h2>
-  <p class="key">스타트업 IP와 겹치지 않는 하드웨어 KV 관리 장치는 게재가 확정된 논문으로도 나와 있다. 관리 회로에 가장 가까운 것은 Gossamer다.</p>
+  <p class="key">직접 겹치는 스타트업 IP를 찾지 못한 하드웨어 KV 관리 장치는 게재가 확정된 논문으로도 나와 있다. 관리 회로에 가장 가까운 것은 Gossamer다.</p>
   <table>
     <tr><th>논문</th><th>게재</th><th>새로운 관리 장치</th><th>검증 수준</th><th>IP 관점의 주의점</th></tr>
     <tr><td><a href="#gos">Gossamer</a><br><span class="small">Duke Univ., Intel</span></td><td>MICRO 2026</td><td>토큰마다 삭제, 병합, 양자화 중 손실이 가장 작은 처리를 고르는 유닛</td><td>28nm 합성, 시뮬레이션</td><td>저자에 Intel 소속 포함, Intel의 관련 출원도 있음</td></tr>
@@ -475,7 +478,20 @@
 </section>
 
 <section id="ovl">
-  <h2>새롭지만 겹치는 논문</h2>
+  <h2>논문별 겹침 정리</h2>
+  <p>같은 형식으로 네 가지를 봅니다. 어디에 실렸는지, 어떤 장치인지, 결과가 어느 정도인지, 누구의 영역과 가까운지입니다.</p>
+
+  <h3 id="o-main">본문 후보 3편<small>겹치는 곳이 없다는 뜻은 아닙니다</small></h3>
+  <p class="key">스타트업 8곳에서는 같은 장치를 찾지 못했다. 하지만 Gossamer와 HiKV는 Intel, MeshKV는 d-Matrix의 특허와 가까운 부분이 있다.</p>
+  <table>
+    <tr><th>논문</th><th>게재</th><th>관리 장치와 결과</th><th>겹치는 곳</th></tr>
+    <tr><td><a href="https://arxiv.org/abs/2611.29497">Gossamer</a><br><span class="small">Duke Univ., Intel</span></td><td>MICRO 2026</td><td>KV가 넘칠 때마다 토큰 하나를 삭제, 병합, 양자화 중 손실이 작은 쪽으로 처리. 정확도를 거의 지키는 조건에서 약 5배(8B 모델), 최대 16.7배</td><td><b>스타트업: 같은 장치 미발견.</b> Intel: 저자 소속이 겹치고 토큰 축출, 동적 양자화, 유사 KV 묶기 출원 3건이 가깝습니다</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2609.19207">MeshKV</a><br><span class="small">UCLA, Columbia Univ.</span></td><td>ICCD 2026</td><td>KV 블록을 칩 안 타일에 흩어 놓고 같은 요청을 합쳐 한 번만 보내는 네트워크. FPGA 실측 트래픽 58% 감소, 처리량 1.9배</td><td><b>스타트업: 일부 인접.</b> d-Matrix 특허의 청구항에 NoC multicast가 있습니다. KV 배치식과 요청 합치기까지 덮는지는 확인하지 못했습니다</td></tr>
+    <tr><td><a href="https://arxiv.org/abs/2607.22389">HiKV</a><br><span class="small">KU Leuven</span></td><td>IEEE TCAS-I</td><td>중요한 토큰과 원소를 골라내는 재구성형 정렬기. 외부 메모리 접근 1.82~4.87배 감소, 16nm 레이아웃</td><td><b>스타트업: 일부 인접.</b> XCENA의 KV 점수 계산용 명령 큐와 가깝습니다. Intel의 토큰 축출 출원과도 대조해야 합니다</td></tr>
+  </table>
+  <p>특허는 제목과 요지까지만 읽었으므로 "미발견"은 "없음"이 아닙니다. 청구항은 <a href="#chk">다음에 확인할 특허</a> 순서로 대조하면 됩니다.</p>
+
+  <h3 id="o-new">새롭지만 겹치는 논문</h3>
   <p>하드웨어 관리 장치를 제안했지만 스타트업이나 대기업의 영역과 가까운 논문입니다. 게재가 확정된 논문부터 적었습니다.</p>
   <table>
     <tr><th>논문</th><th>게재</th><th>관리 장치와 결과</th><th>겹치는 곳</th></tr>
@@ -492,7 +508,30 @@
     <tr><td><a href="https://arxiv.org/abs/2611.21274">SURMA</a><br><span class="small">Tsinghua Univ., Tencent</span></td><td>표기 없음</td><td>GPU 안에서 576바이트 단위의 작은 KV를 원격으로 옮기는 엔진. FPGA 시제품</td><td>GPU 제조사만 넣을 수 있는 위치</td></tr>
   </table>
   <p class="small">"표기 없음"은 arXiv에서 게재 정보를 찾지 못했다는 뜻입니다.</p>
-  <div class="callout info"><b class="lab">본문이 공개되면 볼 논문</b><a href="https://conf.researchr.org/track/hpca-2027/hpca-2027-main-conference/">HPCA 2027 채택 목록</a>에 관련 제목이 있습니다. <b>LOCA</b>(Unlocking Hardware-Efficient KV-Cache Compression with Co-Designed Lorenzo Prediction)와 <b>Beyond Paged Allocation</b>(Rethinking KV Cache Management for Emerging LLM Use Cases)입니다. arXiv에서 본문을 찾지 못해 내용은 확인하지 못했습니다. 학회는 2027년 3월에 열립니다.</div>
+
+  <h3 id="o-hpca">HPCA 2027 채택 논문 8편<small>2027년 3월 20~24일 발표 예정</small></h3>
+  <p class="key">본문을 읽을 수 있는 논문은 VG-HBM뿐이다. 나머지 7편은 제목과 저자까지만 공개됐다.</p>
+  <p>제목만 공개된 논문의 "겹치는 곳"은 모두 [해석]이며 본문이 나오면 바뀔 수 있습니다. 장치의 동작과 성능은 추측해서 적지 않았습니다.</p>
+  <table>
+    <tr><th>논문</th><th>확인 수준</th><th>관리 장치와 결과</th><th>겹치는 곳</th></tr>
+    <tr><td><a href="https://arxiv.org/abs/2612.36913">VG-HBM</a><br><span class="small">Seoul National Univ.</span></td><td><b>본문</b><br><span class="small">2026-12-22 공개</span></td><td>HBM에서 한 번에 읽는 크기를 요청마다 128B~4KB로 바꿉니다. 골라 읽는 KV는 작게, 가중치는 크게 읽습니다. HBM base die에 명령 생성기를 둡니다. HBM4 대비 토큰 생성 8.7~14.1% 개선(시뮬레이션), 추가 회로는 로직 다이의 0.1% 미만</td><td>스타트업에서는 같은 장치 미발견. HBM 규격과 base die를 바꿔야 해 <b>HBM 제조사의 영역</b>입니다. 어떤 KV를 남길지 정하는 장치는 아닙니다</td></tr>
+    <tr><td>LOCA<br><span class="small">Univ. of Macau</span></td><td>제목만</td><td>Lorenzo 예측을 쓰는 KV 압축과 하드웨어의 공동 설계. Lorenzo 예측은 이웃 값으로 현재 값을 예측하고 차이만 저장하는 기존 압축 기법입니다. 예: 10, 11, 13 → 10, +1, +2</td><td>KV 압축이라 <b>HyperAccel</b>의 KV 압축 특허, <b>ZeroPoint</b>의 메모리 압축 IP와 가깝습니다</td></tr>
+    <tr><td>Beyond Paged Allocation<br><span class="small">AMD, IISc, USC</span></td><td>제목만<br><span class="small">선행 논문 확인</span></td><td>KV를 고정 크기 페이지로 나누는 방식을 다시 보는 연구. 같은 저자들의 선행 논문 <a href="https://arxiv.org/abs/2511.12031">BMC</a>는 여유 칸을 미리 잡아 KV 복사를 줄이는 <b>소프트웨어</b> 방식입니다. 이번 논문에 전용 회로가 있는지는 확인하지 못했습니다</td><td><b>AMD</b>가 공저했습니다. 관리 방식이 소프트웨어라면 하드웨어 IP 후보에서 빠집니다</td></tr>
+    <tr><td>Tool3D<br><span class="small">HKUST</span></td><td>제목만</td><td>도구를 부르는 AI 에이전트용 하이브리드 본딩 3D 칩과 조각 단위 캐싱. 캐싱 대상이 KV인지는 제목에 나오지 않습니다</td><td><b>d-Matrix</b>가 연산 다이를 DRAM 다이에 직접 붙인 <a href="https://www.tomshardware.com/tech-industry/semiconductors/d-matrix-stacks-its-ai-accelerator-directly-on-custom-dram-for-100-tbs-per-card">Raptor</a>를 공개했습니다</td></tr>
+    <tr><td>AGENTX<br><span class="small">Huazhong Univ. of Sci. and Tech. 등</span></td><td>제목만<br><span class="small">저자 소개 한 줄</span></td><td>LLM 에이전트 추론에서 메모리의 용량과 대역폭을 따로 늘리는 구조. <a href="https://yu-huang.com/">저자 페이지</a>는 메모리 옆 연산(NDP)을 쓴다고만 소개합니다</td><td>메모리 옆 연산은 <b>XCENA</b> MX1과 가깝습니다. 삼성이 공저한 CXL-PNM과도 비교해야 합니다</td></tr>
+    <tr><td>BISA<br><span class="small">Tsinghua Univ. 등</span></td><td>제목만<br><span class="small">선행 논문 확인</span></td><td>예측기 없이 중요한 토큰만 계산하는 sparse attention의 메모리 입출력 단위를 맞추는 연구. 같은 연구진의 <a href="https://arxiv.org/abs/2512.14322">PADE</a>(HPCA 2026)는 Key를 윗자리 비트부터 읽다가 필요 없으면 멈춥니다</td><td>스타트업에서 가까운 IP 미발견. PADE처럼 <b>읽기와 계산을 줄이는 가속기</b>라면 KV 관리 장치는 아닐 수 있습니다</td></tr>
+    <tr><td>DirectMCP<br><span class="small">SK hynix, UC San Diego, CMU</span></td><td>제목만</td><td>기기 안에서 실행하는 LLM을 위해 패키지 내부에서 데이터를 직접 교환하는 구조. 무엇을 교환하는지, KV가 대상인지는 확인하지 못했습니다</td><td><b>SK hynix</b>가 제1저자 소속이라 회사 IP로 출원됐을 가능성이 있습니다</td></tr>
+    <tr><td>ATLAS<br><span class="small">Yonsei Univ., Samsung</span></td><td>제목만</td><td>CXL 메모리 안에서 연산하는 장치(CXL-PNM)를 여러 대로 늘릴 때의 주소 변환. KV를 직접 다루는지는 확인하지 못했습니다</td><td><b>Samsung</b>이 공저했습니다. CXL 메모리 쪽의 <b>XCENA</b>, <b>Panmnesia</b>와도 가깝습니다</td></tr>
+  </table>
+  <p class="small">제목과 소속은 <a href="https://conf.researchr.org/track/hpca-2027/hpca-2027-main-conference/">HPCA 2027 채택 목록</a>을 따랐습니다. 같은 이름의 다른 논문(예: AgentX)과 혼동하지 않도록 저자까지 대조했습니다.</p>
+  <h4>본문이 나오면 볼 순서 [해석]</h4>
+  <ol>
+    <li><b>Beyond Paged Allocation:</b> 제목이 KV 관리 자체를 다룹니다. 회로가 있는지부터 봅니다.</li>
+    <li><b>LOCA:</b> KV 전용 압축 하드웨어일 가능성이 큽니다. HyperAccel, ZeroPoint와 압축 방식이 다른지 봅니다.</li>
+    <li><b>AGENTX, Tool3D:</b> 에이전트의 KV를 어디에 둘지 다룬다면 부록의 UNISON과 비교합니다.</li>
+    <li><b>DirectMCP, ATLAS, BISA:</b> KV를 직접 관리하는지 먼저 확인합니다.</li>
+  </ol>
+  <p>같은 목록에 관련 제목이 두 편 더 있습니다. <b>DyCache</b>(An Adaptive Context-State Cache for Dynamic Sparse LLM Inference)는 Gossamer의 저자들이 참여했고, <b>From Actions to Ready Memory</b>(Recovery-Driven KV Retrieval for Video World Models)는 제목에 KV 검색이 들어 있습니다. 둘 다 본문을 찾지 못했습니다.</p>
 </section>
 
 <section id="chk">
@@ -665,7 +704,7 @@
   <h2>출처</h2>
   <div class="grid2">
     <div><h4>논문</h4><ul class="src">
-      <li><a href="https://arxiv.org/abs/2611.29497">Gossamer, MICRO 2026</a></li><li><a href="https://arxiv.org/abs/2609.19207">MeshKV, ICCD 2026</a></li><li><a href="https://doi.org/10.1109/TCSI.2026.3716602">HiKV, IEEE TCAS-I</a> (<a href="https://arxiv.org/abs/2607.22389">arXiv</a>)</li><li><a href="https://arxiv.org/abs/2609.09643">UNISON, 프리프린트</a></li><li><a href="https://arxiv.org/abs/2611.26857">CarrierKV, 프리프린트</a></li>
+      <li><a href="https://arxiv.org/abs/2611.29497">Gossamer, MICRO 2026</a></li><li><a href="https://arxiv.org/abs/2609.19207">MeshKV, ICCD 2026</a></li><li><a href="https://doi.org/10.1109/TCSI.2026.3716602">HiKV, IEEE TCAS-I</a> (<a href="https://arxiv.org/abs/2607.22389">arXiv</a>)</li><li><a href="https://arxiv.org/abs/2612.36913">VG-HBM, HPCA 2027</a></li><li><a href="https://conf.researchr.org/track/hpca-2027/hpca-2027-main-conference/">HPCA 2027 채택 목록</a></li><li><a href="https://arxiv.org/abs/2609.09643">UNISON, 프리프린트</a></li><li><a href="https://arxiv.org/abs/2611.26857">CarrierKV, 프리프린트</a></li>
     </ul><p class="small">이 밖의 논문은 위 표에서 바로 열 수 있습니다.</p></div>
     <div><h4>회사와 제품</h4><ul class="src">
       <li><a href="https://www.storagereview.com/review/pliops-xdp-lightningai-supercharges-kv-cache-to-optimize-llm-inference-with-nvidia-dynamo">Pliops XDP LightningAI, StorageReview</a></li>
